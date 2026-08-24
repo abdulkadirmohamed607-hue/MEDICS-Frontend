@@ -67,16 +67,19 @@ export const routes: Routes = [
   // POS
   // Required permission: pos.view
   // =========================================================
-  {
-    path: 'pos',
-    canActivate: [permissionGuard],
-    data: {
-      permission: 'pos.view'
-    },
-    loadComponent: () =>
-      import('./features/pos/pos')
-        .then(m => m.PointOfSales)
+ {
+  path: 'pos',
+
+  canActivate: [permissionGuard],
+
+  data: {
+    permission: 'pos.view'
   },
+
+  loadComponent: () =>
+    import('./features/pos/pos')
+      .then(m => m.Pos)
+},
 
   // =========================================================
   // STOCK TAKING

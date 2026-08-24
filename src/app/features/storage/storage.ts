@@ -3,6 +3,18 @@ import { Component } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 
+type StorageSubModule =
+  | 'inventory'
+  | 'stock-levels'
+  | 'bin-card'
+  | 'expiry'
+  | 'pricing';
+
+type MedicineStatus =
+  | 'In Stock'
+  | 'Low Stock'
+  | 'Out of Stock';
+
 interface Medicine {
   id: number;
   code: string;
@@ -16,7 +28,18 @@ interface Medicine {
   sellingPrice: number;
   expiryDate: string;
   supplier: string;
-  status: 'In Stock' | 'Low Stock' | 'Out of Stock';
+  status: MedicineStatus;
+}
+
+interface StockMovement {
+  id: number;
+  medicineId: number;
+  date: string;
+  reference: string;
+  type: 'Opening' | 'Received' | 'Dispensed' | 'Adjustment';
+  quantity: number;
+  balance: number;
+  remarks: string;
 }
 
 @Component({
@@ -32,16 +55,36 @@ interface Medicine {
 })
 export class Storage {
 
-  /* =========================================================
-     SEARCH & FILTER
-     ========================================================= */
+  // =========================================================
+  // SUB MODULE
+  // =========================================================
+
+  activeSubModule: StorageSubModule = 'inventory';
+
+  // =========================================================
+  // SEARCH / FILTER
+  // =========================================================
 
   searchTerm = '';
+
   selectedCategory = 'All';
 
-  /* =========================================================
-     FORM
-     ========================================================= */
+  stockFilter:
+    | 'All'
+    | 'In Stock'
+    | 'Low Stock'
+    | 'Out of Stock' = 'All';
+
+  expiryFilter:
+    | 'All'
+    | 'Expired'
+    | 'Expiring Soon'
+    | 'Expiring'
+    | 'Good' = 'All';
+
+  // =========================================================
+  // FORM
+  // =========================================================
 
   showForm = false;
 
@@ -61,9 +104,9 @@ export class Storage {
     supplier: ''
   };
 
-  /* =========================================================
-     MEDICINES
-     ========================================================= */
+  // =========================================================
+  // MEDICINES
+  // =========================================================
 
   medicines: Medicine[] = [
     {
@@ -128,11 +171,11 @@ export class Storage {
     }
   ];
 
-  /* =========================================================
-     CATEGORIES
-     ========================================================= */
+  // =========================================================
+  // CATEGORIES
+  // =========================================================
 
-  categories = [
+  categories: string[] = [
     'Analgesics',
     'Antibiotics',
     'Antimalarials',
@@ -141,11 +184,11 @@ export class Storage {
     'Other'
   ];
 
-  /* =========================================================
-     UNITS
-     ========================================================= */
+  // =========================================================
+  // UNITS
+  // =========================================================
 
-  units = [
+  units: string[] = [
     'Box',
     'Bottle',
     'Piece',
@@ -157,54 +200,185 @@ export class Storage {
     'Vial'
   ];
 
-  /* =========================================================
-     CONSTRUCTOR
-     ========================================================= */
+  // =========================================================
+  // BIN CARD
+  // =========================================================
+
+  selectedMedicineId: number | null = 1;
+
+  stockMovements: StockMovement[] = [
+    {
+      id: 1,
+      medicineId: 1,
+      date: '2026-08-01',
+      reference: 'OPEN-001',
+      type: 'Opening',
+      quantity: 100,
+      balance: 100,
+      remarks: 'Opening balance'
+    },
+    {
+      id: 2,
+      medicineId: 1,
+      date: '2026-08-05',
+      reference: 'GRN-001',
+      type: 'Received',
+      quantity: 50,
+      balance: 150,
+      remarks: 'Goods received'
+    },
+    {
+      id: 3,
+      medicineId: 1,
+      date: '2026-08-10',
+      reference: 'SALE-014',
+      type: 'Dispensed',
+      quantity: -20,
+      balance: 130,
+      remarks: 'Dispensed to customers'
+    },
+    {
+      id: 4,
+      medicineId: 1,
+      date: '2026-08-18',
+      reference: 'SALE-029',
+      type: 'Dispensed',
+      quantity: -10,
+      balance: 120,
+      remarks: 'POS dispensing'
+    }
+  ];
+
+  // =========================================================
+  // CONSTRUCTOR
+  // =========================================================
 
   constructor() {
     this.calculateSellingPrice();
   }
 
-  /* =========================================================
-     CALCULATE SELLING PRICE
-     ========================================================= */
+  // =========================================================
+  // SUB MODULE NAVIGATION
+  // =========================================================
+
+  setSubModule(module: StorageSubModule): void {
+    this.activeSubModule = module;
+  }
+
+  // =========================================================
+  // SELECT MEDICINE
+  // =========================================================
+
+  selectMedicine(id: number): void {
+    this.selectedMedicineId = id;
+  }
+
+  // =========================================================
+  // SELECTED MEDICINE
+  // =========================================================
+
+  get selectedMedicine(): Medicine | null {
+
+    if (this.selectedMedicineId === null) {
+      return this.medicines.length
+        ? this.medicines[0]
+        : null;
+    }
+
+    return this.medicines.find(
+      medicine => medicine.id === this.selectedMedicineId
+    ) || null;
+  }
+
+  // =========================================================
+  // PRICE CALCULATION
+  // =========================================================
 
   calculateSellingPrice(): void {
 
-    const cost = Number(this.medicineForm.costPrice) || 0;
-    const margin = Number(this.medicineForm.margin) || 0;
+    const cost =
+      Number(this.medicineForm.costPrice) || 0;
+
+    const margin =
+      Number(this.medicineForm.margin) || 0;
 
     this.medicineForm.sellingPrice =
       cost + (cost * margin / 100);
   }
 
-  /* =========================================================
-     GET FILTERED MEDICINES
-     ========================================================= */
+  // =========================================================
+  // FILTERED MEDICINES
+  // =========================================================
 
   get filteredMedicines(): Medicine[] {
 
-    const search = this.searchTerm.trim().toLowerCase();
+    const search =
+      this.searchTerm
+        .trim()
+        .toLowerCase();
 
-    return this.medicines.filter(medicine => {
+    return this.medicines.filter(
+      medicine => {
 
-      const matchesSearch =
-        !search ||
-        medicine.name.toLowerCase().includes(search) ||
-        medicine.code.toLowerCase().includes(search) ||
-        medicine.category.toLowerCase().includes(search);
+        const matchesSearch =
+          !search ||
+          medicine.name.toLowerCase().includes(search) ||
+          medicine.code.toLowerCase().includes(search) ||
+          medicine.category.toLowerCase().includes(search) ||
+          medicine.supplier.toLowerCase().includes(search);
 
-      const matchesCategory =
-        this.selectedCategory === 'All' ||
-        medicine.category === this.selectedCategory;
+        const matchesCategory =
+          this.selectedCategory === 'All' ||
+          medicine.category === this.selectedCategory;
 
-      return matchesSearch && matchesCategory;
-    });
+        return matchesSearch && matchesCategory;
+      }
+    );
   }
 
-  /* =========================================================
-     OPEN ADD FORM
-     ========================================================= */
+  // =========================================================
+  // STOCK LEVELS
+  // =========================================================
+
+  get stockLevelMedicines(): Medicine[] {
+
+    return this.medicines.filter(
+      medicine => {
+
+        if (this.stockFilter === 'All') {
+          return true;
+        }
+
+        return medicine.status === this.stockFilter;
+      }
+    );
+  }
+
+  // =========================================================
+  // EXPIRY MEDICINES
+  // =========================================================
+
+  get expiryMedicines(): Medicine[] {
+
+    return this.medicines.filter(
+      medicine => {
+
+        if (this.expiryFilter === 'All') {
+          return true;
+        }
+
+        return (
+          this.getExpiryStatus(
+            medicine.expiryDate
+          ) === this.expiryFilter
+        );
+      }
+    );
+  }
+
+  // =========================================================
+  // OPEN ADD FORM
+  // =========================================================
 
   openAddForm(): void {
 
@@ -229,9 +403,9 @@ export class Storage {
     this.showForm = true;
   }
 
-  /* =========================================================
-     EDIT MEDICINE
-     ========================================================= */
+  // =========================================================
+  // EDIT
+  // =========================================================
 
   editMedicine(medicine: Medicine): void {
 
@@ -256,119 +430,163 @@ export class Storage {
     this.showForm = true;
   }
 
-  /* =========================================================
-     CLOSE FORM
-     ========================================================= */
+  // =========================================================
+  // CLOSE FORM
+  // =========================================================
 
   closeForm(): void {
+
     this.showForm = false;
+
     this.editingId = null;
   }
 
-  /* =========================================================
-     SAVE MEDICINE
-     ========================================================= */
+  // =========================================================
+  // SAVE
+  // =========================================================
 
   saveMedicine(): void {
 
+    const code =
+      this.medicineForm.code.trim();
+
+    const name =
+      this.medicineForm.name.trim();
+
+    const category =
+      this.medicineForm.category;
+
+    const expiryDate =
+      this.medicineForm.expiryDate;
+
     if (
-      !this.medicineForm.code.trim() ||
-      !this.medicineForm.name.trim() ||
-      !this.medicineForm.category ||
-      !this.medicineForm.expiryDate
+      !code ||
+      !name ||
+      !category ||
+      !expiryDate
     ) {
-      alert('Please fill all required fields.');
+      alert(
+        'Please fill all required fields.'
+      );
+
       return;
     }
 
-    this.calculateSellingPrice();
-
     const quantity =
-      Number(this.medicineForm.quantity) || 0;
-
-    const reorderLevel =
-      Number(this.medicineForm.reorderLevel) || 0;
-
-    const status = this.getStockStatus(
-      quantity,
-      reorderLevel
-    );
-
-    if (this.editingId !== null) {
-
-      const index = this.medicines.findIndex(
-        medicine => medicine.id === this.editingId
+      Math.max(
+        0,
+        Number(this.medicineForm.quantity) || 0
       );
 
-      if (index !== -1) {
+    const reorderLevel =
+      Math.max(
+        0,
+        Number(this.medicineForm.reorderLevel) || 0
+      );
 
-        this.medicines[index] = {
-          id: this.editingId,
-          code: this.medicineForm.code.trim(),
-          name: this.medicineForm.name.trim(),
-          category: this.medicineForm.category,
-          unit: this.medicineForm.unit,
-          quantity,
-          reorderLevel,
-          costPrice: Number(this.medicineForm.costPrice) || 0,
-          margin: Number(this.medicineForm.margin) || 0,
-          sellingPrice: Number(this.medicineForm.sellingPrice) || 0,
-          expiryDate: this.medicineForm.expiryDate,
-          supplier: this.medicineForm.supplier.trim(),
-          status
-        };
+    const costPrice =
+      Math.max(
+        0,
+        Number(this.medicineForm.costPrice) || 0
+      );
+
+    const margin =
+      Math.max(
+        0,
+        Number(this.medicineForm.margin) || 0
+      );
+
+    const sellingPrice =
+      costPrice +
+      (costPrice * margin / 100);
+
+    const supplier =
+      this.medicineForm.supplier.trim();
+
+    const unit =
+      this.medicineForm.unit || 'Box';
+
+    const status =
+      this.getStockStatus(
+        quantity,
+        reorderLevel
+      );
+
+    // UPDATE
+    if (this.editingId !== null) {
+
+      const index =
+        this.medicines.findIndex(
+          medicine =>
+            medicine.id === this.editingId
+        );
+
+      if (index === -1) {
+        alert(
+          'Medicine could not be found.'
+        );
+
+        return;
       }
 
-    } else {
-
-      const newMedicine: Medicine = {
-
-        id: Date.now(),
-
-        code: this.medicineForm.code.trim(),
-
-        name: this.medicineForm.name.trim(),
-
-        category: this.medicineForm.category,
-
-        unit: this.medicineForm.unit,
-
+      this.medicines[index] = {
+        id: this.editingId,
+        code,
+        name,
+        category,
+        unit,
         quantity,
-
         reorderLevel,
-
-        costPrice:
-          Number(this.medicineForm.costPrice) || 0,
-
-        margin:
-          Number(this.medicineForm.margin) || 0,
-
-        sellingPrice:
-          Number(this.medicineForm.sellingPrice) || 0,
-
-        expiryDate:
-          this.medicineForm.expiryDate,
-
-        supplier:
-          this.medicineForm.supplier.trim(),
-
+        costPrice,
+        margin,
+        sellingPrice,
+        expiryDate,
+        supplier,
         status
       };
 
-      this.medicines.unshift(newMedicine);
+    }
+
+    // ADD
+    else {
+
+      const newMedicine: Medicine = {
+        id: Date.now(),
+        code,
+        name,
+        category,
+        unit,
+        quantity,
+        reorderLevel,
+        costPrice,
+        margin,
+        sellingPrice,
+        expiryDate,
+        supplier,
+        status
+      };
+
+      this.medicines.unshift(
+        newMedicine
+      );
+
+      this.selectedMedicineId =
+        newMedicine.id;
     }
 
     this.closeForm();
   }
 
-  /* =========================================================
-     DELETE MEDICINE
-     ========================================================= */
+  // =========================================================
+  // DELETE
+  // =========================================================
 
   deleteMedicine(id: number): void {
 
     const medicine =
-      this.medicines.find(item => item.id === id);
+      this.medicines.find(
+        item => item.id === id
+      );
 
     if (!medicine) {
       return;
@@ -384,17 +602,27 @@ export class Storage {
     }
 
     this.medicines =
-      this.medicines.filter(item => item.id !== id);
+      this.medicines.filter(
+        item => item.id !== id
+      );
+
+    if (this.selectedMedicineId === id) {
+
+      this.selectedMedicineId =
+        this.medicines.length
+          ? this.medicines[0].id
+          : null;
+    }
   }
 
-  /* =========================================================
-     STOCK STATUS
-     ========================================================= */
+  // =========================================================
+  // STOCK STATUS
+  // =========================================================
 
   getStockStatus(
     quantity: number,
     reorderLevel: number
-  ): 'In Stock' | 'Low Stock' | 'Out of Stock' {
+  ): MedicineStatus {
 
     if (quantity <= 0) {
       return 'Out of Stock';
@@ -407,9 +635,9 @@ export class Storage {
     return 'In Stock';
   }
 
-  /* =========================================================
-     STATUS CLASS
-     ========================================================= */
+  // =========================================================
+  // STOCK STATUS CLASS
+  // =========================================================
 
   getStatusClass(status: string): string {
 
@@ -429,17 +657,241 @@ export class Storage {
     }
   }
 
-  /* =========================================================
-     TOTAL MEDICINES
-     ========================================================= */
+  // =========================================================
+  // STOCK PROGRESS
+  // =========================================================
+
+  getStockPercentage(
+    medicine: Medicine
+  ): number {
+
+    if (medicine.reorderLevel <= 0) {
+      return 100;
+    }
+
+    const target =
+      medicine.reorderLevel * 5;
+
+    const percentage =
+      (medicine.quantity / target) * 100;
+
+    return Math.min(
+      100,
+      Math.max(0, percentage)
+    );
+  }
+
+  // =========================================================
+  // EXPIRY STATUS
+  // =========================================================
+
+  getExpiryStatus(
+    expiryDate: string
+  ): string {
+
+    if (!expiryDate) {
+      return 'Unknown';
+    }
+
+    const today =
+      new Date();
+
+    today.setHours(
+      0, 0, 0, 0
+    );
+
+    const expiry =
+      new Date(expiryDate);
+
+    expiry.setHours(
+      0, 0, 0, 0
+    );
+
+    if (expiry < today) {
+      return 'Expired';
+    }
+
+    const difference =
+      expiry.getTime() -
+      today.getTime();
+
+    const days =
+      Math.ceil(
+        difference /
+        (1000 * 60 * 60 * 24)
+      );
+
+    if (days <= 30) {
+      return 'Expiring Soon';
+    }
+
+    if (days <= 90) {
+      return 'Expiring';
+    }
+
+    return 'Good';
+  }
+
+  // =========================================================
+  // EXPIRY CLASS
+  // =========================================================
+
+  getExpiryStatusClass(
+    expiryDate: string
+  ): string {
+
+    switch (
+      this.getExpiryStatus(expiryDate)
+    ) {
+
+      case 'Expired':
+        return 'status-danger';
+
+      case 'Expiring Soon':
+        return 'status-warning';
+
+      case 'Expiring':
+        return 'status-warning';
+
+      case 'Good':
+        return 'status-good';
+
+      default:
+        return '';
+    }
+  }
+
+  // =========================================================
+  // BIN CARD MOVEMENTS
+  // =========================================================
+
+  get selectedMedicineMovements(): StockMovement[] {
+
+    if (this.selectedMedicineId === null) {
+      return [];
+    }
+
+    return this.stockMovements
+      .filter(
+        movement =>
+          movement.medicineId ===
+          this.selectedMedicineId
+      )
+      .sort(
+        (a, b) =>
+          new Date(b.date).getTime() -
+          new Date(a.date).getTime()
+      );
+  }
+
+  // =========================================================
+  // BIN CARD OPENING BALANCE
+  // =========================================================
+
+  get openingBalance(): number {
+
+    const movements =
+      this.stockMovements.filter(
+        movement =>
+          movement.medicineId ===
+          this.selectedMedicineId
+      );
+
+    const opening =
+      movements.find(
+        movement =>
+          movement.type === 'Opening'
+      );
+
+    return opening?.balance || 0;
+  }
+
+  // =========================================================
+  // BIN CARD RECEIVED
+  // =========================================================
+
+  get totalReceived(): number {
+
+    return this.stockMovements
+      .filter(
+        movement =>
+          movement.medicineId ===
+            this.selectedMedicineId &&
+          movement.type === 'Received'
+      )
+      .reduce(
+        (total, movement) =>
+          total + movement.quantity,
+        0
+      );
+  }
+
+  // =========================================================
+  // BIN CARD DISPENSED
+  // =========================================================
+
+  get totalDispensed(): number {
+
+    return Math.abs(
+      this.stockMovements
+        .filter(
+          movement =>
+            movement.medicineId ===
+              this.selectedMedicineId &&
+            movement.type === 'Dispensed'
+        )
+        .reduce(
+          (total, movement) =>
+            total + movement.quantity,
+          0
+        )
+    );
+  }
+
+  // =========================================================
+  // CURRENT BALANCE
+  // =========================================================
+
+  get currentBinBalance(): number {
+
+    return this.selectedMedicine?.quantity || 0;
+  }
+
+  // =========================================================
+  // MOVEMENT CLASS
+  // =========================================================
+
+  getMovementClass(
+    type: string
+  ): string {
+
+    switch (type) {
+
+      case 'Received':
+        return 'movement-in';
+
+      case 'Dispensed':
+        return 'movement-out';
+
+      case 'Adjustment':
+        return 'movement-adjustment';
+
+      default:
+        return 'movement-opening';
+    }
+  }
+
+  // =========================================================
+  // TOTAL MEDICINES
+  // =========================================================
 
   get totalMedicines(): number {
     return this.medicines.length;
   }
 
-  /* =========================================================
-     TOTAL STOCK
-     ========================================================= */
+  // =========================================================
+  // TOTAL STOCK
+  // =========================================================
 
   get totalStock(): number {
 
@@ -450,9 +902,9 @@ export class Storage {
     );
   }
 
-  /* =========================================================
-     LOW STOCK
-     ========================================================= */
+  // =========================================================
+  // LOW STOCK
+  // =========================================================
 
   get lowStockCount(): number {
 
@@ -462,9 +914,9 @@ export class Storage {
     ).length;
   }
 
-  /* =========================================================
-     OUT OF STOCK
-     ========================================================= */
+  // =========================================================
+  // OUT OF STOCK
+  // =========================================================
 
   get outOfStockCount(): number {
 
@@ -474,11 +926,101 @@ export class Storage {
     ).length;
   }
 
-  /* =========================================================
-     FORMAT CURRENCY
-     ========================================================= */
+  // =========================================================
+  // EXPIRING
+  // =========================================================
 
-  formatCurrency(value: number): string {
+  get expiringMedicines(): Medicine[] {
+
+    return this.medicines.filter(
+      medicine => {
+
+        const status =
+          this.getExpiryStatus(
+            medicine.expiryDate
+          );
+
+        return (
+          status === 'Expiring Soon' ||
+          status === 'Expiring'
+        );
+      }
+    );
+  }
+
+  // =========================================================
+  // EXPIRED
+  // =========================================================
+
+  get expiredMedicines(): Medicine[] {
+
+    return this.medicines.filter(
+      medicine =>
+        this.getExpiryStatus(
+          medicine.expiryDate
+        ) === 'Expired'
+    );
+  }
+
+  // =========================================================
+  // POTENTIAL PROFIT
+  // =========================================================
+
+  get potentialProfit(): number {
+
+    return this.medicines.reduce(
+      (total, medicine) =>
+        total +
+        (
+          (medicine.sellingPrice -
+            medicine.costPrice) *
+          medicine.quantity
+        ),
+      0
+    );
+  }
+
+  // =========================================================
+  // TOTAL STOCK VALUE
+  // =========================================================
+
+  get totalStockValue(): number {
+
+    return this.medicines.reduce(
+      (total, medicine) =>
+        total +
+        (
+          medicine.costPrice *
+          medicine.quantity
+        ),
+      0
+    );
+  }
+
+  // =========================================================
+  // TOTAL SELLING VALUE
+  // =========================================================
+
+  get totalSellingValue(): number {
+
+    return this.medicines.reduce(
+      (total, medicine) =>
+        total +
+        (
+          medicine.sellingPrice *
+          medicine.quantity
+        ),
+      0
+    );
+  }
+
+  // =========================================================
+  // FORMAT CURRENCY
+  // =========================================================
+
+  formatCurrency(
+    value: number
+  ): string {
 
     return new Intl.NumberFormat(
       'en-TZ',
@@ -486,6 +1028,19 @@ export class Storage {
         minimumFractionDigits: 0,
         maximumFractionDigits: 2
       }
+    ).format(value);
+  }
+
+  // =========================================================
+  // FORMAT NUMBER
+  // =========================================================
+
+  formatNumber(
+    value: number
+  ): string {
+
+    return new Intl.NumberFormat(
+      'en-TZ'
     ).format(value);
   }
 }

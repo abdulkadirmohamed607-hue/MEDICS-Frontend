@@ -1,25 +1,58 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, signal } from '@angular/core';
+import { Component } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 
+type MedicineStatus = 'Available' | 'Expired' | 'Out of Stock';
+type TransactionType = 'Cash' | 'Credit';
+type PaymentMethod = 'Manual Cash' | 'Control Number';
+
 interface Medicine {
   id: number;
-  name: string;
   code: string;
+  name: string;
   category: string;
-  price: number;
+  unit: string;
   stock: number;
+  price: number;
   expiryDate: string;
+  status: MedicineStatus;
 }
 
-interface CartItem {
-  medicine: Medicine;
+interface Customer {
+  id: number;
+  name: string;
+  phone: string;
+  address: string;
+  createdAt: string;
+}
+
+interface TransactionItem {
+  medicineId: number;
+  code: string;
+  name: string;
+  unit: string;
+  price: number;
   quantity: number;
 }
 
+interface Transaction {
+  id: number;
+  transactionNumber: string;
+  customerId: number;
+  customerName: string;
+  customerPhone: string;
+  transactionType: TransactionType;
+  paymentMethod: PaymentMethod;
+  items: TransactionItem[];
+  total: number;
+  date: string;
+  status: 'Paid' | 'Credit' | 'Pending';
+  controlNumber: string;
+}
+
 @Component({
-  selector: 'app-point-of-sales',
+  selector: 'app-pos',
   standalone: true,
   imports: [
     CommonModule,
@@ -29,535 +62,983 @@ interface CartItem {
   templateUrl: './pos.html',
   styleUrl: './pos.css'
 })
-export class PointOfSales {
+export class Pos {
 
-  /* =====================================================
-     SEARCH & FILTERS
-     ===================================================== */
+  // =========================================================
+  // ACTIVE SUBMODULE
+  // =========================================================
 
-  searchTerm = signal('');
-  selectedCategory = signal('all');
+  activeSubModule:
+    | 'pharmacy'
+    | 'customers'
+    | 'transactions' = 'pharmacy';
 
-  customerName = signal('');
+  // =========================================================
+  // SEARCH
+  // =========================================================
 
-  paymentMethod = signal('Cash');
+  medicineSearch = '';
 
-  amountPaid = signal(0);
+  customerSearch = '';
 
-  discount = signal(0);
+  // =========================================================
+  // CUSTOMERS
+  // =========================================================
 
-
-  /* =====================================================
-     SAMPLE MEDICINES
-     ===================================================== */
-
-  medicines = signal<Medicine[]>([
-
+  customers: Customer[] = [
     {
       id: 1,
-      name: 'Paracetamol 500mg',
-      code: 'PCM-500',
-      category: 'Analgesics',
-      price: 500,
-      stock: 150,
-      expiryDate: '2027-05-20'
+      name: 'Asha Mohamed',
+      phone: '0712345678',
+      address: 'Tanga',
+      createdAt: '2026-08-20'
     },
-
     {
       id: 2,
-      name: 'Amoxicillin 500mg',
-      code: 'AMX-500',
-      category: 'Antibiotics',
-      price: 1200,
-      stock: 80,
-      expiryDate: '2027-02-15'
+      name: 'John Peter',
+      phone: '0756781234',
+      address: 'Mkwabi',
+      createdAt: '2026-08-21'
     },
-
     {
       id: 3,
-      name: 'Ibuprofen 400mg',
-      code: 'IBU-400',
-      category: 'Analgesics',
-      price: 800,
-      stock: 95,
-      expiryDate: '2027-08-10'
-    },
+      name: 'Fatuma Ali',
+      phone: '0745123456',
+      address: 'Ngamiani',
+      createdAt: '2026-08-22'
+    }
+  ];
 
+  selectedCustomerId: number | null = null;
+
+  // =========================================================
+  // ADD CUSTOMER
+  // =========================================================
+
+  showCustomerForm = false;
+
+  customerForm = {
+    name: '',
+    phone: '',
+    address: ''
+  };
+
+  // =========================================================
+  // MEDICINES
+  // =========================================================
+
+  medicines: Medicine[] = [
+    {
+      id: 1,
+      code: 'PCM-500',
+      name: 'Paracetamol 500mg',
+      category: 'Analgesics',
+      unit: 'Box',
+      stock: 120,
+      price: 6000,
+      expiryDate: '2027-08-20',
+      status: 'Available'
+    },
+    {
+      id: 2,
+      code: 'AMX-500',
+      name: 'Amoxicillin 500mg',
+      category: 'Antibiotics',
+      unit: 'Box',
+      stock: 45,
+      price: 10000,
+      expiryDate: '2027-05-15',
+      status: 'Available'
+    },
+    {
+      id: 3,
+      code: 'IBU-400',
+      name: 'Ibuprofen 400mg',
+      category: 'Analgesics',
+      unit: 'Box',
+      stock: 12,
+      price: 7200,
+      expiryDate: '2026-12-10',
+      status: 'Available'
+    },
     {
       id: 4,
-      name: 'Cetirizine 10mg',
-      code: 'CTZ-010',
-      category: 'Antihistamines',
-      price: 700,
-      stock: 60,
-      expiryDate: '2027-11-30'
+      code: 'ORS-001',
+      name: 'Oral Rehydration Salts',
+      category: 'Other',
+      unit: 'Piece',
+      stock: 0,
+      price: 650,
+      expiryDate: '2027-10-01',
+      status: 'Out of Stock'
     },
-
     {
       id: 5,
-      name: 'Omeprazole 20mg',
-      code: 'OMP-020',
-      category: 'Gastrointestinal',
-      price: 1000,
-      stock: 45,
-      expiryDate: '2027-04-12'
+      code: 'CET-010',
+      name: 'Cetirizine 10mg',
+      category: 'Antihistamines',
+      unit: 'Box',
+      stock: 20,
+      price: 4500,
+      expiryDate: '2026-05-10',
+      status: 'Expired'
     },
-
     {
       id: 6,
-      name: 'Metformin 500mg',
-      code: 'MET-500',
-      category: 'Diabetes',
-      price: 900,
-      stock: 70,
-      expiryDate: '2028-01-25'
+      code: 'VIT-C',
+      name: 'Vitamin C',
+      category: 'Vitamins',
+      unit: 'Bottle',
+      stock: 30,
+      price: 8000,
+      expiryDate: '2027-11-20',
+      status: 'Available'
     },
-
     {
       id: 7,
-      name: 'Azithromycin 500mg',
-      code: 'AZI-500',
-      category: 'Antibiotics',
-      price: 1800,
-      stock: 35,
-      expiryDate: '2027-09-18'
-    },
+      code: 'ART-020',
+      name: 'Artemether Lumefantrine',
+      category: 'Antimalarials',
+      unit: 'Box',
+      stock: 18,
+      price: 9500,
+      expiryDate: '2027-04-12',
+      status: 'Available'
+    }
+  ];
 
-    {
-      id: 8,
-      name: 'ORS Sachet',
-      code: 'ORS-001',
-      category: 'Other',
-      price: 500,
-      stock: 200,
-      expiryDate: '2028-03-10'
+  // =========================================================
+  // CURRENT TRANSACTION
+  // =========================================================
+
+  cart: TransactionItem[] = [];
+
+  transactionType: TransactionType = 'Cash';
+
+  paymentMethod: PaymentMethod = 'Manual Cash';
+
+  amountPaid = 0;
+
+  // =========================================================
+  // TRANSACTIONS
+  // =========================================================
+
+  transactions: Transaction[] = [];
+
+  // =========================================================
+  // CONSTRUCTOR
+  // =========================================================
+
+  constructor() {}
+
+  // =========================================================
+  // SUBMODULE NAVIGATION
+  // =========================================================
+
+  setSubModule(
+    module:
+      | 'pharmacy'
+      | 'customers'
+      | 'transactions'
+  ): void {
+
+    this.activeSubModule = module;
+
+    if (module !== 'pharmacy') {
+      this.cart = [];
+      this.selectedCustomerId = null;
+    }
+  }
+
+  // =========================================================
+  // FILTERED MEDICINES
+  // =========================================================
+
+  get filteredMedicines(): Medicine[] {
+
+    const search =
+      this.medicineSearch
+        .trim()
+        .toLowerCase();
+
+    if (!search) {
+      return this.medicines;
     }
 
-  ]);
-
-
-  /* =====================================================
-     CART
-     ===================================================== */
-
-  cart = signal<CartItem[]>([]);
-
-
-  /* =====================================================
-     CATEGORIES
-     ===================================================== */
-
-  categories = computed(() => {
-
-    const values = this.medicines()
-      .map(medicine => medicine.category);
-
-    return [...new Set(values)];
-
-  });
-
-
-  /* =====================================================
-     FILTERED MEDICINES
-     ===================================================== */
-
-  filteredMedicines = computed(() => {
-
-    const search = this.searchTerm()
-      .trim()
-      .toLowerCase();
-
-    const category = this.selectedCategory();
-
-    return this.medicines().filter(medicine => {
-
-      const matchesSearch =
+    return this.medicines.filter(
+      medicine =>
         medicine.name.toLowerCase().includes(search) ||
-        medicine.code.toLowerCase().includes(search);
-
-      const matchesCategory =
-        category === 'all' ||
-        medicine.category === category;
-
-      return matchesSearch && matchesCategory;
-
-    });
-
-  });
-
-
-  /* =====================================================
-     SUBTOTAL
-     ===================================================== */
-
-  subtotal = computed(() => {
-
-    return this.cart().reduce(
-      (total, item) =>
-        total + (item.medicine.price * item.quantity),
-      0
+        medicine.code.toLowerCase().includes(search) ||
+        medicine.category.toLowerCase().includes(search)
     );
+  }
 
-  });
+  // =========================================================
+  // FILTERED CUSTOMERS
+  // =========================================================
 
+  get filteredCustomers(): Customer[] {
 
-  /* =====================================================
-     DISCOUNT AMOUNT
-     ===================================================== */
+    const search =
+      this.customerSearch
+        .trim()
+        .toLowerCase();
 
-  discountAmount = computed(() => {
-
-    const value = Number(this.discount());
-
-    if (value < 0) {
-      return 0;
+    if (!search) {
+      return this.customers;
     }
 
-    if (value > this.subtotal()) {
-      return this.subtotal();
+    return this.customers.filter(
+      customer =>
+        customer.name.toLowerCase().includes(search) ||
+        customer.phone.toLowerCase().includes(search)
+    );
+  }
+
+  // =========================================================
+  // SELECT CUSTOMER
+  // =========================================================
+
+  selectCustomer(
+    customer: Customer
+  ): void {
+
+    this.selectedCustomerId = customer.id;
+
+    this.cart = [];
+
+    this.transactionType = 'Cash';
+
+    this.paymentMethod = 'Manual Cash';
+
+    this.amountPaid = 0;
+  }
+
+  // =========================================================
+  // SELECTED CUSTOMER
+  // =========================================================
+
+  get selectedCustomer(): Customer | null {
+
+    if (this.selectedCustomerId === null) {
+      return null;
     }
 
-    return value;
-
-  });
-
-
-  /* =====================================================
-     GRAND TOTAL
-     ===================================================== */
-
-  grandTotal = computed(() => {
-
-    return Math.max(
-      0,
-      this.subtotal() - this.discountAmount()
+    return (
+      this.customers.find(
+        customer =>
+          customer.id === this.selectedCustomerId
+      ) || null
     );
+  }
 
-  });
+  // =========================================================
+  // ADD CUSTOMER FORM
+  // =========================================================
 
+  openCustomerForm(): void {
 
-  /* =====================================================
-     TOTAL ITEMS
-     ===================================================== */
+    this.customerForm = {
+      name: '',
+      phone: '',
+      address: ''
+    };
 
-  totalItems = computed(() => {
+    this.showCustomerForm = true;
+  }
 
-    return this.cart().reduce(
-      (total, item) =>
-        total + item.quantity,
-      0
-    );
+  closeCustomerForm(): void {
 
-  });
+    this.showCustomerForm = false;
+  }
 
+  // =========================================================
+  // SAVE CUSTOMER
+  // =========================================================
 
-  /* =====================================================
-     CHANGE
-     ===================================================== */
+  saveCustomer(): void {
 
-  changeAmount = computed(() => {
+    const name =
+      this.customerForm.name.trim();
 
-    const paid = Number(this.amountPaid());
+    const phone =
+      this.customerForm.phone.trim();
 
-    return Math.max(
-      0,
-      paid - this.grandTotal()
-    );
+    const address =
+      this.customerForm.address.trim();
 
-  });
+    if (!name || !phone) {
 
-
-  /* =====================================================
-     REMAINING PAYMENT
-     ===================================================== */
-
-  remainingAmount = computed(() => {
-
-    const paid = Number(this.amountPaid());
-
-    return Math.max(
-      0,
-      this.grandTotal() - paid
-    );
-
-  });
-
-
-  /* =====================================================
-     ADD TO CART
-     ===================================================== */
-
-  addToCart(medicine: Medicine): void {
-
-    if (medicine.stock <= 0) {
-
-      alert('This medicine is out of stock.');
+      alert(
+        'Customer name and phone number are required.'
+      );
 
       return;
     }
 
-    const existing = this.cart().find(
-      item =>
-        item.medicine.id === medicine.id
-    );
+    const customer: Customer = {
+
+      id: Date.now(),
+
+      name,
+
+      phone,
+
+      address,
+
+      createdAt:
+        new Date()
+          .toISOString()
+          .split('T')[0]
+    };
+
+    this.customers.unshift(customer);
+
+    this.selectedCustomerId = customer.id;
+
+    this.showCustomerForm = false;
+
+    this.activeSubModule = 'pharmacy';
+  }
+
+  // =========================================================
+  // ADD MEDICINE TO TRANSACTION
+  // =========================================================
+
+  addMedicine(
+    medicine: Medicine
+  ): void {
+
+    if (!this.selectedCustomer) {
+
+      alert(
+        'Please select a customer first.'
+      );
+
+      return;
+    }
+
+    if (medicine.status === 'Expired') {
+
+      alert(
+        `${medicine.name} is expired and cannot be dispensed.`
+      );
+
+      return;
+    }
+
+    if (medicine.status === 'Out of Stock') {
+
+      alert(
+        `${medicine.name} is out of stock.`
+      );
+
+      return;
+    }
+
+    const existing =
+      this.cart.find(
+        item =>
+          item.medicineId === medicine.id
+      );
 
     if (existing) {
 
-      if (existing.quantity >= medicine.stock) {
+      if (
+        existing.quantity >=
+        medicine.stock
+      ) {
 
         alert(
-          `Only ${medicine.stock} units of ${medicine.name} are available.`
+          'You cannot exceed the available stock.'
         );
 
         return;
       }
 
-      this.cart.update(items =>
-        items.map(item =>
-          item.medicine.id === medicine.id
-            ? {
-                ...item,
-                quantity: item.quantity + 1
-              }
-            : item
-        )
-      );
+      existing.quantity++;
 
       return;
     }
 
-    this.cart.update(items => [
+    this.cart.push({
 
-      ...items,
+      medicineId: medicine.id,
 
-      {
-        medicine,
-        quantity: 1
-      }
+      code: medicine.code,
 
-    ]);
+      name: medicine.name,
 
+      unit: medicine.unit,
+
+      price: medicine.price,
+
+      quantity: 1
+    });
   }
 
+  // =========================================================
+  // INCREASE QUANTITY
+  // =========================================================
 
-  /* =====================================================
-     INCREASE QUANTITY
-     ===================================================== */
+  increaseQuantity(
+    item: TransactionItem
+  ): void {
 
-  increaseQuantity(item: CartItem): void {
+    const medicine =
+      this.medicines.find(
+        medicine =>
+          medicine.id === item.medicineId
+      );
 
-    if (item.quantity >= item.medicine.stock) {
+    if (!medicine) {
+      return;
+    }
+
+    if (
+      item.quantity >=
+      medicine.stock
+    ) {
 
       alert(
-        `Only ${item.medicine.stock} units are available.`
+        `Only ${medicine.stock} ${medicine.unit}(s) available.`
       );
 
       return;
     }
 
-    this.cart.update(items =>
-      items.map(cartItem =>
-        cartItem.medicine.id === item.medicine.id
-          ? {
-              ...cartItem,
-              quantity: cartItem.quantity + 1
-            }
-          : cartItem
-      )
-    );
-
+    item.quantity++;
   }
 
+  // =========================================================
+  // DECREASE QUANTITY
+  // =========================================================
 
-  /* =====================================================
-     DECREASE QUANTITY
-     ===================================================== */
+  decreaseQuantity(
+    item: TransactionItem
+  ): void {
 
-  decreaseQuantity(item: CartItem): void {
+    if (item.quantity > 1) {
 
-    if (item.quantity <= 1) {
+      item.quantity--;
 
-      this.removeFromCart(item);
+    } else {
 
+      this.removeItem(
+        item.medicineId
+      );
+    }
+  }
+
+  // =========================================================
+  // REMOVE ITEM
+  // =========================================================
+
+  removeItem(
+    medicineId: number
+  ): void {
+
+    this.cart =
+      this.cart.filter(
+        item =>
+          item.medicineId !== medicineId
+      );
+  }
+
+  // =========================================================
+  // CLEAR TRANSACTION
+  // =========================================================
+
+  clearTransaction(): void {
+
+    if (this.cart.length === 0) {
       return;
     }
 
-    this.cart.update(items =>
-      items.map(cartItem =>
-        cartItem.medicine.id === item.medicine.id
-          ? {
-              ...cartItem,
-              quantity: cartItem.quantity - 1
-            }
-          : cartItem
-      )
-    );
-
-  }
-
-
-  /* =====================================================
-     REMOVE FROM CART
-     ===================================================== */
-
-  removeFromCart(item: CartItem): void {
-
-    this.cart.update(items =>
-      items.filter(
-        cartItem =>
-          cartItem.medicine.id !== item.medicine.id
-      )
-    );
-
-  }
-
-
-  /* =====================================================
-     CLEAR CART
-     ===================================================== */
-
-  clearCart(): void {
-
-    if (this.cart().length === 0) {
-      return;
-    }
-
-    const confirmed = confirm(
-      'Are you sure you want to clear the cart?'
-    );
+    const confirmed =
+      confirm(
+        'Are you sure you want to clear this transaction?'
+      );
 
     if (!confirmed) {
       return;
     }
 
-    this.cart.set([]);
+    this.cart = [];
 
-    this.amountPaid.set(0);
-
-    this.discount.set(0);
-
+    this.amountPaid = 0;
   }
 
+  // =========================================================
+  // ITEM SUBTOTAL
+  // =========================================================
 
-  /* =====================================================
-     COMPLETE SALE
-     ===================================================== */
+  getItemSubtotal(
+    item: TransactionItem
+  ): number {
 
-  completeSale(): void {
-
-    if (this.cart().length === 0) {
-
-      alert(
-        'Please add at least one medicine to the cart.'
-      );
-
-      return;
-    }
-
-    const paid = Number(this.amountPaid());
-
-    if (paid < this.grandTotal()) {
-
-      alert(
-        `Insufficient payment. Remaining amount: ${this.formatCurrency(
-          this.remainingAmount()
-        )}`
-      );
-
-      return;
-    }
-
-    const saleNumber =
-      'SAL-' + new Date().getTime();
-
-    alert(
-      `Sale completed successfully!\n\n` +
-      `Sale No: ${saleNumber}\n` +
-      `Customer: ${this.customerName() || 'Walk-in Customer'}\n` +
-      `Total: ${this.formatCurrency(this.grandTotal())}\n` +
-      `Paid: ${this.formatCurrency(paid)}\n` +
-      `Change: ${this.formatCurrency(this.changeAmount())}`
+    return (
+      item.price *
+      item.quantity
     );
-
-    this.cart.set([]);
-
-    this.customerName.set('');
-
-    this.amountPaid.set(0);
-
-    this.discount.set(0);
-
   }
 
+  // =========================================================
+  // TOTAL ITEMS
+  // =========================================================
 
-  /* =====================================================
-     QUICK PAYMENT
-     ===================================================== */
+  get totalItems(): number {
 
-  setPaymentAmount(amount: number): void {
-
-    this.amountPaid.set(amount);
-
+    return this.cart.reduce(
+      (
+        total,
+        item
+      ) =>
+        total + item.quantity,
+      0
+    );
   }
 
+  // =========================================================
+  // SUBTOTAL
+  // =========================================================
 
-  /* =====================================================
-     EXACT PAYMENT
-     ===================================================== */
+  get subtotal(): number {
+
+    return this.cart.reduce(
+      (
+        total,
+        item
+      ) =>
+        total +
+        this.getItemSubtotal(item),
+      0
+    );
+  }
+
+  // =========================================================
+  // TOTAL
+  // =========================================================
+
+  get total(): number {
+
+    return this.subtotal;
+  }
+
+  // =========================================================
+  // CHANGE
+  // =========================================================
+
+  get change(): number {
+
+    if (
+      this.amountPaid <= 0
+    ) {
+      return 0;
+    }
+
+    return Math.max(
+      0,
+      this.amountPaid -
+      this.total
+    );
+  }
+
+  // =========================================================
+  // REMAINING PAYMENT
+  // =========================================================
+
+  get remainingPayment(): number {
+
+    return Math.max(
+      0,
+      this.total -
+      this.amountPaid
+    );
+  }
+
+  // =========================================================
+  // CAN COMPLETE SALE
+  // =========================================================
+
+  get canCompleteSale(): boolean {
+
+    if (!this.selectedCustomer) {
+      return false;
+    }
+
+    if (this.cart.length === 0) {
+      return false;
+    }
+
+    // Credit does not require immediate cash payment
+    if (
+      this.transactionType ===
+      'Credit'
+    ) {
+      return true;
+    }
+
+    return (
+      this.amountPaid >=
+      this.total
+    );
+  }
+
+  // =========================================================
+  // PAYMENT METHOD
+  // =========================================================
+
+  setPaymentMethod(
+    method: PaymentMethod
+  ): void {
+
+    this.paymentMethod = method;
+
+    if (
+      method === 'Control Number'
+    ) {
+
+      this.amountPaid = 0;
+    }
+  }
+
+  // =========================================================
+  // PAY EXACT
+  // =========================================================
 
   payExact(): void {
 
-    this.amountPaid.set(
-      this.grandTotal()
-    );
-
+    this.amountPaid =
+      this.total;
   }
 
+  // =========================================================
+  // SET PAYMENT AMOUNT
+  // =========================================================
 
-  /* =====================================================
-     VIEW MEDICINE
-     ===================================================== */
+  setPaymentAmount(
+    amount: number
+  ): void {
 
-  viewMedicine(medicine: Medicine): void {
-
-    alert(
-      `Medicine Details\n\n` +
-      `Name: ${medicine.name}\n` +
-      `Code: ${medicine.code}\n` +
-      `Category: ${medicine.category}\n` +
-      `Price: ${this.formatCurrency(medicine.price)}\n` +
-      `Stock: ${medicine.stock}\n` +
-      `Expiry: ${medicine.expiryDate}`
-    );
-
+    this.amountPaid = amount;
   }
 
+  // =========================================================
+  // GENERATE CONTROL NUMBER
+  // =========================================================
 
-  /* =====================================================
-     FORMAT CURRENCY
-     ===================================================== */
+  generateControlNumber(): string {
 
-  formatCurrency(value: number): string {
+    const random =
+      Math.floor(
+        1000000000 +
+        Math.random() *
+        9000000000
+      );
+
+    return String(random);
+  }
+
+  // =========================================================
+  // COMPLETE SALE
+  // =========================================================
+
+  completeSale(): void {
+
+    if (!this.canCompleteSale) {
+
+      alert(
+        'Please complete all required transaction details.'
+      );
+
+      return;
+    }
+
+    if (!this.selectedCustomer) {
+      return;
+    }
+
+    let controlNumber = '';
+
+    let status:
+      | 'Paid'
+      | 'Credit'
+      | 'Pending' =
+      'Paid';
+
+    if (
+      this.transactionType ===
+      'Credit'
+    ) {
+
+      status = 'Credit';
+
+    } else if (
+      this.paymentMethod ===
+      'Control Number'
+    ) {
+
+      controlNumber =
+        this.generateControlNumber();
+
+      status = 'Pending';
+
+    } else {
+
+      status = 'Paid';
+    }
+
+    // =======================================================
+    // REDUCE STOCK
+    // =======================================================
+
+    this.cart.forEach(
+      item => {
+
+        const medicine =
+          this.medicines.find(
+            medicine =>
+              medicine.id ===
+              item.medicineId
+          );
+
+        if (!medicine) {
+          return;
+        }
+
+        medicine.stock =
+          Math.max(
+            0,
+            medicine.stock -
+            item.quantity
+          );
+
+        if (
+          medicine.stock === 0
+        ) {
+
+          medicine.status =
+            'Out of Stock';
+        }
+      }
+    );
+
+    // =======================================================
+    // CREATE TRANSACTION
+    // =======================================================
+
+    const transaction: Transaction = {
+
+      id: Date.now(),
+
+      transactionNumber:
+        `TXN-${new Date().getFullYear()}-${String(
+          this.transactions.length + 1
+        ).padStart(4, '0')}`,
+
+      customerId:
+        this.selectedCustomer.id,
+
+      customerName:
+        this.selectedCustomer.name,
+
+      customerPhone:
+        this.selectedCustomer.phone,
+
+      transactionType:
+        this.transactionType,
+
+      paymentMethod:
+        this.paymentMethod,
+
+      items:
+        this.cart.map(
+          item => ({
+            ...item
+          })
+        ),
+
+      total:
+        this.total,
+
+      date:
+        new Date()
+          .toISOString()
+          .slice(0, 16)
+          .replace('T', ' '),
+
+      status,
+
+      controlNumber
+    };
+
+    this.transactions.unshift(
+      transaction
+    );
+
+    // =======================================================
+    // SHOW RESULT
+    // =======================================================
+
+    if (
+      controlNumber
+    ) {
+
+      alert(
+        `Transaction created successfully.\n\nControl Number: ${controlNumber}`
+      );
+
+    } else {
+
+      alert(
+        'Transaction completed successfully.'
+      );
+    }
+
+    this.cart = [];
+
+    this.amountPaid = 0;
+
+    this.transactionType = 'Cash';
+
+    this.paymentMethod = 'Manual Cash';
+
+    this.activeSubModule =
+      'transactions';
+  }
+
+  // =========================================================
+  // GET CUSTOMER TRANSACTIONS
+  // =========================================================
+
+  getCustomerTransactions(
+    customerId: number
+  ): Transaction[] {
+
+    return this.transactions.filter(
+      transaction =>
+        transaction.customerId ===
+        customerId
+    );
+  }
+
+  // =========================================================
+  // MEDICINE STATUS CLASS
+  // =========================================================
+
+  getMedicineStatusClass(
+    status: MedicineStatus
+  ): string {
+
+    switch (status) {
+
+      case 'Available':
+        return 'medicine-available';
+
+      case 'Expired':
+        return 'medicine-expired';
+
+      case 'Out of Stock':
+        return 'medicine-out';
+
+      default:
+        return '';
+    }
+  }
+
+  // =========================================================
+  // PAYMENT CLASS
+  // =========================================================
+
+  getPaymentClass(
+    method: PaymentMethod
+  ): string {
+
+    if (
+      method ===
+      'Manual Cash'
+    ) {
+
+      return 'payment-cash';
+    }
+
+    return 'payment-control';
+  }
+
+  // =========================================================
+  // TRANSACTION STATUS CLASS
+  // =========================================================
+
+  getTransactionStatusClass(
+    status: string
+  ): string {
+
+    switch (status) {
+
+      case 'Paid':
+        return 'transaction-paid';
+
+      case 'Credit':
+        return 'transaction-credit';
+
+      case 'Pending':
+        return 'transaction-pending';
+
+      default:
+        return '';
+    }
+  }
+
+  // =========================================================
+  // FORMAT CURRENCY
+  // =========================================================
+
+  formatCurrency(
+    value: number
+  ): string {
 
     return new Intl.NumberFormat(
       'en-TZ',
       {
         minimumFractionDigits: 0,
-        maximumFractionDigits: 0
+        maximumFractionDigits: 2
       }
-    ).format(value) + ' TZS';
-
+    ).format(value);
   }
 
+  // =========================================================
+  // FORMAT NUMBER
+  // =========================================================
 
-  /* =====================================================
-     CART ITEM TOTAL
-     ===================================================== */
+  formatNumber(
+    value: number
+  ): string {
 
-  getCartItemTotal(item: CartItem): number {
-
-    return item.medicine.price * item.quantity;
-
+    return new Intl.NumberFormat(
+      'en-TZ'
+    ).format(value);
   }
 
+  // =========================================================
+  // NEW SALE
+  // =========================================================
+
+  startNewSale(): void {
+
+    this.selectedCustomerId = null;
+
+    this.cart = [];
+
+    this.amountPaid = 0;
+
+    this.transactionType =
+      'Cash';
+
+    this.paymentMethod =
+      'Manual Cash';
+
+    this.activeSubModule =
+      'pharmacy';
+  }
 }
