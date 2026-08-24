@@ -1,0 +1,635 @@
+<div class="dashboard-page">
+
+  <!-- =========================================
+       HEADER
+       ========================================= -->
+  <header class="dashboard-header">
+
+    <!-- BRAND -->
+    <div class="brand-section">
+
+      <div class="brand-logo">
+        <i class="bi bi-capsule-pill"></i>
+      </div>
+
+      <div class="brand-text">
+        <h1>Medics</h1>
+      </div>
+
+    </div>
+
+
+    <!-- HEADER ACTIONS -->
+    <div class="header-actions">
+
+      <!-- NOTIFICATIONS -->
+      <button
+        class="header-icon-btn"
+        type="button"
+        title="Notifications"
+      >
+        <i class="bi bi-bell"></i>
+        <span class="notification-dot"></span>
+      </button>
+
+
+      <!-- USER PROFILE -->
+      <div class="user-profile">
+
+        <div class="user-avatar">
+          <i class="bi bi-person"></i>
+        </div>
+
+        <div class="user-info">
+
+          <strong>
+            {{ username }}
+          </strong>
+
+          <span>
+            {{ role }}
+          </span>
+
+        </div>
+
+      </div>
+
+
+      <!-- LOGOUT -->
+      <button
+        type="button"
+        class="btn btn-outline-danger btn-sm d-flex align-items-center gap-2"
+        title="Logout"
+        (click)="logout()"
+      >
+        <i class="bi bi-box-arrow-right"></i>
+        <span>Logout</span>
+      </button>
+
+    </div>
+
+  </header>
+
+
+  <!-- =========================================
+       MAIN CONTENT
+       ========================================= -->
+  <main class="dashboard-content">
+
+
+    <!-- =========================================
+         WELCOME
+         ========================================= -->
+    <section class="welcome-section">
+
+      <div>
+
+        <h2>
+          Welcome to Medics
+        </h2>
+
+        <p>
+          Manage your pharmacy operations from one place.
+        </p>
+
+      </div>
+
+
+      <!-- DATE -->
+      <div class="current-date">
+
+        <i class="bi bi-calendar3"></i>
+
+        <div>
+
+          <span>Today</span>
+
+          <strong>
+            24 August 2026
+          </strong>
+
+        </div>
+
+      </div>
+
+    </section>
+
+
+
+    <!-- =========================================
+         QUICK SUMMARY
+         ========================================= -->
+    <section class="summary-grid">
+
+
+      <!-- TOTAL STOCK -->
+      <div class="summary-card">
+
+        <div class="summary-icon blue">
+          <i class="bi bi-box-seam"></i>
+        </div>
+
+        <div class="summary-info">
+
+          <span>
+            Total Stock Items
+          </span>
+
+          <strong>
+            0
+          </strong>
+
+          <small>
+            Items in storage
+          </small>
+
+        </div>
+
+      </div>
+
+
+      <!-- LOW STOCK -->
+      <div class="summary-card">
+
+        <div class="summary-icon orange">
+          <i class="bi bi-exclamation-triangle"></i>
+        </div>
+
+        <div class="summary-info">
+
+          <span>
+            Low Stock
+          </span>
+
+          <strong>
+            0
+          </strong>
+
+          <small>
+            Need attention
+          </small>
+
+        </div>
+
+      </div>
+
+
+      <!-- EXPIRED -->
+      <div class="summary-card">
+
+        <div class="summary-icon red">
+          <i class="bi bi-calendar-x"></i>
+        </div>
+
+        <div class="summary-info">
+
+          <span>
+            Expired Drugs
+          </span>
+
+          <strong>
+            0
+          </strong>
+
+          <small>
+            Expired items
+          </small>
+
+        </div>
+
+      </div>
+
+
+      <!-- REVENUE -->
+      <div class="summary-card">
+
+        <div class="summary-icon purple">
+          <i class="bi bi-cash-stack"></i>
+        </div>
+
+        <div class="summary-info">
+
+          <span>
+            Today's Revenue
+          </span>
+
+          <strong>
+            TZS 0
+          </strong>
+
+          <small>
+            Today's sales
+          </small>
+
+        </div>
+
+      </div>
+
+    </section>
+
+
+
+    <!-- =========================================
+         SYSTEM MODULES
+         ========================================= -->
+    <section class="modules-section">
+
+
+      <!-- SECTION HEADING -->
+      <div class="section-heading">
+
+        <div>
+
+          <h2>
+            System Modules
+          </h2>
+
+          <p>
+            Choose a module to continue
+          </p>
+
+        </div>
+
+      </div>
+
+
+
+      <!-- MODULE GRID -->
+      <div class="module-grid">
+
+
+        <!-- =====================================
+             STORAGE
+             ===================================== -->
+        <div
+          class="module-card"
+          [class.locked]="!canAccess('Storage')"
+          (click)="openModule('Storage', '/storage')"
+        >
+
+          <div class="module-card-icon">
+            <i class="bi bi-box-seam"></i>
+          </div>
+
+          <div class="module-card-content">
+
+            <h3>
+              Storage
+            </h3>
+
+            <p>
+              Manage medicines, batches, stock balance,
+              expiry dates and bin cards.
+            </p>
+
+          </div>
+
+          @if (canAccess('Storage')) {
+
+            <div class="module-arrow">
+              <i class="bi bi-arrow-right"></i>
+            </div>
+
+          } @else {
+
+            <div class="module-lock">
+              <i class="bi bi-lock-fill"></i>
+            </div>
+
+          }
+
+        </div>
+
+
+
+        <!-- =====================================
+             POS
+             ===================================== -->
+        <div
+          class="module-card"
+          [class.locked]="!canAccess('POS')"
+          (click)="openModule('POS', '/pos')"
+        >
+
+          <div class="module-card-icon">
+            <i class="bi bi-cart3"></i>
+          </div>
+
+          <div class="module-card-content">
+
+            <h3>
+              Point of Sale
+            </h3>
+
+            <p>
+              Dispense medicines, process sales,
+              payments and receipts.
+            </p>
+
+          </div>
+
+          @if (canAccess('POS')) {
+
+            <div class="module-arrow">
+              <i class="bi bi-arrow-right"></i>
+            </div>
+
+          } @else {
+
+            <div class="module-lock">
+              <i class="bi bi-lock-fill"></i>
+            </div>
+
+          }
+
+        </div>
+
+
+
+        <!-- =====================================
+             STOCK TAKING
+             ===================================== -->
+        <div
+          class="module-card"
+          [class.locked]="!canAccess('Stock Taking')"
+          (click)="openModule('Stock Taking', '/stock-taking')"
+        >
+
+          <div class="module-card-icon">
+            <i class="bi bi-clipboard-check"></i>
+          </div>
+
+          <div class="module-card-content">
+
+            <h3>
+              Stock Taking
+            </h3>
+
+            <p>
+              Perform physical stock counts and
+              manage stock adjustments.
+            </p>
+
+          </div>
+
+          @if (canAccess('Stock Taking')) {
+
+            <div class="module-arrow">
+              <i class="bi bi-arrow-right"></i>
+            </div>
+
+          } @else {
+
+            <div class="module-lock">
+              <i class="bi bi-lock-fill"></i>
+            </div>
+
+          }
+
+        </div>
+
+
+
+        <!-- =====================================
+             GOODS RECEIVING
+             ===================================== -->
+        <div
+          class="module-card"
+          [class.locked]="!canAccess('Receiving')"
+          (click)="openModule('Receiving', '/receiving')"
+        >
+
+          <div class="module-card-icon">
+            <i class="bi bi-truck"></i>
+          </div>
+
+          <div class="module-card-content">
+
+            <h3>
+              Goods Receiving
+            </h3>
+
+            <p>
+              Receive medicines, batches, quantities
+              and supplier deliveries.
+            </p>
+
+          </div>
+
+          @if (canAccess('Receiving')) {
+
+            <div class="module-arrow">
+              <i class="bi bi-arrow-right"></i>
+            </div>
+
+          } @else {
+
+            <div class="module-lock">
+              <i class="bi bi-lock-fill"></i>
+            </div>
+
+          }
+
+        </div>
+
+
+
+        <!-- =====================================
+             REVENUE
+             ===================================== -->
+        <div
+          class="module-card"
+          [class.locked]="!canAccess('Revenue')"
+          (click)="openModule('Revenue', '/revenue')"
+        >
+
+          <div class="module-card-icon">
+            <i class="bi bi-cash-coin"></i>
+          </div>
+
+          <div class="module-card-content">
+
+            <h3>
+              Revenue Center
+            </h3>
+
+            <p>
+              Monitor sales, revenue, profit and
+              financial performance.
+            </p>
+
+          </div>
+
+          @if (canAccess('Revenue')) {
+
+            <div class="module-arrow">
+              <i class="bi bi-arrow-right"></i>
+            </div>
+
+          } @else {
+
+            <div class="module-lock">
+              <i class="bi bi-lock-fill"></i>
+            </div>
+
+          }
+
+        </div>
+
+
+
+        <!-- =====================================
+             REPORTS
+             ===================================== -->
+        <div
+          class="module-card"
+          [class.locked]="!canAccess('Reports')"
+          (click)="openModule('Reports', '/reports')"
+        >
+
+          <div class="module-card-icon">
+            <i class="bi bi-bar-chart-line"></i>
+          </div>
+
+          <div class="module-card-content">
+
+            <h3>
+              Reports
+            </h3>
+
+            <p>
+              View stock, sales, revenue and
+              operational reports.
+            </p>
+
+          </div>
+
+          @if (canAccess('Reports')) {
+
+            <div class="module-arrow">
+              <i class="bi bi-arrow-right"></i>
+            </div>
+
+          } @else {
+
+            <div class="module-lock">
+              <i class="bi bi-lock-fill"></i>
+            </div>
+
+          }
+
+        </div>
+
+
+
+        <!-- =====================================
+             USERS
+             ===================================== -->
+        <div
+          class="module-card"
+          [class.locked]="!canAccess('Users')"
+          (click)="openModule('Users', '/users')"
+        >
+
+          <div class="module-card-icon">
+            <i class="bi bi-people"></i>
+          </div>
+
+          <div class="module-card-content">
+
+            <h3>
+              User Management
+            </h3>
+
+            <p>
+              Manage users, roles and system
+              permissions.
+            </p>
+
+          </div>
+
+          @if (canAccess('Users')) {
+
+            <div class="module-arrow">
+              <i class="bi bi-arrow-right"></i>
+            </div>
+
+          } @else {
+
+            <div class="module-lock">
+              <i class="bi bi-lock-fill"></i>
+            </div>
+
+          }
+
+        </div>
+
+
+
+        <!-- =====================================
+             ADMINISTRATION
+             ===================================== -->
+        <div
+          class="module-card"
+          [class.locked]="!canAccess('Administration')"
+          (click)="openModule('Administration', '/administration')"
+        >
+
+          <div class="module-card-icon">
+            <i class="bi bi-shield-lock"></i>
+          </div>
+
+          <div class="module-card-content">
+
+            <h3>
+              Administration
+            </h3>
+
+            <p>
+              System administration, configuration
+              and security settings.
+            </p>
+
+          </div>
+
+          @if (canAccess('Administration')) {
+
+            <div class="module-arrow">
+              <i class="bi bi-arrow-right"></i>
+            </div>
+
+          } @else {
+
+            <div class="module-lock">
+              <i class="bi bi-lock-fill"></i>
+            </div>
+
+          }
+
+        </div>
+
+
+      </div>
+
+    </section>
+
+  </main>
+
+
+
+  <!-- =========================================
+       FOOTER
+       ========================================= -->
+  <footer class="dashboard-footer">
+
+    <span>
+      © 2026 Medics Pharmacy Management System
+    </span>
+
+    <span>
+      Secure • Reliable • Professional
+    </span>
+
+  </footer>
+
+</div>

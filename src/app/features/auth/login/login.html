@@ -1,0 +1,228 @@
+<div class="login-page">
+
+  <div class="login-card">
+
+    <!-- BRAND -->
+    <div class="brand">
+
+      <div class="brand-logo">
+        <i class="bi bi-capsule-pill"></i>
+      </div>
+
+      <h1>Medics</h1>
+
+      <p>
+        Pharmacy Management System
+      </p>
+
+    </div>
+
+
+    <!-- LOGIN TITLE -->
+
+    <div class="login-heading">
+
+      <h2>Welcome Back</h2>
+
+      <p>
+        Sign in to continue to Medics
+      </p>
+
+    </div>
+
+
+    <!-- ERROR -->
+
+    @if (errorMessage) {
+
+      <div class="error-message">
+
+        <i class="bi bi-exclamation-circle"></i>
+
+        <span>
+          {{ errorMessage }}
+        </span>
+
+      </div>
+
+    }
+
+
+    <!-- LOGIN FORM -->
+
+    <form (ngSubmit)="login()">
+
+      <!-- USERNAME -->
+
+      <div class="form-group">
+
+        <label for="username">
+          Username
+        </label>
+
+        <div class="input-wrapper">
+
+          <i class="bi bi-person"></i>
+
+          <input
+            id="username"
+            type="text"
+            name="username"
+            [(ngModel)]="username"
+            placeholder="Enter username"
+            autocomplete="username"
+          />
+
+        </div>
+
+      </div>
+
+
+      <!-- PASSWORD -->
+
+      <div class="form-group">
+
+        <label for="password">
+          Password
+        </label>
+
+        <div class="input-wrapper">
+
+          <i class="bi bi-lock"></i>
+
+          <input
+            id="password"
+            [type]="showPassword ? 'text' : 'password'"
+            name="password"
+            [(ngModel)]="password"
+            placeholder="Enter password"
+            autocomplete="current-password"
+          />
+
+          <button
+            type="button"
+            class="password-toggle"
+            (click)="togglePassword()"
+            tabindex="-1"
+          >
+
+            @if (showPassword) {
+              <i class="bi bi-eye-slash"></i>
+            } @else {
+              <i class="bi bi-eye"></i>
+            }
+
+          </button>
+
+        </div>
+
+      </div>
+
+
+      <!-- LOGIN BUTTON -->
+
+      <button
+        type="submit"
+        class="login-button"
+        [disabled]="isLoading"
+      >
+
+        @if (isLoading) {
+
+          <span class="spinner"></span>
+
+          Signing in...
+
+        } @else {
+
+          <i class="bi bi-box-arrow-in-right"></i>
+
+          Sign In
+
+        }
+
+      </button>
+
+    </form>
+
+
+    <!-- DEMO ACCOUNTS -->
+
+    <div class="demo-section">
+
+      <div class="demo-title">
+
+        <i class="bi bi-info-circle"></i>
+
+        Demo Accounts
+
+      </div>
+
+
+      <div class="demo-account">
+
+        <div class="demo-role">
+          <span class="role-badge admin">
+            Admin
+          </span>
+        </div>
+
+        <div class="demo-credentials">
+          <span>Username: <strong>admin</strong></span>
+          <span>Password: <strong>admin123</strong></span>
+        </div>
+
+      </div>
+
+
+      <div class="demo-account">
+
+        <div class="demo-role">
+          <span class="role-badge manager">
+            Manager
+          </span>
+        </div>
+
+        <div class="demo-credentials">
+          <span>Username: <strong>manager</strong></span>
+          <span>Password: <strong>manager123</strong></span>
+        </div>
+
+      </div>
+
+
+      <div class="demo-account">
+
+        <div class="demo-role">
+          <span class="role-badge dispenser">
+            Dispenser
+          </span>
+        </div>
+
+        <div class="demo-credentials">
+          <span>Username: <strong>dispenser</strong></span>
+          <span>Password: <strong>dispense123</strong></span>
+        </div>
+
+      </div>
+
+    </div>
+
+
+    <!-- FOOTER -->
+
+    <div class="login-footer">
+
+      <span>
+        © 2026 Medics
+      </span>
+
+      <span>
+        Secure Pharmacy Management
+      </span>
+
+    </div>
+
+  </div>
+
+</div>

@@ -1,0 +1,1070 @@
+/* =========================================================
+   MEDICS PHARMACY MANAGEMENT SYSTEM
+   DASHBOARD STYLES
+   ========================================================= */
+
+
+/* =========================================================
+   GLOBAL
+   ========================================================= */
+
+.dashboard-page {
+  min-height: 100vh;
+
+  background: #f5f7fb;
+  color: #1f2937;
+
+  display: flex;
+  flex-direction: column;
+
+  font-family:
+    Inter,
+    "Segoe UI",
+    Roboto,
+    Helvetica,
+    Arial,
+    sans-serif;
+
+  box-sizing: border-box;
+}
+
+.dashboard-page *,
+.dashboard-page *::before,
+.dashboard-page *::after {
+  box-sizing: border-box;
+}
+
+
+/* =========================================================
+   HEADER
+   ========================================================= */
+
+.dashboard-header {
+  min-height: 68px;
+
+  padding: 0 24px;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  background: #0b2f6a;
+  color: #ffffff;
+
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+
+  box-shadow:
+    0 2px 10px rgba(15, 23, 42, 0.15);
+
+  position: relative;
+  z-index: 100;
+}
+
+
+/* =========================================================
+   BRAND
+   ========================================================= */
+
+.brand-section {
+  display: flex;
+  align-items: center;
+
+  gap: 11px;
+
+  flex-shrink: 0;
+}
+
+.brand-logo {
+  width: 40px;
+  height: 40px;
+
+  flex-shrink: 0;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  background: rgba(255, 255, 255, 0.14);
+
+  border: 1px solid rgba(255, 255, 255, 0.18);
+
+  border-radius: 9px;
+
+  color: #ffffff;
+
+  font-size: 20px;
+}
+
+.brand-text {
+  min-width: 0;
+}
+
+.brand-text h1 {
+  margin: 0;
+
+  color: #ffffff;
+
+  font-size: 21px;
+
+  font-weight: 700;
+
+  line-height: 1.2;
+
+  letter-spacing: 0.2px;
+
+  white-space: nowrap;
+}
+
+
+/* =========================================================
+   HEADER ACTIONS
+   ========================================================= */
+
+.header-actions {
+  display: flex;
+  align-items: center;
+
+  gap: 12px;
+
+  flex-shrink: 0;
+}
+
+
+/* =========================================================
+   NOTIFICATION
+   ========================================================= */
+
+.header-icon-btn {
+  width: 38px;
+  height: 38px;
+
+  position: relative;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  border: 1px solid rgba(255, 255, 255, 0.12);
+
+  border-radius: 8px;
+
+  background: rgba(255, 255, 255, 0.06);
+
+  color: #ffffff;
+
+  font-size: 17px;
+
+  cursor: pointer;
+
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.header-icon-btn:hover {
+  background: rgba(255, 255, 255, 0.14);
+
+  border-color: rgba(255, 255, 255, 0.22);
+
+  color: #ffffff;
+}
+
+.header-icon-btn i {
+  line-height: 1;
+}
+
+
+/* =========================================================
+   NOTIFICATION DOT
+   ========================================================= */
+
+.notification-dot {
+  position: absolute;
+
+  top: 5px;
+  right: 5px;
+
+  width: 8px;
+  height: 8px;
+
+  background: #ef4444;
+
+  border: 2px solid #0b2f6a;
+
+  border-radius: 50%;
+
+  box-sizing: border-box;
+}
+
+
+/* =========================================================
+   USER PROFILE
+   ========================================================= */
+
+.user-profile {
+  display: flex;
+  align-items: center;
+
+  gap: 8px;
+
+  padding-right: 2px;
+
+  flex-shrink: 0;
+}
+
+.user-avatar {
+  width: 38px;
+  height: 38px;
+
+  flex-shrink: 0;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  border-radius: 50%;
+
+  background: #ffffff;
+
+  color: #0b2f6a;
+
+  font-size: 17px;
+
+  box-shadow:
+    0 2px 5px rgba(0, 0, 0, 0.12);
+}
+
+.user-info {
+  display: flex;
+  flex-direction: column;
+
+  min-width: 100px;
+}
+
+.user-info strong {
+  color: #ffffff;
+
+  font-size: 13px;
+
+  font-weight: 600;
+
+  line-height: 1.25;
+
+  white-space: nowrap;
+}
+
+.user-info span {
+  margin-top: 2px;
+
+  color: rgba(255, 255, 255, 0.70);
+
+  font-size: 11px;
+
+  line-height: 1.25;
+
+  white-space: nowrap;
+}
+
+
+/* =========================================================
+   LOGOUT BUTTON
+   ========================================================= */
+
+.dashboard-header .btn-outline-danger {
+  min-height: 36px;
+
+  padding: 6px 12px;
+
+  display: inline-flex;
+
+  align-items: center;
+  justify-content: center;
+
+  gap: 5px;
+
+  border-width: 1px;
+
+  border-color: rgba(255, 255, 255, 0.50);
+
+  color: #ffffff;
+
+  background: transparent;
+
+  font-size: 12px;
+
+  font-weight: 500;
+
+  border-radius: 6px;
+
+  white-space: nowrap;
+
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.dashboard-header .btn-outline-danger:hover {
+  background: #dc3545;
+
+  border-color: #dc3545;
+
+  color: #ffffff;
+}
+
+.dashboard-header .btn-outline-danger i {
+  font-size: 14px;
+
+  line-height: 1;
+}
+
+
+/* =========================================================
+   MAIN CONTENT
+   ========================================================= */
+
+.dashboard-content {
+  width: 100%;
+
+  max-width: 1400px;
+
+  margin: 0 auto;
+
+  padding: 24px 24px 32px;
+
+  flex: 1;
+}
+
+
+/* =========================================================
+   WELCOME SECTION
+   ========================================================= */
+
+.welcome-section {
+  display: flex;
+
+  align-items: center;
+  justify-content: space-between;
+
+  margin-bottom: 22px;
+}
+
+.welcome-section h2 {
+  margin: 0 0 5px;
+
+  color: #172033;
+
+  font-size: 23px;
+
+  font-weight: 700;
+}
+
+.welcome-section p {
+  margin: 0;
+
+  color: #6b7280;
+
+  font-size: 13px;
+}
+
+
+/* =========================================================
+   CURRENT DATE
+   ========================================================= */
+
+.current-date {
+  display: flex;
+
+  align-items: center;
+
+  gap: 10px;
+
+  padding: 9px 13px;
+
+  background: #ffffff;
+
+  border: 1px solid #e5e7eb;
+
+  border-radius: 8px;
+
+  box-shadow:
+    0 2px 6px rgba(15, 23, 42, 0.04);
+}
+
+.current-date > i {
+  color: #0b5ed7;
+
+  font-size: 18px;
+}
+
+.current-date div {
+  display: flex;
+
+  flex-direction: column;
+}
+
+.current-date span {
+  color: #6b7280;
+
+  font-size: 10px;
+}
+
+.current-date strong {
+  margin-top: 2px;
+
+  color: #1f2937;
+
+  font-size: 12px;
+
+  font-weight: 600;
+}
+
+
+/* =========================================================
+   SUMMARY GRID
+   ========================================================= */
+
+.summary-grid {
+  display: grid;
+
+  grid-template-columns:
+    repeat(4, minmax(0, 1fr));
+
+  gap: 14px;
+
+  margin-bottom: 28px;
+}
+
+
+/* =========================================================
+   SUMMARY CARD
+   ========================================================= */
+
+.summary-card {
+  min-height: 105px;
+
+  display: flex;
+
+  align-items: center;
+
+  gap: 12px;
+
+  padding: 15px;
+
+  background: #ffffff;
+
+  border: 1px solid #e7eaf0;
+
+  border-radius: 10px;
+
+  box-shadow:
+    0 3px 10px rgba(15, 23, 42, 0.045);
+
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.summary-card:hover {
+  transform: translateY(-2px);
+
+  box-shadow:
+    0 6px 15px rgba(15, 23, 42, 0.07);
+}
+
+
+/* =========================================================
+   SUMMARY ICON
+   ========================================================= */
+
+.summary-icon {
+  width: 42px;
+  height: 42px;
+
+  flex-shrink: 0;
+
+  display: flex;
+
+  align-items: center;
+  justify-content: center;
+
+  border-radius: 9px;
+
+  font-size: 18px;
+}
+
+
+/* Blue */
+
+.summary-icon.blue {
+  background: #e8f1ff;
+
+  color: #0b5ed7;
+}
+
+
+/* Orange */
+
+.summary-icon.orange {
+  background: #fff4df;
+
+  color: #e08a00;
+}
+
+
+/* Red */
+
+.summary-icon.red {
+  background: #ffe9eb;
+
+  color: #dc3545;
+}
+
+
+/* Purple */
+
+.summary-icon.purple {
+  background: #f0eaff;
+
+  color: #7048c8;
+}
+
+
+/* =========================================================
+   SUMMARY INFO
+   ========================================================= */
+
+.summary-info {
+  display: flex;
+
+  flex-direction: column;
+
+  min-width: 0;
+}
+
+.summary-info span {
+  color: #6b7280;
+
+  font-size: 11px;
+
+  font-weight: 500;
+
+  white-space: nowrap;
+}
+
+.summary-info strong {
+  margin-top: 3px;
+
+  color: #172033;
+
+  font-size: 19px;
+
+  font-weight: 700;
+
+  line-height: 1.2;
+}
+
+.summary-info small {
+  margin-top: 2px;
+
+  color: #9ca3af;
+
+  font-size: 10px;
+
+  white-space: nowrap;
+}
+
+
+/* =========================================================
+   MODULES SECTION
+   ========================================================= */
+
+.modules-section {
+  margin-bottom: 28px;
+}
+
+
+/* =========================================================
+   SECTION HEADING
+   ========================================================= */
+
+.section-heading {
+  margin-bottom: 13px;
+}
+
+.section-heading h2 {
+  margin: 0 0 4px;
+
+  color: #172033;
+
+  font-size: 18px;
+
+  font-weight: 700;
+}
+
+.section-heading p {
+  margin: 0;
+
+  color: #6b7280;
+
+  font-size: 12px;
+}
+
+
+/* =========================================================
+   MODULE GRID
+   ========================================================= */
+
+.module-grid {
+  display: grid;
+
+  grid-template-columns:
+    repeat(4, minmax(0, 1fr));
+
+  gap: 14px;
+}
+
+
+/* =========================================================
+   MODULE CARD
+   ========================================================= */
+
+.module-card {
+  min-height: 145px;
+
+  position: relative;
+
+  display: flex;
+
+  flex-direction: column;
+
+  padding: 16px;
+
+  background: #ffffff;
+
+  border: 1px solid #e5e7eb;
+
+  border-radius: 10px;
+
+  cursor: pointer;
+
+  box-shadow:
+    0 3px 9px rgba(15, 23, 42, 0.035);
+
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.module-card:hover {
+  transform: translateY(-2px);
+
+  border-color: #b9d1f5;
+
+  box-shadow:
+    0 7px 16px rgba(15, 23, 42, 0.07);
+}
+
+
+/* =========================================================
+   MODULE ICON
+   ========================================================= */
+
+.module-card-icon {
+  width: 40px;
+  height: 40px;
+
+  display: flex;
+
+  align-items: center;
+  justify-content: center;
+
+  margin-bottom: 11px;
+
+  background: #eaf2ff;
+
+  color: #0b5ed7;
+
+  border-radius: 9px;
+
+  font-size: 17px;
+}
+
+
+/* =========================================================
+   MODULE CONTENT
+   ========================================================= */
+
+.module-card-content {
+  padding-right: 18px;
+}
+
+.module-card-content h3 {
+  margin: 0 0 5px;
+
+  color: #1f2937;
+
+  font-size: 14px;
+
+  font-weight: 650;
+}
+
+.module-card-content p {
+  margin: 0;
+
+  color: #6b7280;
+
+  font-size: 11px;
+
+  line-height: 1.5;
+}
+
+
+/* =========================================================
+   MODULE ARROW
+   ========================================================= */
+
+.module-arrow {
+  position: absolute;
+
+  right: 15px;
+
+  bottom: 15px;
+
+  color: #94a3b8;
+
+  font-size: 14px;
+
+  transition:
+    color 0.2s ease,
+    transform 0.2s ease;
+}
+
+.module-card:hover .module-arrow {
+  color: #0b5ed7;
+
+  transform: translateX(3px);
+}
+
+
+/* =========================================================
+   LOCKED MODULE
+   ========================================================= */
+
+.module-card.locked {
+  cursor: not-allowed;
+
+  background: #f8fafc;
+
+  border-style: dashed;
+
+  opacity: 0.8;
+}
+
+.module-card.locked:hover {
+  transform: none;
+
+  border-color: #e5e7eb;
+
+  box-shadow:
+    0 3px 9px rgba(15, 23, 42, 0.035);
+}
+
+.module-card.locked .module-card-icon {
+  background: #eef0f3;
+
+  color: #6b7280;
+}
+
+.module-card.locked .module-card-content h3 {
+  color: #4b5563;
+}
+
+.module-lock {
+  position: absolute;
+
+  right: 15px;
+
+  bottom: 15px;
+
+  color: #9ca3af;
+
+  font-size: 14px;
+}
+
+
+/* =========================================================
+   FOOTER
+   ========================================================= */
+
+.dashboard-footer {
+  min-height: 48px;
+
+  padding: 0 24px;
+
+  display: flex;
+
+  align-items: center;
+  justify-content: space-between;
+
+  background: #ffffff;
+
+  border-top: 1px solid #e5e7eb;
+
+  color: #8a94a6;
+
+  font-size: 10px;
+}
+
+
+/* =========================================================
+   RESPONSIVE - TABLET
+   ========================================================= */
+
+@media (max-width: 1100px) {
+
+  .summary-grid {
+    grid-template-columns:
+      repeat(2, minmax(0, 1fr));
+  }
+
+  .module-grid {
+    grid-template-columns:
+      repeat(3, minmax(0, 1fr));
+  }
+
+}
+
+
+/* =========================================================
+   RESPONSIVE - SMALL TABLET
+   ========================================================= */
+
+@media (max-width: 850px) {
+
+  .dashboard-header {
+    padding: 0 18px;
+  }
+
+  .dashboard-content {
+    padding: 22px 18px 30px;
+  }
+
+  .module-grid {
+    grid-template-columns:
+      repeat(2, minmax(0, 1fr));
+  }
+
+  .user-info {
+    min-width: auto;
+  }
+
+}
+
+
+/* =========================================================
+   RESPONSIVE - MOBILE
+   ========================================================= */
+
+@media (max-width: 650px) {
+
+  .dashboard-header {
+    min-height: 62px;
+
+    padding: 11px 14px;
+
+    align-items: center;
+  }
+
+  .header-actions {
+    gap: 6px;
+  }
+
+  .brand-section {
+    gap: 8px;
+  }
+
+  .brand-text h1 {
+    font-size: 18px;
+  }
+
+  .brand-logo {
+    width: 36px;
+    height: 36px;
+
+    font-size: 17px;
+  }
+
+  .header-icon-btn {
+    width: 36px;
+    height: 36px;
+
+    font-size: 16px;
+  }
+
+  .notification-dot {
+    top: 5px;
+    right: 5px;
+  }
+
+  .user-info {
+    display: none;
+  }
+
+  .user-profile {
+    padding: 0;
+  }
+
+  .user-avatar {
+    width: 36px;
+    height: 36px;
+
+    font-size: 16px;
+  }
+
+  .dashboard-header .btn-outline-danger {
+    width: 36px;
+    height: 36px;
+
+    padding: 0;
+
+    display: inline-flex;
+
+    align-items: center;
+    justify-content: center;
+  }
+
+  .dashboard-header .btn-outline-danger span {
+    display: none;
+  }
+
+  .dashboard-content {
+    padding: 20px 14px 28px;
+  }
+
+  .welcome-section {
+    flex-direction: column;
+
+    align-items: flex-start;
+
+    gap: 12px;
+
+    margin-bottom: 20px;
+  }
+
+  .welcome-section h2 {
+    font-size: 21px;
+  }
+
+  .welcome-section p {
+    font-size: 12px;
+  }
+
+  .current-date {
+    width: 100%;
+
+    padding: 9px 12px;
+  }
+
+  .summary-grid {
+    grid-template-columns: 1fr;
+
+    gap: 10px;
+
+    margin-bottom: 24px;
+  }
+
+  .summary-card {
+    min-height: 88px;
+
+    padding: 13px;
+  }
+
+  .summary-icon {
+    width: 40px;
+    height: 40px;
+
+    font-size: 17px;
+  }
+
+  .summary-info strong {
+    font-size: 18px;
+  }
+
+  .module-grid {
+    grid-template-columns: 1fr;
+
+    gap: 10px;
+  }
+
+  .module-card {
+    min-height: 135px;
+
+    padding: 15px;
+  }
+
+  .dashboard-footer {
+    min-height: auto;
+
+    padding: 13px 16px;
+
+    flex-direction: column;
+
+    gap: 5px;
+
+    text-align: center;
+  }
+
+}
+
+
+/* =========================================================
+   VERY SMALL DEVICES
+   ========================================================= */
+
+@media (max-width: 400px) {
+
+  .dashboard-header {
+    padding: 9px 11px;
+  }
+
+  .brand-text h1 {
+    font-size: 16px;
+  }
+
+  .brand-logo {
+    width: 34px;
+    height: 34px;
+
+    font-size: 16px;
+  }
+
+  .header-icon-btn {
+    width: 34px;
+    height: 34px;
+  }
+
+  .user-avatar {
+    width: 34px;
+    height: 34px;
+  }
+
+  .dashboard-content {
+    padding: 18px 11px 25px;
+  }
+
+  .summary-card {
+    min-height: 84px;
+
+    padding: 12px;
+  }
+
+  .module-card {
+    min-height: 128px;
+
+    padding: 14px;
+  }
+
+}
