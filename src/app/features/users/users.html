@@ -1,1 +1,799 @@
-<p>users works!</p>
+<div class="users-page">
+
+  <!-- =====================================================
+       HEADER
+       ===================================================== -->
+
+  <div class="page-header">
+
+    <div>
+
+      <h1>
+        Users
+      </h1>
+
+      <p>
+        Manage system users, roles and permissions.
+      </p>
+
+    </div>
+
+
+    @if (canCreateUsers()) {
+
+      <button
+        type="button"
+        class="btn-primary"
+        (click)="openAddUser()">
+
+        <i class="bi bi-person-plus"></i>
+
+        Add User
+
+      </button>
+
+    }
+
+  </div>
+
+
+  <!-- =====================================================
+       SEARCH
+       ===================================================== -->
+
+  <div class="toolbar">
+
+    <div class="search-box">
+
+      <i class="bi bi-search"></i>
+
+      <input
+        type="text"
+        placeholder="Search users..."
+        [ngModel]="searchTerm()"
+        (ngModelChange)="searchTerm.set($event)"
+      />
+
+    </div>
+
+  </div>
+
+
+  <!-- =====================================================
+       USERS TABLE
+       ===================================================== -->
+
+  <div class="table-card">
+
+    <div class="table-wrapper">
+
+      <table>
+
+        <thead>
+
+          <tr>
+
+            <th>
+              User
+            </th>
+
+            <th>
+              Email
+            </th>
+
+            <th>
+              Role
+            </th>
+
+            <th>
+              Permissions
+            </th>
+
+            <th>
+              Status
+            </th>
+
+            <th class="actions-column">
+              Actions
+            </th>
+
+          </tr>
+
+        </thead>
+
+
+        <tbody>
+
+          @for (
+            user of filteredUsers();
+            track user.id
+          ) {
+
+            <tr>
+
+              <!-- USER -->
+
+              <td>
+
+                <div class="user-cell">
+
+                  <div class="avatar">
+
+                    {{ getInitials(user) }}
+
+                  </div>
+
+
+                  <div>
+
+                    <strong>
+                      {{ user.firstName }}
+                      {{ user.lastName }}
+                    </strong>
+
+                    <span>
+                      User ID: {{ user.id }}
+                    </span>
+
+                  </div>
+
+                </div>
+
+              </td>
+
+
+              <!-- EMAIL -->
+
+              <td>
+
+                {{ user.email }}
+
+              </td>
+
+
+              <!-- ROLE -->
+
+              <td>
+
+                <span
+                  class="role-badge"
+                  [class.admin]="user.role.name === 'Admin'"
+                  [class.manager]="user.role.name === 'Manager'"
+                  [class.dispenser]="user.role.name === 'Dispenser'">
+
+                  {{ user.role.name }}
+
+                </span>
+
+              </td>
+
+
+              <!-- PERMISSIONS -->
+
+              <td>
+
+                @if (user.role.name === 'Admin') {
+
+                  <span class="permission-count full">
+
+                    All Permissions
+
+                  </span>
+
+                } @else {
+
+                  <span class="permission-count">
+
+                    {{ getUserPermissions(user).length }}
+                    permissions
+
+                  </span>
+
+                }
+
+              </td>
+
+
+              <!-- STATUS -->
+
+              <td>
+
+                @if (user.isActive) {
+
+                  <span class="status active">
+
+                    Active
+
+                  </span>
+
+                } @else {
+
+                  <span class="status inactive">
+
+                    Inactive
+
+                  </span>
+
+                }
+
+              </td>
+
+
+              <!-- ACTIONS -->
+
+              <td>
+
+                <div class="actions">
+
+                  <!-- PERMISSIONS -->
+
+                  @if (isAdmin() && user.id !== 1) {
+
+                    <button
+                      type="button"
+                      class="action-btn permission-btn"
+                      title="Manage Permissions"
+                      (click)="openPermissionModal(user)">
+
+                      <i class="bi bi-shield-lock"></i>
+
+                    </button>
+
+                  }
+
+
+                  <!-- EDIT -->
+
+                  @if (canEditUsers()) {
+
+                    <button
+                      type="button"
+                      class="action-btn edit-btn"
+                      title="Edit User"
+                      (click)="openEditUser(user)">
+
+                      <i class="bi bi-pencil"></i>
+
+                    </button>
+
+                  }
+
+
+                  <!-- STATUS -->
+
+                  @if (
+                    canChangeUserStatus()
+                    && user.id !== 1
+                  ) {
+
+                    <button
+                      type="button"
+                      class="action-btn status-btn"
+                      [title]="user.isActive ? 'Deactivate User' : 'Activate User'"
+                      (click)="toggleUserStatus(user)">
+
+                      @if (user.isActive) {
+
+                        <i class="bi bi-person-slash"></i>
+
+                      } @else {
+
+                        <i class="bi bi-person-check"></i>
+
+                      }
+
+                    </button>
+
+                  }
+
+
+                  <!-- DELETE -->
+
+                  @if (
+                    canDeleteUsers()
+                    && user.id !== 1
+                  ) {
+
+                    <button
+                      type="button"
+                      class="action-btn delete-btn"
+                      title="Delete User"
+                      (click)="deleteUser(user)">
+
+                      <i class="bi bi-trash"></i>
+
+                    </button>
+
+                  }
+
+                </div>
+
+              </td>
+
+            </tr>
+
+          }
+
+
+          @if (filteredUsers().length === 0) {
+
+            <tr>
+
+              <td
+                colspan="6"
+                class="empty-state">
+
+                <i class="bi bi-people"></i>
+
+                <h3>
+                  No users found
+                </h3>
+
+                <p>
+                  Try changing your search.
+                </p>
+
+              </td>
+
+            </tr>
+
+          }
+
+        </tbody>
+
+      </table>
+
+    </div>
+
+  </div>
+
+
+  <!-- =====================================================
+       ADD / EDIT USER MODAL
+       ===================================================== -->
+
+  @if (showUserModal()) {
+
+    <div
+      class="modal-backdrop"
+      (click)="closeModal()">
+
+      <div
+        class="modal-card"
+        (click)="$event.stopPropagation()">
+
+
+        <div class="modal-header">
+
+          <div>
+
+            <h2>
+
+              @if (isEditMode()) {
+                Edit User
+              } @else {
+                Add User
+              }
+
+            </h2>
+
+            <p>
+              Enter user account information.
+            </p>
+
+          </div>
+
+
+          <button
+            type="button"
+            class="modal-close"
+            (click)="closeModal()">
+
+            <i class="bi bi-x-lg"></i>
+
+          </button>
+
+        </div>
+
+
+        <div class="modal-body">
+
+          <div class="form-grid">
+
+
+            <!-- FIRST NAME -->
+
+            <div class="form-group">
+
+              <label>
+                First Name
+              </label>
+
+              <input
+                type="text"
+                [(ngModel)]="formFirstName"
+                placeholder="Enter first name"
+              />
+
+            </div>
+
+
+            <!-- LAST NAME -->
+
+            <div class="form-group">
+
+              <label>
+                Last Name
+              </label>
+
+              <input
+                type="text"
+                [(ngModel)]="formLastName"
+                placeholder="Enter last name"
+              />
+
+            </div>
+
+
+            <!-- EMAIL -->
+
+            <div class="form-group full">
+
+              <label>
+                Email
+              </label>
+
+              <input
+                type="email"
+                [(ngModel)]="formEmail"
+                placeholder="Enter email address"
+              />
+
+            </div>
+
+
+            <!-- ROLE -->
+
+            <div class="form-group">
+
+              <label>
+                Role
+              </label>
+
+              <select
+                [(ngModel)]="formRole"
+                [disabled]="!canAssignRoles()">
+
+                @for (
+                  role of getRoles();
+                  track role.id
+                ) {
+
+                  <option
+                    [value]="role.name">
+
+                    {{ role.name }}
+
+                  </option>
+
+                }
+
+              </select>
+
+              @if (!canAssignRoles()) {
+
+                <small>
+                  Your account cannot assign roles.
+                </small>
+
+              }
+
+            </div>
+
+
+            <!-- STATUS -->
+
+            <div class="form-group">
+
+              <label>
+                Status
+              </label>
+
+              <select
+                [(ngModel)]="formStatus">
+
+                <option [ngValue]="true">
+                  Active
+                </option>
+
+                <option [ngValue]="false">
+                  Inactive
+                </option>
+
+              </select>
+
+            </div>
+
+          </div>
+
+        </div>
+
+
+        <div class="modal-footer">
+
+          <button
+            type="button"
+            class="btn-secondary"
+            (click)="closeModal()">
+
+            Cancel
+
+          </button>
+
+
+          <button
+            type="button"
+            class="btn-primary"
+            (click)="saveUser()">
+
+            @if (isEditMode()) {
+              Update User
+            } @else {
+              Create User
+            }
+
+          </button>
+
+        </div>
+
+      </div>
+
+    </div>
+
+  }
+
+
+  <!-- =====================================================
+       PERMISSIONS MODAL
+       ===================================================== -->
+
+  @if (showPermissionModal()) {
+
+    <div
+      class="modal-backdrop"
+      (click)="closePermissionModal()">
+
+      <div
+        class="permission-modal"
+        (click)="$event.stopPropagation()">
+
+
+        <!-- HEADER -->
+
+        <div class="modal-header">
+
+          <div>
+
+            <h2>
+              Manage Permissions
+            </h2>
+
+            @if (selectedPermissionUser()) {
+
+              <p>
+
+                {{ selectedPermissionUser()?.firstName }}
+
+                {{ selectedPermissionUser()?.lastName }}
+
+                <span>
+                  •
+                </span>
+
+                {{ selectedPermissionUser()?.role?.name }}
+
+              </p>
+
+            }
+
+          </div>
+
+
+          <button
+            type="button"
+            class="modal-close"
+            (click)="closePermissionModal()">
+
+            <i class="bi bi-x-lg"></i>
+
+          </button>
+
+        </div>
+
+
+        <!-- INFO -->
+
+        <div class="permission-info">
+
+          <i class="bi bi-info-circle"></i>
+
+          <span>
+            Role permissions are inherited automatically.
+            You can give this user additional permissions manually.
+          </span>
+
+        </div>
+
+
+        <!-- PERMISSIONS -->
+
+        <div class="permissions-container">
+
+          @for (
+            module of getPermissionModules();
+            track module
+          ) {
+
+            <div class="permission-module">
+
+
+              <!-- MODULE HEADER -->
+
+              <div class="module-header">
+
+                <div>
+
+                  <h3>
+                    {{ module }}
+                  </h3>
+
+                  <span>
+
+                    {{
+                      getPermissionsByModule(module).length
+                    }}
+
+                    permissions
+
+                  </span>
+
+                </div>
+
+
+                <div class="module-actions">
+
+                  <button
+                    type="button"
+                    (click)="selectModulePermissions(module)">
+
+                    Select All
+
+                  </button>
+
+
+                  <button
+                    type="button"
+                    (click)="clearModulePermissions(module)">
+
+                    Clear
+
+                  </button>
+
+                </div>
+
+              </div>
+
+
+              <!-- PERMISSION LIST -->
+
+              <div class="permission-list">
+
+                @for (
+                  permission of getPermissionsByModule(module);
+                  track permission.id
+                ) {
+
+                  <label
+                    class="permission-item"
+                    [class.selected]="
+                      isPermissionSelected(permission.code)
+                    ">
+
+                    <input
+                      type="checkbox"
+                      [checked]="
+                        isPermissionSelected(permission.code)
+                      "
+                      (change)="
+                        togglePermission(permission)
+                      "
+                    />
+
+
+                    <span class="custom-checkbox">
+
+                      @if (
+                        isPermissionSelected(permission.code)
+                      ) {
+
+                        <i class="bi bi-check"></i>
+
+                      }
+
+                    </span>
+
+
+                    <span class="permission-text">
+
+                      <strong>
+                        {{ permission.name }}
+                      </strong>
+
+                      <small>
+                        {{ permission.description }}
+                      </small>
+
+                    </span>
+
+                  </label>
+
+                }
+
+              </div>
+
+            </div>
+
+          }
+
+        </div>
+
+
+        <!-- FOOTER -->
+
+        <div class="modal-footer">
+
+          <div class="selected-total">
+
+            <strong>
+              {{ selectedPermissionCodes().size }}
+            </strong>
+
+            permissions selected
+
+          </div>
+
+
+          <div>
+
+            <button
+              type="button"
+              class="btn-secondary"
+              (click)="closePermissionModal()">
+
+              Cancel
+
+            </button>
+
+
+            <button
+              type="button"
+              class="btn-primary"
+              (click)="savePermissions()">
+
+              <i class="bi bi-check-lg"></i>
+
+              Save Permissions
+
+            </button>
+
+          </div>
+
+        </div>
+
+      </div>
+
+    </div>
+
+  }
+
+</div>
