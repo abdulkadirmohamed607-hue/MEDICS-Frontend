@@ -1,1 +1,687 @@
-<p>pos works!</p>
+<div class="pos-page">
+
+  <!-- =====================================================
+       PAGE HEADER
+       ===================================================== -->
+
+  <div class="page-header">
+
+    <!-- LEFT -->
+
+    <div class="page-title">
+
+      <div class="title-icon">
+        <i class="bi bi-cart-check"></i>
+      </div>
+
+      <div>
+
+        <h1>
+          Point of Sales
+        </h1>
+
+        <p>
+          Sell medicines, manage customer orders and complete sales.
+        </p>
+
+      </div>
+
+    </div>
+
+
+    <!-- BACK TO DASHBOARD -->
+
+    <a
+      routerLink="/dashboard"
+      class="back-dashboard-btn">
+
+      <!-- <i class="bi bi-arrow-left"></i> -->
+
+      <span>
+        Dashboard
+      </span>
+
+    </a>
+
+  </div>
+
+
+  <!-- =====================================================
+       POS LAYOUT
+       ===================================================== -->
+
+  <div class="pos-layout">
+
+
+    <!-- ===================================================
+         LEFT SIDE - PRODUCTS
+         =================================================== -->
+
+    <div class="products-section">
+
+
+      <!-- SEARCH TOOLBAR -->
+
+      <div class="products-toolbar">
+
+        <div class="search-box">
+
+          <i class="bi bi-search"></i>
+
+          <input
+            type="text"
+            placeholder="Search medicine by name or code..."
+            [ngModel]="searchTerm()"
+            (ngModelChange)="searchTerm.set($event)"
+          />
+
+        </div>
+
+
+        <div class="filter-box">
+
+          <i class="bi bi-funnel"></i>
+
+          <select
+            [ngModel]="selectedCategory()"
+            (ngModelChange)="selectedCategory.set($event)">
+
+            <option value="all">
+              All Categories
+            </option>
+
+            @for (
+              category of categories();
+              track category
+            ) {
+
+              <option [value]="category">
+                {{ category }}
+              </option>
+
+            }
+
+          </select>
+
+        </div>
+
+      </div>
+
+
+      <!-- PRODUCTS HEADER -->
+
+      <div class="section-header">
+
+        <div>
+
+          <h2>
+            Medicines
+          </h2>
+
+          <p>
+            {{ filteredMedicines().length }} medicine(s) available
+          </p>
+
+        </div>
+
+      </div>
+
+
+      <!-- PRODUCTS GRID -->
+
+      <div class="products-grid">
+
+        @for (
+          medicine of filteredMedicines();
+          track medicine.id
+        ) {
+
+          <div class="medicine-card">
+
+
+            <!-- MEDICINE ICON -->
+
+            <div class="medicine-top">
+
+              <div class="medicine-icon">
+
+                <i class="bi bi-capsule"></i>
+
+              </div>
+
+
+              @if (medicine.stock <= 10) {
+
+                <span class="stock-warning">
+                  Low Stock
+                </span>
+
+              } @else {
+
+                <span class="stock-good">
+                  In Stock
+                </span>
+
+              }
+
+            </div>
+
+
+            <!-- MEDICINE INFORMATION -->
+
+            <div class="medicine-info">
+
+              <h3>
+                {{ medicine.name }}
+              </h3>
+
+              <span class="medicine-code">
+                {{ medicine.code }}
+              </span>
+
+              <span class="medicine-category">
+                {{ medicine.category }}
+              </span>
+
+            </div>
+
+
+            <!-- PRICE -->
+
+            <div class="medicine-price">
+
+              <strong>
+                {{ formatCurrency(medicine.price) }}
+              </strong>
+
+              <span>
+                Stock: {{ medicine.stock }}
+              </span>
+
+            </div>
+
+
+            <!-- ACTIONS -->
+
+            <div class="medicine-actions">
+
+              <button
+                type="button"
+                class="view-product-btn"
+                title="View Medicine"
+                (click)="viewMedicine(medicine)">
+
+                <i class="bi bi-eye"></i>
+
+              </button>
+
+
+              <button
+                type="button"
+                class="add-cart-btn"
+                [disabled]="medicine.stock <= 0"
+                (click)="addToCart(medicine)">
+
+                <i class="bi bi-cart-plus"></i>
+
+                Add to Cart
+
+              </button>
+
+            </div>
+
+          </div>
+
+        }
+
+
+        <!-- EMPTY PRODUCTS -->
+
+        @if (filteredMedicines().length === 0) {
+
+          <div class="empty-products">
+
+            <i class="bi bi-search"></i>
+
+            <h3>
+              No medicines found
+            </h3>
+
+            <p>
+              Try another medicine name or category.
+            </p>
+
+          </div>
+
+        }
+
+      </div>
+
+    </div>
+
+
+    <!-- ===================================================
+         RIGHT SIDE - CART
+         =================================================== -->
+
+    <div class="cart-section">
+
+
+      <!-- CART HEADER -->
+
+      <div class="cart-header">
+
+        <div>
+
+          <h2>
+
+            <i class="bi bi-cart3"></i>
+
+            Current Sale
+
+          </h2>
+
+          <span>
+            {{ totalItems() }} item(s)
+          </span>
+
+        </div>
+
+
+        @if (cart().length > 0) {
+
+          <button
+            type="button"
+            class="clear-cart-btn"
+            (click)="clearCart()">
+
+            <i class="bi bi-trash3"></i>
+
+            Clear
+
+          </button>
+
+        }
+
+      </div>
+
+
+      <!-- CUSTOMER -->
+
+      <div class="customer-section">
+
+        <label>
+          Customer
+        </label>
+
+        <div class="customer-input">
+
+          <i class="bi bi-person"></i>
+
+          <input
+            type="text"
+            placeholder="Walk-in Customer"
+            [ngModel]="customerName()"
+            (ngModelChange)="customerName.set($event)"
+          />
+
+        </div>
+
+      </div>
+
+
+      <!-- CART ITEMS -->
+
+      <div class="cart-items">
+
+        @if (cart().length === 0) {
+
+          <div class="empty-cart">
+
+            <div class="empty-cart-icon">
+
+              <i class="bi bi-cart-x"></i>
+
+            </div>
+
+            <h3>
+              Cart is empty
+            </h3>
+
+            <p>
+              Select medicines from the list to add them to the sale.
+            </p>
+
+          </div>
+
+        }
+
+
+        @for (
+          item of cart();
+          track item.medicine.id
+        ) {
+
+          <div class="cart-item">
+
+
+            <div class="cart-item-icon">
+
+              <i class="bi bi-capsule"></i>
+
+            </div>
+
+
+            <div class="cart-item-info">
+
+              <strong>
+                {{ item.medicine.name }}
+              </strong>
+
+              <span>
+                {{ formatCurrency(item.medicine.price) }}
+              </span>
+
+
+              <div class="quantity-control">
+
+                <button
+                  type="button"
+                  (click)="decreaseQuantity(item)">
+
+                  <i class="bi bi-dash"></i>
+
+                </button>
+
+
+                <strong>
+                  {{ item.quantity }}
+                </strong>
+
+
+                <button
+                  type="button"
+                  (click)="increaseQuantity(item)">
+
+                  <i class="bi bi-plus"></i>
+
+                </button>
+
+              </div>
+
+            </div>
+
+
+            <div class="cart-item-right">
+
+              <strong>
+                {{ formatCurrency(getCartItemTotal(item)) }}
+              </strong>
+
+              <button
+                type="button"
+                class="remove-item-btn"
+                title="Remove"
+                (click)="removeFromCart(item)">
+
+                <i class="bi bi-x"></i>
+
+              </button>
+
+            </div>
+
+          </div>
+
+        }
+
+      </div>
+
+
+      <!-- =================================================
+           PAYMENT AREA
+           ================================================= -->
+
+      <div class="payment-section">
+
+
+        <!-- SUBTOTAL -->
+
+        <div class="total-row">
+
+          <span>
+            Subtotal
+          </span>
+
+          <strong>
+            {{ formatCurrency(subtotal()) }}
+          </strong>
+
+        </div>
+
+
+        <!-- DISCOUNT -->
+
+        <div class="discount-row">
+
+          <label>
+            Discount
+          </label>
+
+          <div class="discount-input">
+
+            <input
+              type="number"
+              min="0"
+              [ngModel]="discount()"
+              (ngModelChange)="discount.set($event)"
+            />
+
+            <span>
+              TZS
+            </span>
+
+          </div>
+
+        </div>
+
+
+        <!-- GRAND TOTAL -->
+
+        <div class="grand-total-row">
+
+          <span>
+            Grand Total
+          </span>
+
+          <strong>
+            {{ formatCurrency(grandTotal()) }}
+          </strong>
+
+        </div>
+
+
+        <!-- PAYMENT METHOD -->
+
+        <div class="payment-method">
+
+          <label>
+            Payment Method
+          </label>
+
+          <div class="payment-options">
+
+
+            <button
+              type="button"
+              [class.selected]="paymentMethod() === 'Cash'"
+              (click)="paymentMethod.set('Cash')">
+
+              <i class="bi bi-cash-stack"></i>
+
+              Cash
+
+            </button>
+
+
+            <button
+              type="button"
+              [class.selected]="paymentMethod() === 'Card'"
+              (click)="paymentMethod.set('Card')">
+
+              <i class="bi bi-credit-card"></i>
+
+              Card
+
+            </button>
+
+
+            <button
+              type="button"
+              [class.selected]="paymentMethod() === 'Mobile Money'"
+              (click)="paymentMethod.set('Mobile Money')">
+
+              <i class="bi bi-phone"></i>
+
+              Mobile
+
+            </button>
+
+          </div>
+
+        </div>
+
+
+        <!-- AMOUNT PAID -->
+
+        <div class="amount-paid">
+
+          <label>
+            Amount Paid
+          </label>
+
+          <div class="amount-input">
+
+            <input
+              type="number"
+              min="0"
+              [ngModel]="amountPaid()"
+              (ngModelChange)="amountPaid.set($event)"
+              placeholder="Enter amount paid"
+            />
+
+            <span>
+              TZS
+            </span>
+
+          </div>
+
+        </div>
+
+
+        <!-- QUICK PAYMENT -->
+
+        <div class="quick-payment">
+
+          <button
+            type="button"
+            (click)="payExact()">
+
+            Exact Amount
+
+          </button>
+
+          <button
+            type="button"
+            (click)="setPaymentAmount(5000)">
+
+            5,000
+
+          </button>
+
+          <button
+            type="button"
+            (click)="setPaymentAmount(10000)">
+
+            10,000
+
+          </button>
+
+          <button
+            type="button"
+            (click)="setPaymentAmount(20000)">
+
+            20,000
+
+          </button>
+
+        </div>
+
+
+        <!-- CHANGE -->
+
+        @if (
+          amountPaid() >= grandTotal()
+          && grandTotal() > 0
+        ) {
+
+          <div class="change-box">
+
+            <span>
+              Change
+            </span>
+
+            <strong>
+              {{ formatCurrency(changeAmount()) }}
+            </strong>
+
+          </div>
+
+        }
+
+
+        <!-- REMAINING -->
+
+        @if (
+          amountPaid() < grandTotal()
+          && amountPaid() > 0
+        ) {
+
+          <div class="remaining-box">
+
+            <span>
+              Remaining
+            </span>
+
+            <strong>
+              {{ formatCurrency(remainingAmount()) }}
+            </strong>
+
+          </div>
+
+        }
+
+
+        <!-- COMPLETE SALE -->
+
+        <button
+          type="button"
+          class="complete-sale-btn"
+          [disabled]="
+            cart().length === 0
+            || amountPaid() < grandTotal()
+          "
+          (click)="completeSale()">
+
+          <i class="bi bi-check-circle"></i>
+
+          Complete Sale
+
+        </button>
+
+      </div>
+
+    </div>
+
+  </div>
+
+</div>

@@ -1,12 +1,32 @@
 <div class="users-page">
 
   <!-- =====================================================
-       HEADER
+       BACK TO DASHBOARD
+       ===================================================== -->
+
+  <div class="back-dashboard-wrapper">
+
+    <a
+      routerLink="/dashboard"
+      class="back-dashboard-btn"
+      title="Return to Dashboard">
+
+      <!-- <i class="bi bi-arrow-left"></i> -->
+
+      <span>Dashboard</span>
+
+    </a>
+
+  </div>
+
+
+  <!-- =====================================================
+       PAGE HEADER
        ===================================================== -->
 
   <div class="page-header">
 
-    <div>
+    <div class="page-title">
 
       <h1>
         Users
@@ -19,20 +39,28 @@
     </div>
 
 
-    @if (canCreateUsers()) {
+    <!-- ===================================================
+         HEADER ACTIONS
+         =================================================== -->
 
-      <button
-        type="button"
-        class="btn-primary"
-        (click)="openAddUser()">
+    <div class="header-actions">
 
-        <i class="bi bi-person-plus"></i>
+      @if (canCreateUsers()) {
 
-        Add User
+        <button
+          type="button"
+          class="btn-primary"
+          (click)="openAddUser()">
 
-      </button>
+          <i class="bi bi-person-plus"></i>
 
-    }
+          <span>Add User</span>
+
+        </button>
+
+      }
+
+    </div>
 
   </div>
 
@@ -111,7 +139,9 @@
 
             <tr>
 
-              <!-- USER -->
+              <!-- =========================================
+                   USER
+                   ========================================= -->
 
               <td>
 
@@ -124,7 +154,7 @@
                   </div>
 
 
-                  <div>
+                  <div class="user-info">
 
                     <strong>
                       {{ user.firstName }}
@@ -142,16 +172,22 @@
               </td>
 
 
-              <!-- EMAIL -->
+              <!-- =========================================
+                   EMAIL
+                   ========================================= -->
 
               <td>
 
-                {{ user.email }}
+                <span class="email-text">
+                  {{ user.email }}
+                </span>
 
               </td>
 
 
-              <!-- ROLE -->
+              <!-- =========================================
+                   ROLE
+                   ========================================= -->
 
               <td>
 
@@ -168,13 +204,17 @@
               </td>
 
 
-              <!-- PERMISSIONS -->
+              <!-- =========================================
+                   PERMISSIONS
+                   ========================================= -->
 
               <td>
 
                 @if (user.role.name === 'Admin') {
 
                   <span class="permission-count full">
+
+                    <i class="bi bi-check-circle-fill"></i>
 
                     All Permissions
 
@@ -185,6 +225,7 @@
                   <span class="permission-count">
 
                     {{ getUserPermissions(user).length }}
+
                     permissions
 
                   </span>
@@ -194,13 +235,17 @@
               </td>
 
 
-              <!-- STATUS -->
+              <!-- =========================================
+                   STATUS
+                   ========================================= -->
 
               <td>
 
                 @if (user.isActive) {
 
                   <span class="status active">
+
+                    <span class="status-dot"></span>
 
                     Active
 
@@ -209,6 +254,8 @@
                 } @else {
 
                   <span class="status inactive">
+
+                    <span class="status-dot"></span>
 
                     Inactive
 
@@ -219,7 +266,9 @@
               </td>
 
 
-              <!-- ACTIONS -->
+              <!-- =========================================
+                   ACTIONS
+                   ========================================= -->
 
               <td>
 
@@ -233,6 +282,7 @@
                       type="button"
                       class="action-btn permission-btn"
                       title="Manage Permissions"
+                      aria-label="Manage Permissions"
                       (click)="openPermissionModal(user)">
 
                       <i class="bi bi-shield-lock"></i>
@@ -250,6 +300,7 @@
                       type="button"
                       class="action-btn edit-btn"
                       title="Edit User"
+                      aria-label="Edit User"
                       (click)="openEditUser(user)">
 
                       <i class="bi bi-pencil"></i>
@@ -269,7 +320,16 @@
                     <button
                       type="button"
                       class="action-btn status-btn"
-                      [title]="user.isActive ? 'Deactivate User' : 'Activate User'"
+                      [title]="
+                        user.isActive
+                          ? 'Deactivate User'
+                          : 'Activate User'
+                      "
+                      [attr.aria-label]="
+                        user.isActive
+                          ? 'Deactivate User'
+                          : 'Activate User'
+                      "
                       (click)="toggleUserStatus(user)">
 
                       @if (user.isActive) {
@@ -298,6 +358,7 @@
                       type="button"
                       class="action-btn delete-btn"
                       title="Delete User"
+                      aria-label="Delete User"
                       (click)="deleteUser(user)">
 
                       <i class="bi bi-trash"></i>
@@ -315,6 +376,10 @@
           }
 
 
+          <!-- ===========================================
+               EMPTY STATE
+               =========================================== -->
+
           @if (filteredUsers().length === 0) {
 
             <tr>
@@ -323,7 +388,11 @@
                 colspan="6"
                 class="empty-state">
 
-                <i class="bi bi-people"></i>
+                <div class="empty-icon">
+
+                  <i class="bi bi-people"></i>
+
+                </div>
 
                 <h3>
                   No users found
@@ -363,23 +432,43 @@
         (click)="$event.stopPropagation()">
 
 
+        <!-- MODAL HEADER -->
+
         <div class="modal-header">
 
           <div>
 
-            <h2>
+            <div class="modal-title-row">
 
-              @if (isEditMode()) {
-                Edit User
-              } @else {
-                Add User
-              }
+              <div class="modal-icon">
 
-            </h2>
+                <i
+                  class="bi"
+                  [class.bi-person-plus]="!isEditMode()"
+                  [class.bi-person-gear]="isEditMode()">
+                </i>
 
-            <p>
-              Enter user account information.
-            </p>
+              </div>
+
+              <div>
+
+                <h2>
+
+                  @if (isEditMode()) {
+                    Edit User
+                  } @else {
+                    Add User
+                  }
+
+                </h2>
+
+                <p>
+                  Enter user account information.
+                </p>
+
+              </div>
+
+            </div>
 
           </div>
 
@@ -387,6 +476,7 @@
           <button
             type="button"
             class="modal-close"
+            aria-label="Close"
             (click)="closeModal()">
 
             <i class="bi bi-x-lg"></i>
@@ -395,6 +485,8 @@
 
         </div>
 
+
+        <!-- MODAL BODY -->
 
         <div class="modal-body">
 
@@ -480,10 +572,13 @@
 
               </select>
 
+
               @if (!canAssignRoles()) {
 
                 <small>
+
                   Your account cannot assign roles.
+
                 </small>
 
               }
@@ -519,6 +614,8 @@
         </div>
 
 
+        <!-- MODAL FOOTER -->
+
         <div class="modal-footer">
 
           <button
@@ -537,9 +634,17 @@
             (click)="saveUser()">
 
             @if (isEditMode()) {
+
+              <i class="bi bi-check-lg"></i>
+
               Update User
+
             } @else {
+
+              <i class="bi bi-person-plus"></i>
+
               Create User
+
             }
 
           </button>
@@ -574,27 +679,42 @@
 
           <div>
 
-            <h2>
-              Manage Permissions
-            </h2>
+            <div class="modal-title-row">
 
-            @if (selectedPermissionUser()) {
+              <div class="modal-icon">
 
-              <p>
+                <i class="bi bi-shield-lock"></i>
 
-                {{ selectedPermissionUser()?.firstName }}
+              </div>
 
-                {{ selectedPermissionUser()?.lastName }}
+              <div>
 
-                <span>
-                  •
-                </span>
+                <h2>
+                  Manage Permissions
+                </h2>
 
-                {{ selectedPermissionUser()?.role?.name }}
 
-              </p>
+                @if (selectedPermissionUser()) {
 
-            }
+                  <p>
+
+                    {{ selectedPermissionUser()?.firstName }}
+
+                    {{ selectedPermissionUser()?.lastName }}
+
+                    <span>
+                      •
+                    </span>
+
+                    {{ selectedPermissionUser()?.role?.name }}
+
+                  </p>
+
+                }
+
+              </div>
+
+            </div>
 
           </div>
 
@@ -602,6 +722,7 @@
           <button
             type="button"
             class="modal-close"
+            aria-label="Close"
             (click)="closePermissionModal()">
 
             <i class="bi bi-x-lg"></i>
@@ -618,8 +739,10 @@
           <i class="bi bi-info-circle"></i>
 
           <span>
+
             Role permissions are inherited automatically.
             You can give this user additional permissions manually.
+
           </span>
 
         </div>
@@ -666,6 +789,8 @@
                     type="button"
                     (click)="selectModulePermissions(module)">
 
+                    <i class="bi bi-check-all"></i>
+
                     Select All
 
                   </button>
@@ -674,6 +799,8 @@
                   <button
                     type="button"
                     (click)="clearModulePermissions(module)">
+
+                    <i class="bi bi-x"></i>
 
                     Clear
 
@@ -698,6 +825,7 @@
                     [class.selected]="
                       isPermissionSelected(permission.code)
                     ">
+
 
                     <input
                       type="checkbox"
@@ -763,7 +891,7 @@
           </div>
 
 
-          <div>
+          <div class="modal-footer-actions">
 
             <button
               type="button"

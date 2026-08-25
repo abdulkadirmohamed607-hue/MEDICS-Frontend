@@ -1,1 +1,667 @@
-<p>receiving works!</p>
+
+<div class="receiving-page">
+
+  <!-- BACK TO DASHBOARD -->
+  <div class="back-dashboard-wrapper">
+    <a
+      routerLink="/dashboard"
+      class="back-dashboard-btn">
+
+      <!-- <i class="bi bi-arrow-left"></i> -->
+      <span>Dashboard</span>
+
+    </a>
+  </div>
+
+
+  <!-- HEADER -->
+  <header class="page-header">
+
+    <div class="page-title">
+
+      <div class="title-icon">
+        <i class="bi bi-box-arrow-in-down"></i>
+      </div>
+
+      <div>
+        <h1>Goods Receiving</h1>
+        <p>Receive and record medicines supplied to the pharmacy</p>
+      </div>
+
+    </div>
+
+
+    <button
+      type="button"
+      class="add-btn"
+      (click)="openForm()">
+
+      <i class="bi bi-plus-lg"></i>
+      Receive Goods
+
+    </button>
+
+  </header>
+
+
+  <!-- SUMMARY -->
+  <section class="summary-grid">
+
+    <div class="summary-card">
+      <div class="summary-icon blue">
+        <i class="bi bi-box-seam"></i>
+      </div>
+
+      <div>
+        <span>Total Receipts</span>
+        <strong>{{ totalReceipts }}</strong>
+      </div>
+    </div>
+
+
+    <div class="summary-card">
+      <div class="summary-icon green">
+        <i class="bi bi-check-circle"></i>
+      </div>
+
+      <div>
+        <span>Received</span>
+        <strong>{{ receivedItems }}</strong>
+      </div>
+    </div>
+
+
+    <div class="summary-card">
+      <div class="summary-icon orange">
+        <i class="bi bi-clock"></i>
+      </div>
+
+      <div>
+        <span>Pending</span>
+        <strong>{{ pendingItems }}</strong>
+      </div>
+    </div>
+
+
+    <div class="summary-card">
+      <div class="summary-icon purple">
+        <i class="bi bi-boxes"></i>
+      </div>
+
+      <div>
+        <span>Total Quantity</span>
+        <strong>{{ formatNumber(totalQuantity) }}</strong>
+      </div>
+    </div>
+
+  </section>
+
+
+  <!-- TOOLBAR -->
+  <section class="toolbar">
+
+    <div class="search-box">
+
+      <i class="bi bi-search"></i>
+
+      <input
+        type="text"
+        [(ngModel)]="searchTerm"
+        placeholder="Search medicine, code, supplier or batch...">
+
+    </div>
+
+
+    <div class="filter-box">
+
+      <i class="bi bi-funnel"></i>
+
+      <select [(ngModel)]="selectedStatus">
+
+        <option value="All">
+          All Status
+        </option>
+
+        <option value="Pending">
+          Pending
+        </option>
+
+        <option value="Received">
+          Received
+        </option>
+
+        <option value="Rejected">
+          Rejected
+        </option>
+
+      </select>
+
+    </div>
+
+
+    @if (
+      searchTerm ||
+      selectedStatus !== 'All'
+    ) {
+
+      <button
+        type="button"
+        class="clear-btn"
+        (click)="clearFilters()">
+
+        <i class="bi bi-x-circle"></i>
+        Clear
+
+      </button>
+
+    }
+
+  </section>
+
+
+  <!-- MAIN CARD -->
+  <section class="receiving-card">
+
+    <div class="section-header">
+
+      <div>
+        <h2>Receiving Records</h2>
+
+        <p>
+          {{ filteredItems.length }} record(s) displayed
+        </p>
+      </div>
+
+      <div class="value-summary">
+
+        <span>Total Value:</span>
+
+        <strong>
+          TZS {{ formatCurrency(totalValue) }}
+        </strong>
+
+      </div>
+
+    </div>
+
+
+    <!-- TABLE -->
+    <div class="table-wrapper">
+
+      @if (filteredItems.length > 0) {
+
+        <table>
+
+          <thead>
+
+            <tr>
+              <th>Medicine</th>
+              <th>Category</th>
+              <th>Supplier</th>
+              <th>Batch</th>
+              <th>Expiry</th>
+              <th>Quantity</th>
+              <th>Unit Cost</th>
+              <th>Total</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+
+          </thead>
+
+
+          <tbody>
+
+            @for (
+              item of filteredItems;
+              track item.id
+            ) {
+
+              <tr>
+
+                <td>
+
+                  <div class="medicine-cell">
+
+                    <div class="medicine-icon">
+                      <i class="bi bi-capsule-pill"></i>
+                    </div>
+
+                    <div>
+
+                      <strong>
+                        {{ item.medicineName }}
+                      </strong>
+
+                      <span>
+                        {{ item.medicineCode }}
+                      </span>
+
+                    </div>
+
+                  </div>
+
+                </td>
+
+
+                <td>
+                  <span class="category-badge">
+                    {{ item.category }}
+                  </span>
+                </td>
+
+
+                <td>
+                  {{ item.supplier }}
+                </td>
+
+
+                <td>
+                  <span class="batch-number">
+                    {{ item.batchNumber }}
+                  </span>
+                </td>
+
+
+                <td>
+                  {{ item.expiryDate }}
+                </td>
+
+
+                <td>
+                  <strong class="quantity">
+                    {{ formatNumber(item.quantity) }}
+                  </strong>
+                </td>
+
+
+                <td>
+                  TZS {{ formatCurrency(item.unitCost) }}
+                </td>
+
+
+                <td>
+                  <strong class="total-cost">
+                    TZS {{ formatCurrency(item.totalCost) }}
+                  </strong>
+                </td>
+
+
+                <td>
+
+                  <span
+                    class="status-badge"
+                    [ngClass]="getStatusClass(item.status)">
+
+                    {{ item.status }}
+
+                  </span>
+
+                </td>
+
+
+                <td>
+
+                  <div class="actions">
+
+                    @if (item.status === 'Pending') {
+
+                      <button
+                        type="button"
+                        class="receive-action"
+                        title="Mark as Received"
+                        (click)="markAsReceived(item)">
+
+                        <i class="bi bi-check-lg"></i>
+
+                      </button>
+
+                    }
+
+                    <button
+                      type="button"
+                      class="edit-action"
+                      title="Edit"
+                      (click)="editItem(item)">
+
+                      <i class="bi bi-pencil"></i>
+
+                    </button>
+
+
+                    @if (item.status === 'Pending') {
+
+                      <button
+                        type="button"
+                        class="reject-action"
+                        title="Reject"
+                        (click)="rejectItem(item)">
+
+                        <i class="bi bi-x-lg"></i>
+
+                      </button>
+
+                    }
+
+
+                    <button
+                      type="button"
+                      class="delete-action"
+                      title="Delete"
+                      (click)="deleteItem(item)">
+
+                      <i class="bi bi-trash3"></i>
+
+                    </button>
+
+                  </div>
+
+                </td>
+
+              </tr>
+
+            }
+
+          </tbody>
+
+        </table>
+
+      }
+
+      @else {
+
+        <div class="empty-state">
+
+          <div class="empty-icon">
+            <i class="bi bi-inbox"></i>
+          </div>
+
+          <h3>No receiving records found</h3>
+
+          <p>
+            Try changing your search or filter.
+          </p>
+
+          <button
+            type="button"
+            class="empty-btn"
+            (click)="clearFilters()">
+
+            Clear Filters
+
+          </button>
+
+        </div>
+
+      }
+
+    </div>
+
+  </section>
+
+
+  <!-- MODAL -->
+  @if (showForm) {
+
+    <div
+      class="modal-overlay"
+      (click)="closeForm()">
+
+      <div
+        class="receiving-modal"
+        (click)="$event.stopPropagation()">
+
+
+        <!-- MODAL HEADER -->
+        <div class="modal-header">
+
+          <div>
+
+            <h2>
+              {{ editingId !== null
+                ? 'Edit Receiving'
+                : 'Receive Goods' }}
+            </h2>
+
+            <p>
+              Enter medicine receiving information
+            </p>
+
+          </div>
+
+
+          <button
+            type="button"
+            class="close-btn"
+            (click)="closeForm()">
+
+            <i class="bi bi-x-lg"></i>
+
+          </button>
+
+        </div>
+
+
+        <!-- FORM -->
+        <form
+          (ngSubmit)="saveReceiving()"
+          #receivingFormRef="ngForm">
+
+          <div class="form-grid">
+
+
+            <div class="form-group">
+
+              <label>
+                Medicine Code <span>*</span>
+              </label>
+
+              <input
+                type="text"
+                name="medicineCode"
+                [(ngModel)]="receivingForm.medicineCode"
+                required
+                placeholder="e.g. PCM-500">
+
+            </div>
+
+
+            <div class="form-group">
+
+              <label>
+                Medicine Name <span>*</span>
+              </label>
+
+              <input
+                type="text"
+                name="medicineName"
+                [(ngModel)]="receivingForm.medicineName"
+                required
+                placeholder="Medicine name">
+
+            </div>
+
+
+            <div class="form-group">
+
+              <label>
+                Category <span>*</span>
+              </label>
+
+              <input
+                type="text"
+                name="category"
+                [(ngModel)]="receivingForm.category"
+                required
+                placeholder="e.g. Antibiotics">
+
+            </div>
+
+
+            <div class="form-group">
+
+              <label>
+                Supplier <span>*</span>
+              </label>
+
+              <input
+                type="text"
+                name="supplier"
+                [(ngModel)]="receivingForm.supplier"
+                required
+                placeholder="Supplier name">
+
+            </div>
+
+
+            <div class="form-group">
+
+              <label>
+                Batch Number <span>*</span>
+              </label>
+
+              <input
+                type="text"
+                name="batchNumber"
+                [(ngModel)]="receivingForm.batchNumber"
+                required
+                placeholder="Batch number">
+
+            </div>
+
+
+            <div class="form-group">
+
+              <label>
+                Expiry Date <span>*</span>
+              </label>
+
+              <input
+                type="date"
+                name="expiryDate"
+                [(ngModel)]="receivingForm.expiryDate"
+                required>
+
+            </div>
+
+
+            <div class="form-group">
+
+              <label>
+                Quantity <span>*</span>
+              </label>
+
+              <input
+                type="number"
+                name="quantity"
+                min="1"
+                [(ngModel)]="receivingForm.quantity"
+                required>
+
+            </div>
+
+
+            <div class="form-group">
+
+              <label>
+                Unit Cost <span>*</span>
+              </label>
+
+              <div class="money-input">
+
+                <input
+                  type="number"
+                  name="unitCost"
+                  min="1"
+                  [(ngModel)]="receivingForm.unitCost"
+                  required>
+
+                <span>TZS</span>
+
+              </div>
+
+            </div>
+
+
+            <!-- TOTAL PREVIEW -->
+            <div class="total-preview full-width">
+
+              <div>
+
+                <span>Total Quantity</span>
+
+                <strong>
+                  {{ formatNumber(receivingForm.quantity || 0) }}
+                </strong>
+
+              </div>
+
+
+              <div class="operator">
+                ×
+              </div>
+
+
+              <div>
+
+                <span>Unit Cost</span>
+
+                <strong>
+                  TZS {{ formatCurrency(receivingForm.unitCost || 0) }}
+                </strong>
+
+              </div>
+
+
+              <div class="final-total">
+
+                <span>Total Cost</span>
+
+                <strong>
+                  TZS {{ formatCurrency(formTotal) }}
+                </strong>
+
+              </div>
+
+            </div>
+
+          </div>
+
+
+          <!-- ACTIONS -->
+          <div class="modal-actions">
+
+            <button
+              type="button"
+              class="cancel-btn"
+              (click)="closeForm()">
+
+              Cancel
+
+            </button>
+
+
+            <button
+              type="submit"
+              class="save-btn"
+              [disabled]="!receivingFormRef.valid">
+
+              <i class="bi bi-check2-circle"></i>
+
+              {{ editingId !== null
+                ? 'Update Receiving'
+                : 'Save Receiving' }}
+
+            </button>
+
+          </div>
+
+        </form>
+
+      </div>
+
+    </div>
+
+  }
+
+</div>

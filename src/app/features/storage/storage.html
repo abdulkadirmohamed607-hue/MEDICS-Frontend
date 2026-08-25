@@ -1,1 +1,814 @@
-<p>storage works!</p>
+<div class="storage-page">
+     <div class="back-dashboard-wrapper">
+
+    <a
+      routerLink="/dashboard"
+      class="back-dashboard-btn"
+      title="Return to Dashboard">
+
+      <!-- <i class="bi bi-arrow-left"></i> -->
+
+      <span>Dashboard</span>
+
+    </a>
+
+  </div>
+
+  <!-- =====================================================
+       PAGE HEADER
+       ===================================================== -->
+
+  <header class="page-header">
+
+    <div class="page-title">
+
+      <div class="title-icon">
+        <i class="bi bi-box-seam"></i>
+      </div>
+
+      <div>
+        <h1>Storage</h1>
+        <p>Manage medicines, stock levels and pricing</p>
+      </div>
+
+    </div>
+
+    <button
+      type="button"
+      class="add-medicine-btn"
+      (click)="openAddForm()">
+
+      <i class="bi bi-plus-lg"></i>
+
+      Add Medicine
+
+    </button>
+
+  </header>
+
+
+  <!-- =====================================================
+       SUMMARY CARDS
+       ===================================================== -->
+
+  <section class="summary-grid">
+
+    <div class="summary-card">
+
+      <div class="summary-icon blue">
+        <i class="bi bi-capsule-pill"></i>
+      </div>
+
+      <div>
+        <span>Total Medicines</span>
+        <strong>{{ totalMedicines }}</strong>
+      </div>
+
+    </div>
+
+
+    <div class="summary-card">
+
+      <div class="summary-icon green">
+        <i class="bi bi-boxes"></i>
+      </div>
+
+      <div>
+        <span>Total Stock</span>
+        <strong>{{ totalStock }}</strong>
+      </div>
+
+    </div>
+
+
+    <div class="summary-card">
+
+      <div class="summary-icon orange">
+        <i class="bi bi-exclamation-triangle"></i>
+      </div>
+
+      <div>
+        <span>Low Stock</span>
+        <strong>{{ lowStockCount }}</strong>
+      </div>
+
+    </div>
+
+
+    <div class="summary-card">
+
+      <div class="summary-icon red">
+        <i class="bi bi-box"></i>
+      </div>
+
+      <div>
+        <span>Out of Stock</span>
+        <strong>{{ outOfStockCount }}</strong>
+      </div>
+
+    </div>
+
+  </section>
+
+
+  <!-- =====================================================
+       TOOLBAR
+       ===================================================== -->
+
+  <section class="toolbar">
+
+    <div class="search-box">
+
+      <i class="bi bi-search"></i>
+
+      <input
+        type="text"
+        [(ngModel)]="searchTerm"
+        placeholder="Search medicine, code or category..."
+      >
+
+    </div>
+
+
+    <div class="filter-box">
+
+      <i class="bi bi-funnel"></i>
+
+      <select [(ngModel)]="selectedCategory">
+
+        <option value="All">
+          All Categories
+        </option>
+
+        @for (category of categories; track category) {
+
+          <option [value]="category">
+            {{ category }}
+          </option>
+
+        }
+
+      </select>
+
+    </div>
+
+  </section>
+
+
+  <!-- =====================================================
+       MEDICINES TABLE
+       ===================================================== -->
+
+  <section class="storage-card">
+
+    <div class="section-header">
+
+      <div>
+        <h2>Medicine Inventory</h2>
+        <p>
+          {{ filteredMedicines.length }}
+          medicine(s) found
+        </p>
+      </div>
+
+    </div>
+
+
+    <div class="table-wrapper">
+
+      @if (filteredMedicines.length > 0) {
+
+        <table>
+
+          <thead>
+
+            <tr>
+
+              <th>Medicine</th>
+
+              <th>Category</th>
+
+              <th>Stock</th>
+
+              <th>Cost Price</th>
+
+              <th>Margin</th>
+
+              <th>Selling Price</th>
+
+              <th>Expiry Date</th>
+
+              <th>Status</th>
+
+              <th>Actions</th>
+
+            </tr>
+
+          </thead>
+
+
+          <tbody>
+
+            @for (
+              medicine of filteredMedicines;
+              track medicine.id
+            ) {
+
+              <tr>
+
+                <!-- MEDICINE -->
+
+                <td>
+
+                  <div class="medicine-cell">
+
+                    <div class="medicine-icon">
+                      <i class="bi bi-capsule-pill"></i>
+                    </div>
+
+                    <div>
+
+                      <strong>
+                        {{ medicine.name }}
+                      </strong>
+
+                      <span>
+                        {{ medicine.code }}
+                      </span>
+
+                    </div>
+
+                  </div>
+
+                </td>
+
+
+                <!-- CATEGORY -->
+
+                <td>
+
+                  <span class="category-badge">
+                    {{ medicine.category }}
+                  </span>
+
+                </td>
+
+
+                <!-- STOCK -->
+
+                <td>
+
+                  <div class="stock-cell">
+
+                    <strong>
+                      {{ medicine.quantity }}
+                    </strong>
+
+                    <span>
+                      {{ medicine.unit }}
+                    </span>
+
+                  </div>
+
+                </td>
+
+
+                <!-- COST PRICE -->
+
+                <td>
+
+                  <span class="price">
+                    TZS
+                    {{ formatCurrency(medicine.costPrice) }}
+                  </span>
+
+                </td>
+
+
+                <!-- MARGIN -->
+
+                <td>
+
+                  <span class="margin-badge">
+                    {{ medicine.margin }}%
+                  </span>
+
+                </td>
+
+
+                <!-- SELLING PRICE -->
+
+                <td>
+
+                  <strong class="selling-price">
+
+                    TZS
+                    {{ formatCurrency(medicine.sellingPrice) }}
+
+                  </strong>
+
+                </td>
+
+
+                <!-- EXPIRY -->
+
+                <td>
+
+                  <span class="expiry-date">
+                    {{ medicine.expiryDate }}
+                  </span>
+
+                </td>
+
+
+                <!-- STATUS -->
+
+                <td>
+
+                  <span
+                    class="status-badge"
+                    [ngClass]="getStatusClass(medicine.status)"
+                  >
+
+                    {{ medicine.status }}
+
+                  </span>
+
+                </td>
+
+
+                <!-- ACTIONS -->
+
+                <td>
+
+                  <div class="actions">
+
+                    <button
+                      type="button"
+                      class="edit-btn"
+                      title="Edit"
+                      (click)="editMedicine(medicine)">
+
+                      <i class="bi bi-pencil"></i>
+
+                    </button>
+
+
+                    <button
+                      type="button"
+                      class="delete-btn"
+                      title="Delete"
+                      (click)="deleteMedicine(medicine.id)">
+
+                      <i class="bi bi-trash"></i>
+
+                    </button>
+
+                  </div>
+
+                </td>
+
+              </tr>
+
+            }
+
+          </tbody>
+
+        </table>
+
+      }
+
+      @else {
+
+        <div class="empty-state">
+
+          <div class="empty-icon">
+            <i class="bi bi-search"></i>
+          </div>
+
+          <h3>No medicines found</h3>
+
+          <p>
+            Try changing your search or category filter.
+          </p>
+
+        </div>
+
+      }
+
+    </div>
+
+  </section>
+
+
+  <!-- =====================================================
+       ADD / EDIT MEDICINE MODAL
+       ===================================================== -->
+
+  @if (showForm) {
+
+    <div
+      class="modal-overlay"
+      (click)="closeForm()">
+
+      <div
+        class="medicine-modal"
+        (click)="$event.stopPropagation()">
+
+
+        <!-- MODAL HEADER -->
+
+        <div class="modal-header">
+
+          <div>
+
+            <h2>
+              {{ editingId !== null
+                ? 'Edit Medicine'
+                : 'Add Medicine'
+              }}
+            </h2>
+
+            <p>
+              Enter medicine and pricing information
+            </p>
+
+          </div>
+
+          <button
+            type="button"
+            class="close-btn"
+            (click)="closeForm()">
+
+            <i class="bi bi-x-lg"></i>
+
+          </button>
+
+        </div>
+
+
+        <!-- FORM -->
+
+        <form
+          (ngSubmit)="saveMedicine()"
+          #medicineFormRef="ngForm">
+
+
+          <div class="form-grid">
+
+
+            <!-- CODE -->
+
+            <div class="form-group">
+
+              <label>
+                Medicine Code
+                <span>*</span>
+              </label>
+
+              <input
+                type="text"
+                name="code"
+                [(ngModel)]="medicineForm.code"
+                placeholder="e.g. PCM-500"
+                required
+              >
+
+            </div>
+
+
+            <!-- NAME -->
+
+            <div class="form-group">
+
+              <label>
+                Medicine Name
+                <span>*</span>
+              </label>
+
+              <input
+                type="text"
+                name="name"
+                [(ngModel)]="medicineForm.name"
+                placeholder="e.g. Paracetamol 500mg"
+                required
+              >
+
+            </div>
+
+
+            <!-- CATEGORY -->
+
+            <div class="form-group">
+
+              <label>
+                Category
+                <span>*</span>
+              </label>
+
+              <select
+                name="category"
+                [(ngModel)]="medicineForm.category"
+                required>
+
+                <option value="">
+                  Select Category
+                </option>
+
+                @for (category of categories; track category) {
+
+                  <option [value]="category">
+                    {{ category }}
+                  </option>
+
+                }
+
+              </select>
+
+            </div>
+
+
+            <!-- UNIT -->
+
+            <div class="form-group">
+
+              <label>
+                Unit
+              </label>
+
+              <select
+                name="unit"
+                [(ngModel)]="medicineForm.unit">
+
+                @for (unit of units; track unit) {
+
+                  <option [value]="unit">
+                    {{ unit }}
+                  </option>
+
+                }
+
+              </select>
+
+            </div>
+
+
+            <!-- QUANTITY -->
+
+            <div class="form-group">
+
+              <label>
+                Quantity
+              </label>
+
+              <input
+                type="number"
+                name="quantity"
+                [(ngModel)]="medicineForm.quantity"
+                min="0"
+              >
+
+            </div>
+
+
+            <!-- REORDER LEVEL -->
+
+            <div class="form-group">
+
+              <label>
+                Reorder Level
+              </label>
+
+              <input
+                type="number"
+                name="reorderLevel"
+                [(ngModel)]="medicineForm.reorderLevel"
+                min="0"
+              >
+
+            </div>
+
+
+            <!-- COST PRICE -->
+
+            <div class="form-group">
+
+              <label>
+                Cost Price
+                <span>*</span>
+              </label>
+
+              <div class="price-input">
+
+                <input
+                  type="number"
+                  name="costPrice"
+                  [(ngModel)]="medicineForm.costPrice"
+                  (ngModelChange)="calculateSellingPrice()"
+                  min="0"
+                  required
+                >
+
+                <span>TZS</span>
+
+              </div>
+
+            </div>
+
+
+            <!-- MARGIN -->
+
+            <div class="form-group">
+
+              <label>
+                Margin
+                <span>*</span>
+              </label>
+
+              <div class="price-input">
+
+                <input
+                  type="number"
+                  name="margin"
+                  [(ngModel)]="medicineForm.margin"
+                  (ngModelChange)="calculateSellingPrice()"
+                  min="0"
+                  max="1000"
+                  step="0.01"
+                  required
+                >
+
+                <span>%</span>
+
+              </div>
+
+            </div>
+
+
+            <!-- SELLING PRICE -->
+
+            <div class="form-group full-width">
+
+              <label>
+                Selling Price
+              </label>
+
+              <div class="selling-price-input">
+
+                <input
+                  type="number"
+                  name="sellingPrice"
+                  [(ngModel)]="medicineForm.sellingPrice"
+                  readonly
+                >
+
+                <span>TZS</span>
+
+              </div>
+
+              <small>
+                <i class="bi bi-info-circle"></i>
+
+                Automatically calculated from Cost Price + Margin.
+              </small>
+
+            </div>
+
+
+            <!-- EXPIRY DATE -->
+
+            <div class="form-group">
+
+              <label>
+                Expiry Date
+                <span>*</span>
+              </label>
+
+              <input
+                type="date"
+                name="expiryDate"
+                [(ngModel)]="medicineForm.expiryDate"
+                required
+              >
+
+            </div>
+
+
+            <!-- SUPPLIER -->
+
+            <div class="form-group">
+
+              <label>
+                Supplier
+              </label>
+
+              <input
+                type="text"
+                name="supplier"
+                [(ngModel)]="medicineForm.supplier"
+                placeholder="Supplier name"
+              >
+
+            </div>
+
+          </div>
+
+
+          <!-- =================================================
+               PRICE CALCULATION PREVIEW
+               ================================================= -->
+
+          <div class="price-preview">
+
+            <div>
+
+              <span>Cost Price</span>
+
+              <strong>
+                TZS
+                {{ formatCurrency(medicineForm.costPrice) }}
+              </strong>
+
+            </div>
+
+            <div class="operator">
+              +
+            </div>
+
+            <div>
+
+              <span>
+                Margin ({{ medicineForm.margin }}%)
+              </span>
+
+              <strong>
+                TZS
+                {{
+                  formatCurrency(
+                    (medicineForm.costPrice || 0)
+                    *
+                    (medicineForm.margin || 0)
+                    / 100
+                  )
+                }}
+              </strong>
+
+            </div>
+
+            <div class="operator">
+              =
+            </div>
+
+            <div class="final-price">
+
+              <span>Selling Price</span>
+
+              <strong>
+                TZS
+                {{ formatCurrency(medicineForm.sellingPrice) }}
+              </strong>
+
+            </div>
+
+          </div>
+
+
+          <!-- MODAL ACTIONS -->
+
+          <div class="modal-actions">
+
+            <button
+              type="button"
+              class="cancel-btn"
+              (click)="closeForm()">
+
+              Cancel
+
+            </button>
+
+
+            <button
+              type="submit"
+              class="save-btn"
+              [disabled]="!medicineFormRef.form.valid">
+
+              <i class="bi bi-check-lg"></i>
+
+              {{ editingId !== null
+                ? 'Update Medicine'
+                : 'Save Medicine'
+              }}
+
+            </button>
+
+          </div>
+
+        </form>
+
+      </div>
+
+    </div>
+
+  }
+
+</div>

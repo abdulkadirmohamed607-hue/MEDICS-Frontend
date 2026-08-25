@@ -1,1 +1,727 @@
-<p>reports works!</p>
+<div class="reports-page">
+
+  <!-- =====================================================
+       BACK TO DASHBOARD
+       ===================================================== -->
+
+  <div class="back-dashboard-wrapper">
+
+    <a
+      routerLink="/dashboard"
+      class="back-dashboard-btn"
+      title="Return to Dashboard">
+
+      <i class="bi bi-arrow-left"></i>
+
+      <span>Dashboard</span>
+
+    </a>
+
+  </div>
+
+
+  <!-- =====================================================
+       PAGE HEADER
+       ===================================================== -->
+
+  <header class="page-header">
+
+    <div class="page-title">
+
+      <div class="title-icon">
+
+        <i class="bi bi-bar-chart-line"></i>
+
+      </div>
+
+      <div>
+
+        <h1>Reports</h1>
+
+        <p>
+          View and analyze pharmacy business reports
+        </p>
+
+      </div>
+
+    </div>
+
+
+    <div class="header-actions">
+
+      <button
+        type="button"
+        class="print-btn"
+        (click)="printReport()">
+
+        <i class="bi bi-printer"></i>
+
+        Print
+
+      </button>
+
+
+      <button
+        type="button"
+        class="export-btn"
+        (click)="exportReport()">
+
+        <i class="bi bi-download"></i>
+
+        Export
+
+      </button>
+
+    </div>
+
+  </header>
+
+
+  <!-- =====================================================
+       SUMMARY CARDS
+       ===================================================== -->
+
+  <section class="summary-grid">
+
+    @for (
+      summary of reportSummaries;
+      track summary.title
+    ) {
+
+      <div class="summary-card">
+
+        <div
+          class="summary-icon"
+          [ngClass]="summary.type">
+
+          <i [class]="summary.icon"></i>
+
+        </div>
+
+        <div class="summary-content">
+
+          <span>
+            {{ summary.title }}
+          </span>
+
+          <strong>
+            {{ summary.value }}
+          </strong>
+
+          <small>
+            {{ summary.description }}
+          </small>
+
+        </div>
+
+      </div>
+
+    }
+
+  </section>
+
+
+  <!-- =====================================================
+       REPORT FILTER CARD
+       ===================================================== -->
+
+  <section class="filter-card">
+
+    <div class="filter-header">
+
+      <div>
+
+        <h2>Report Filters</h2>
+
+        <p>
+          Select the report and period you want to view
+        </p>
+
+      </div>
+
+      <button
+        type="button"
+        class="clear-btn"
+        (click)="clearFilters()">
+
+        <i class="bi bi-arrow-counterclockwise"></i>
+
+        Reset
+
+      </button>
+
+    </div>
+
+
+    <div class="filter-grid">
+
+      <!-- REPORT -->
+
+      <div class="filter-group">
+
+        <label>
+          Report Type
+        </label>
+
+        <div class="select-wrapper">
+
+          <i class="bi bi-file-earmark-bar-graph"></i>
+
+          <select
+            [(ngModel)]="selectedReport">
+
+            @for (
+              report of reportTypes;
+              track report
+            ) {
+
+              <option [value]="report">
+                {{ report }}
+              </option>
+
+            }
+
+          </select>
+
+        </div>
+
+      </div>
+
+
+      <!-- PERIOD -->
+
+      <div class="filter-group">
+
+        <label>
+          Period
+        </label>
+
+        <div class="select-wrapper">
+
+          <i class="bi bi-calendar3"></i>
+
+          <select
+            [(ngModel)]="selectedPeriod">
+
+            <option value="Today">
+              Today
+            </option>
+
+            <option value="Yesterday">
+              Yesterday
+            </option>
+
+            <option value="This Week">
+              This Week
+            </option>
+
+            <option value="This Month">
+              This Month
+            </option>
+
+            <option value="Custom">
+              Custom Range
+            </option>
+
+          </select>
+
+        </div>
+
+      </div>
+
+
+      <!-- START DATE -->
+
+      <div class="filter-group">
+
+        <label>
+          Start Date
+        </label>
+
+        <input
+          type="date"
+          [(ngModel)]="startDate">
+
+      </div>
+
+
+      <!-- END DATE -->
+
+      <div class="filter-group">
+
+        <label>
+          End Date
+        </label>
+
+        <input
+          type="date"
+          [(ngModel)]="endDate">
+
+      </div>
+
+
+      <!-- SEARCH -->
+
+      <div class="filter-group search-filter">
+
+        <label>
+          Search
+        </label>
+
+        <div class="search-box">
+
+          <i class="bi bi-search"></i>
+
+          <input
+            type="text"
+            [(ngModel)]="searchTerm"
+            placeholder="Search invoice or customer...">
+
+        </div>
+
+      </div>
+
+
+      <!-- GENERATE -->
+
+      <div class="filter-action">
+
+        <button
+          type="button"
+          class="generate-btn"
+          (click)="generateReport()">
+
+          <i class="bi bi-bar-chart"></i>
+
+          Generate Report
+
+        </button>
+
+      </div>
+
+    </div>
+
+  </section>
+
+
+  <!-- =====================================================
+       SALES REPORT
+       ===================================================== -->
+
+  <section class="report-card">
+
+    <div class="section-header">
+
+      <div class="section-title">
+
+        <div class="section-icon">
+
+          <i class="bi bi-cart-check"></i>
+
+        </div>
+
+        <div>
+
+          <h2>
+            Sales Report
+          </h2>
+
+          <p>
+            Overview of recent pharmacy sales
+          </p>
+
+        </div>
+
+      </div>
+
+
+      <div class="section-summary">
+
+        <span>
+          Transactions
+          <strong>
+            {{ totalTransactions }}
+          </strong>
+        </span>
+
+        <span>
+          Completed
+          <strong>
+            {{ completedTransactions }}
+          </strong>
+        </span>
+
+      </div>
+
+    </div>
+
+
+    <!-- =================================================
+         TABLE
+         ================================================= -->
+
+    <div class="table-wrapper">
+
+      @if (filteredSalesReports.length > 0) {
+
+        <table>
+
+          <thead>
+
+            <tr>
+
+              <th>Date</th>
+
+              <th>Invoice</th>
+
+              <th>Customer</th>
+
+              <th>Items</th>
+
+              <th>Total</th>
+
+              <th>Payment</th>
+
+              <th>Status</th>
+
+            </tr>
+
+          </thead>
+
+
+          <tbody>
+
+            @for (
+              report of filteredSalesReports;
+              track report.invoice
+            ) {
+
+              <tr>
+
+                <!-- DATE -->
+
+                <td>
+
+                  <span class="date-cell">
+
+                    <i class="bi bi-calendar3"></i>
+
+                    {{ report.date }}
+
+                  </span>
+
+                </td>
+
+
+                <!-- INVOICE -->
+
+                <td>
+
+                  <strong class="invoice-number">
+
+                    {{ report.invoice }}
+
+                  </strong>
+
+                </td>
+
+
+                <!-- CUSTOMER -->
+
+                <td>
+
+                  <div class="customer-cell">
+
+                    <div class="customer-icon">
+
+                      <i class="bi bi-person"></i>
+
+                    </div>
+
+                    <span>
+
+                      {{ report.customer }}
+
+                    </span>
+
+                  </div>
+
+                </td>
+
+
+                <!-- ITEMS -->
+
+                <td>
+
+                  <span class="items-count">
+
+                    {{ report.items }}
+
+                  </span>
+
+                </td>
+
+
+                <!-- TOTAL -->
+
+                <td>
+
+                  <strong class="amount">
+
+                    {{ formatCurrency(report.total) }}
+
+                  </strong>
+
+                </td>
+
+
+                <!-- PAYMENT -->
+
+                <td>
+
+                  <span
+                    class="payment-badge"
+                    [ngClass]="
+                      getPaymentClass(report.payment)
+                    ">
+
+                    {{ report.payment }}
+
+                  </span>
+
+                </td>
+
+
+                <!-- STATUS -->
+
+                <td>
+
+                  <span
+                    class="status-badge"
+                    [ngClass]="
+                      getStatusClass(report.status)
+                    ">
+
+                    {{ report.status }}
+
+                  </span>
+
+                </td>
+
+              </tr>
+
+            }
+
+          </tbody>
+
+        </table>
+
+      }
+
+      @else {
+
+        <div class="empty-state">
+
+          <div class="empty-icon">
+
+            <i class="bi bi-search"></i>
+
+          </div>
+
+          <h3>
+            No reports found
+          </h3>
+
+          <p>
+            Try changing your search or report filters.
+          </p>
+
+          <button
+            type="button"
+            class="empty-btn"
+            (click)="clearFilters()">
+
+            Clear Filters
+
+          </button>
+
+        </div>
+
+      }
+
+    </div>
+
+  </section>
+
+
+  <!-- =====================================================
+       REPORT QUICK LINKS
+       ===================================================== -->
+
+  <section class="quick-reports">
+
+    <div class="quick-header">
+
+      <div>
+
+        <h2>
+          Quick Reports
+        </h2>
+
+        <p>
+          Quickly access common pharmacy reports
+        </p>
+
+      </div>
+
+    </div>
+
+
+    <div class="quick-grid">
+
+      <button
+        type="button"
+        class="quick-card blue"
+        (click)="selectedReport = 'Sales Report'">
+
+        <div class="quick-icon">
+
+          <i class="bi bi-cart-check"></i>
+
+        </div>
+
+        <div>
+
+          <strong>
+            Sales Report
+          </strong>
+
+          <span>
+            View sales transactions
+          </span>
+
+        </div>
+
+        <i class="bi bi-chevron-right arrow"></i>
+
+      </button>
+
+
+      <button
+        type="button"
+        class="quick-card green"
+        (click)="selectedReport = 'Revenue Report'">
+
+        <div class="quick-icon">
+
+          <i class="bi bi-cash-stack"></i>
+
+        </div>
+
+        <div>
+
+          <strong>
+            Revenue Report
+          </strong>
+
+          <span>
+            Analyze pharmacy revenue
+          </span>
+
+        </div>
+
+        <i class="bi bi-chevron-right arrow"></i>
+
+      </button>
+
+
+      <button
+        type="button"
+        class="quick-card orange"
+        (click)="selectedReport = 'Inventory Report'">
+
+        <div class="quick-icon">
+
+          <i class="bi bi-box-seam"></i>
+
+        </div>
+
+        <div>
+
+          <strong>
+            Inventory Report
+          </strong>
+
+          <span>
+            View current stock
+          </span>
+
+        </div>
+
+        <i class="bi bi-chevron-right arrow"></i>
+
+      </button>
+
+
+      <button
+        type="button"
+        class="quick-card purple"
+        (click)="selectedReport = 'Stock Taking Report'">
+
+        <div class="quick-icon">
+
+          <i class="bi bi-clipboard-check"></i>
+
+        </div>
+
+        <div>
+
+          <strong>
+            Stock Taking
+          </strong>
+
+          <span>
+            View stock count results
+          </span>
+
+        </div>
+
+        <i class="bi bi-chevron-right arrow"></i>
+
+      </button>
+
+    </div>
+
+  </section>
+
+
+  <!-- =====================================================
+       REPORT INFORMATION
+       ===================================================== -->
+
+  <section class="info-card">
+
+    <div class="info-icon">
+
+      <i class="bi bi-info-circle"></i>
+
+    </div>
+
+    <div>
+
+      <strong>
+        Reports Information
+      </strong>
+
+      <p>
+        Reports help you monitor sales, revenue, inventory,
+        receiving activities and stock adjustments.
+        Connect this module to your backend to load
+        real-time pharmacy data.
+      </p>
+
+    </div>
+
+  </section>
+
+</div>

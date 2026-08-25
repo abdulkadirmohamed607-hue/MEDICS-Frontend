@@ -1,18 +1,19 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { Pos } from './pos';
+import { PointOfSales } from './pos';
 
-describe('Pos', () => {
-  let component: Pos;
-  let fixture: ComponentFixture<Pos>;
+describe('PointOfSales', () => {
+  let component: PointOfSales;
+  let fixture: ComponentFixture<PointOfSales>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [Pos],
+      imports: [PointOfSales],
     }).compileComponents();
 
-    fixture = TestBed.createComponent(Pos);
+    fixture = TestBed.createComponent(PointOfSales);
     component = fixture.componentInstance;
+
     await fixture.whenStable();
   });
 

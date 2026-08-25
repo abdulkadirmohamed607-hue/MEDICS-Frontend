@@ -1,1 +1,665 @@
-<p>revenue works!</p>
+
+<div class="revenue-page">
+
+  <!-- =====================================================
+       BACK TO DASHBOARD
+       ===================================================== -->
+
+  <div class="back-dashboard-wrapper">
+
+    <a
+      routerLink="/dashboard"
+      class="back-dashboard-btn"
+      title="Return to Dashboard">
+
+      <i class="bi bi-arrow-left"></i>
+
+      <span>Dashboard</span>
+
+    </a>
+
+  </div>
+
+
+  <!-- =====================================================
+       PAGE HEADER
+       ===================================================== -->
+
+  <header class="page-header">
+
+    <div class="page-title">
+
+      <div class="title-icon">
+        <i class="bi bi-graph-up-arrow"></i>
+      </div>
+
+      <div>
+
+        <h1>Revenue Center</h1>
+
+        <p>
+          Monitor pharmacy revenue, payments and transactions
+        </p>
+
+      </div>
+
+    </div>
+
+
+    <div class="header-actions">
+
+      <button
+        type="button"
+        class="refresh-btn"
+        (click)="refreshRevenue()">
+
+        <i class="bi bi-arrow-clockwise"></i>
+
+        Refresh
+
+      </button>
+
+
+      <button
+        type="button"
+        class="export-btn"
+        (click)="exportRevenue()">
+
+        <i class="bi bi-download"></i>
+
+        Export Report
+
+      </button>
+
+    </div>
+
+  </header>
+
+
+  <!-- =====================================================
+       REVENUE SUMMARY
+       ===================================================== -->
+
+  <section class="summary-grid">
+
+    <!-- TODAY -->
+
+    <div class="summary-card">
+
+      <div class="summary-icon blue">
+        <i class="bi bi-calendar-day"></i>
+      </div>
+
+      <div>
+
+        <span>Today's Revenue</span>
+
+        <strong>
+          TZS {{ formatCurrency(todayRevenue) }}
+        </strong>
+
+        <small>
+          Current day
+        </small>
+
+      </div>
+
+    </div>
+
+
+    <!-- MONTH -->
+
+    <div class="summary-card">
+
+      <div class="summary-icon green">
+        <i class="bi bi-calendar-month"></i>
+      </div>
+
+      <div>
+
+        <span>This Month</span>
+
+        <strong>
+          TZS {{ formatCurrency(monthlyRevenue) }}
+        </strong>
+
+        <small>
+          August 2026
+        </small>
+
+      </div>
+
+    </div>
+
+
+    <!-- TRANSACTIONS -->
+
+    <div class="summary-card">
+
+      <div class="summary-icon purple">
+        <i class="bi bi-receipt"></i>
+      </div>
+
+      <div>
+
+        <span>Transactions</span>
+
+        <strong>
+          {{ totalTransactions }}
+        </strong>
+
+        <small>
+          Completed sales
+        </small>
+
+      </div>
+
+    </div>
+
+
+    <!-- REFUNDS -->
+
+    <div class="summary-card">
+
+      <div class="summary-icon orange">
+        <i class="bi bi-arrow-return-left"></i>
+      </div>
+
+      <div>
+
+        <span>Refunds</span>
+
+        <strong>
+          TZS {{ formatCurrency(refundAmount) }}
+        </strong>
+
+        <small>
+          Refunded transactions
+        </small>
+
+      </div>
+
+    </div>
+
+  </section>
+
+
+  <!-- =====================================================
+       PAYMENT OVERVIEW
+       ===================================================== -->
+
+  <section class="payment-grid">
+
+    <!-- CASH -->
+
+    <div class="payment-card">
+
+      <div class="payment-card-header">
+
+        <div class="payment-icon cash">
+          <i class="bi bi-cash-stack"></i>
+        </div>
+
+        <div>
+
+          <h3>Cash</h3>
+
+          <span>
+            {{ cashTransactions }} transactions
+          </span>
+
+        </div>
+
+      </div>
+
+      <strong>
+        TZS {{ formatCurrency(cashRevenue) }}
+      </strong>
+
+    </div>
+
+
+    <!-- CARD -->
+
+    <div class="payment-card">
+
+      <div class="payment-card-header">
+
+        <div class="payment-icon card">
+          <i class="bi bi-credit-card"></i>
+        </div>
+
+        <div>
+
+          <h3>Card</h3>
+
+          <span>
+            {{ cardTransactions }} transactions
+          </span>
+
+        </div>
+
+      </div>
+
+      <strong>
+        TZS {{ formatCurrency(cardRevenue) }}
+      </strong>
+
+    </div>
+
+
+    <!-- MOBILE -->
+
+    <div class="payment-card">
+
+      <div class="payment-card-header">
+
+        <div class="payment-icon mobile">
+          <i class="bi bi-phone"></i>
+        </div>
+
+        <div>
+
+          <h3>Mobile Money</h3>
+
+          <span>
+            {{ mobileTransactions }} transactions
+          </span>
+
+        </div>
+
+      </div>
+
+      <strong>
+        TZS {{ formatCurrency(mobileRevenue) }}
+      </strong>
+
+    </div>
+
+  </section>
+
+
+  <!-- =====================================================
+       TRANSACTION TOOLBAR
+       ===================================================== -->
+
+  <section class="toolbar">
+
+    <div class="search-box">
+
+      <i class="bi bi-search"></i>
+
+      <input
+        type="text"
+        [(ngModel)]="searchTerm"
+        placeholder="Search receipt, customer or cashier...">
+
+    </div>
+
+
+    <div class="filter-box">
+
+      <i class="bi bi-wallet2"></i>
+
+      <select [(ngModel)]="selectedPayment">
+
+        <option value="All">
+          All Payments
+        </option>
+
+        <option value="Cash">
+          Cash
+        </option>
+
+        <option value="Card">
+          Card
+        </option>
+
+        <option value="Mobile Money">
+          Mobile Money
+        </option>
+
+      </select>
+
+    </div>
+
+
+    <div class="filter-box">
+
+      <i class="bi bi-check2-circle"></i>
+
+      <select [(ngModel)]="selectedStatus">
+
+        <option value="All">
+          All Status
+        </option>
+
+        <option value="Completed">
+          Completed
+        </option>
+
+        <option value="Refunded">
+          Refunded
+        </option>
+
+      </select>
+
+    </div>
+
+
+    @if (
+      searchTerm ||
+      selectedPayment !== 'All' ||
+      selectedStatus !== 'All'
+    ) {
+
+      <button
+        type="button"
+        class="clear-filter-btn"
+        (click)="clearFilters()">
+
+        <i class="bi bi-x-circle"></i>
+
+        Clear
+
+      </button>
+
+    }
+
+  </section>
+
+
+  <!-- =====================================================
+       TRANSACTIONS CARD
+       ===================================================== -->
+
+  <section class="revenue-card">
+
+    <div class="section-header">
+
+      <div>
+
+        <h2>
+          Recent Revenue Transactions
+        </h2>
+
+        <p>
+          {{ filteredTransactions.length }}
+          transaction(s) displayed
+        </p>
+
+      </div>
+
+      <div class="total-revenue">
+
+        <span>Total Revenue</span>
+
+        <strong>
+          TZS {{ formatCurrency(totalRevenue) }}
+        </strong>
+
+      </div>
+
+    </div>
+
+
+    <!-- ===================================================
+         TABLE
+         =================================================== -->
+
+    <div class="table-wrapper">
+
+      @if (filteredTransactions.length > 0) {
+
+        <table>
+
+          <thead>
+
+            <tr>
+
+              <th>Receipt</th>
+
+              <th>Date & Time</th>
+
+              <th>Customer</th>
+
+              <th>Cashier</th>
+
+              <th>Payment</th>
+
+              <th>Amount</th>
+
+              <th>Status</th>
+
+              <th>Action</th>
+
+            </tr>
+
+          </thead>
+
+
+          <tbody>
+
+            @for (
+              transaction of filteredTransactions;
+              track transaction.id
+            ) {
+
+              <tr>
+
+                <!-- RECEIPT -->
+
+                <td>
+
+                  <div class="receipt-cell">
+
+                    <div class="receipt-icon">
+                      <i class="bi bi-receipt"></i>
+                    </div>
+
+                    <strong>
+                      {{ transaction.receiptNo }}
+                    </strong>
+
+                  </div>
+
+                </td>
+
+
+                <!-- DATE -->
+
+                <td>
+
+                  <div class="date-cell">
+
+                    <strong>
+                      {{ transaction.date }}
+                    </strong>
+
+                    <span>
+                      {{ transaction.time }}
+                    </span>
+
+                  </div>
+
+                </td>
+
+
+                <!-- CUSTOMER -->
+
+                <td>
+
+                  <span class="customer-name">
+                    {{ transaction.customer }}
+                  </span>
+
+                </td>
+
+
+                <!-- CASHIER -->
+
+                <td>
+
+                  <span class="cashier-name">
+                    {{ transaction.cashier }}
+                  </span>
+
+                </td>
+
+
+                <!-- PAYMENT -->
+
+                <td>
+
+                  <span
+                    class="payment-badge"
+                    [ngClass]="
+                      getPaymentClass(
+                        transaction.paymentMethod
+                      )
+                    ">
+
+                    @if (
+                      transaction.paymentMethod === 'Cash'
+                    ) {
+                      <i class="bi bi-cash"></i>
+                    }
+
+                    @if (
+                      transaction.paymentMethod === 'Card'
+                    ) {
+                      <i class="bi bi-credit-card"></i>
+                    }
+
+                    @if (
+                      transaction.paymentMethod === 'Mobile Money'
+                    ) {
+                      <i class="bi bi-phone"></i>
+                    }
+
+                    {{ transaction.paymentMethod }}
+
+                  </span>
+
+                </td>
+
+
+                <!-- AMOUNT -->
+
+                <td>
+
+                  <strong class="amount">
+
+                    TZS
+                    {{ formatCurrency(transaction.amount) }}
+
+                  </strong>
+
+                </td>
+
+
+                <!-- STATUS -->
+
+                <td>
+
+                  <span
+                    class="status-badge"
+                    [ngClass]="
+                      getStatusClass(transaction.status)
+                    ">
+
+                    {{ transaction.status }}
+
+                  </span>
+
+                </td>
+
+
+                <!-- ACTION -->
+
+                <td>
+
+                  <button
+                    type="button"
+                    class="view-btn"
+                    title="View Receipt"
+                    (click)="viewReceipt(transaction)">
+
+                    <i class="bi bi-eye"></i>
+
+                  </button>
+
+                </td>
+
+              </tr>
+
+            }
+
+          </tbody>
+
+        </table>
+
+      }
+
+      @else {
+
+        <div class="empty-state">
+
+          <div class="empty-icon">
+            <i class="bi bi-receipt"></i>
+          </div>
+
+          <h3>
+            No transactions found
+          </h3>
+
+          <p>
+            Try changing your search or filters.
+          </p>
+
+          <button
+            type="button"
+            class="empty-clear-btn"
+            (click)="clearFilters()">
+
+            Clear Filters
+
+          </button>
+
+        </div>
+
+      }
+
+    </div>
+
+  </section>
+
+
+  <!-- =====================================================
+       REVENUE INFORMATION
+       ===================================================== -->
+
+  <section class="info-card">
+
+    <div class="info-icon">
+      <i class="bi bi-info-circle"></i>
+    </div>
+
+    <div>
+
+      <h3>
+        Revenue Center
+      </h3>
+
+      <p>
+        This section provides an overview of pharmacy sales
+        revenue, payment methods and completed transactions.
+        Actual revenue figures can later be connected to the
+        POS and backend database.
+      </p>
+
+    </div>
+
+  </section>
+
+</div>

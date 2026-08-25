@@ -7,6 +7,7 @@ import {
 
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 
 import { User }
   from '../../core/models/user';
@@ -31,9 +32,10 @@ import { RoleService }
   standalone: true,
 
   imports: [
-    CommonModule,
-    FormsModule
-  ],
+  CommonModule,
+  FormsModule,
+  RouterLink
+],
 
   templateUrl: './users.html',
 

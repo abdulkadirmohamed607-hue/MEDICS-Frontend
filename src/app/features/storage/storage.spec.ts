@@ -3,20 +3,28 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Storage } from './storage';
 
 describe('Storage', () => {
+
   let component: Storage;
   let fixture: ComponentFixture<Storage>;
 
   beforeEach(async () => {
+
     await TestBed.configureTestingModule({
-      imports: [Storage],
+      imports: [Storage]
     }).compileComponents();
 
     fixture = TestBed.createComponent(Storage);
+
     component = fixture.componentInstance;
-    await fixture.whenStable();
+
+    fixture.detectChanges();
+
   });
 
   it('should create', () => {
+
     expect(component).toBeTruthy();
+
   });
+
 });

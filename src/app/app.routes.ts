@@ -53,15 +53,15 @@ export const routes: Routes = [
   // Required permission: receiving.view
   // =========================================================
   {
-    path: 'receiving',
-    canActivate: [permissionGuard],
-    data: {
-      permission: 'receiving.view'
-    },
-    loadComponent: () =>
-      import('./features/receiving/receiving')
-        .then(m => m.Receiving)
+  path: 'receiving',
+  canActivate: [permissionGuard],
+  data: {
+    permission: 'receiving.view'
   },
+  loadComponent: () =>
+    import('./features/receiving/receiving')
+      .then(m => m.Receiving)
+},
 
   // =========================================================
   // POS
@@ -75,7 +75,7 @@ export const routes: Routes = [
     },
     loadComponent: () =>
       import('./features/pos/pos')
-        .then(m => m.Pos)
+        .then(m => m.PointOfSales)
   },
 
   // =========================================================
@@ -83,15 +83,18 @@ export const routes: Routes = [
   // Required permission: stock-taking.view
   // =========================================================
   {
-    path: 'stock-taking',
-    canActivate: [permissionGuard],
-    data: {
-      permission: 'stock-taking.view'
-    },
-    loadComponent: () =>
-      import('./features/stock-taking/stock-taking')
-        .then(m => m.StockTaking)
+  path: 'stock-taking',
+
+  canActivate: [permissionGuard],
+
+  data: {
+    permission: 'stock-taking.view'
   },
+
+  loadComponent: () =>
+    import('./features/stock-taking/stock-taking')
+      .then(m => m.StockTaking)
+},
 
   // =========================================================
   // REVENUE
@@ -137,6 +140,20 @@ export const routes: Routes = [
       import('./features/users/users')
         .then(m => m.Users)
   },
+
+  //==========================================================
+  //Administration
+  //==========================================================
+  {
+  path: 'administration',
+  canActivate: [permissionGuard],
+  data: {
+    permission: 'administration.view'
+  },
+  loadComponent: () =>
+    import('./features/administration/administration')
+      .then(m => m.Administration)
+},
 
   // =========================================================
   // UNKNOWN ROUTE

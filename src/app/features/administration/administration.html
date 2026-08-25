@@ -1,0 +1,366 @@
+
+<div class="administration-page">
+
+  <!-- =====================================================
+       BACK TO DASHBOARD
+       ===================================================== -->
+
+  <div class="back-dashboard-wrapper">
+
+    <a
+      routerLink="/dashboard"
+      class="back-dashboard-btn"
+      title="Return to Dashboard">
+
+      <i class="bi bi-arrow-left"></i>
+
+      <span>Dashboard</span>
+
+    </a>
+
+  </div>
+
+
+  <!-- =====================================================
+       PAGE HEADER
+       ===================================================== -->
+
+  <header class="page-header">
+
+    <div class="page-title">
+
+      <div class="title-icon">
+
+        <i class="bi bi-shield-lock"></i>
+
+      </div>
+
+      <div>
+
+        <h1>Administration</h1>
+
+        <p>
+          Manage users, permissions and system configuration
+        </p>
+
+      </div>
+
+    </div>
+
+  </header>
+
+
+  <!-- =====================================================
+       SUMMARY
+       ===================================================== -->
+
+  <section class="summary-grid">
+
+    <!-- USERS -->
+
+    <div class="summary-card">
+
+      <div class="summary-icon blue">
+
+        <i class="bi bi-people"></i>
+
+      </div>
+
+      <div>
+
+        <span>System Users</span>
+
+        <strong>
+          {{ userCount }}
+        </strong>
+
+        <small>
+          Active accounts
+        </small>
+
+      </div>
+
+    </div>
+
+
+    <!-- ROLES -->
+
+    <div class="summary-card">
+
+      <div class="summary-icon purple">
+
+        <i class="bi bi-shield-check"></i>
+
+      </div>
+
+      <div>
+
+        <span>Roles</span>
+
+        <strong>
+          {{ roleCount }}
+        </strong>
+
+        <small>
+          Configured roles
+        </small>
+
+      </div>
+
+    </div>
+
+
+    <!-- MODULES -->
+
+    <div class="summary-card">
+
+      <div class="summary-icon green">
+
+        <i class="bi bi-grid"></i>
+
+      </div>
+
+      <div>
+
+        <span>Admin Modules</span>
+
+        <strong>
+          {{ totalModules }}
+        </strong>
+
+        <small>
+          Available controls
+        </small>
+
+      </div>
+
+    </div>
+
+
+    <!-- TASKS -->
+
+    <div class="summary-card">
+
+      <div class="summary-icon orange">
+
+        <i class="bi bi-exclamation-circle"></i>
+
+      </div>
+
+      <div>
+
+        <span>Pending Tasks</span>
+
+        <strong>
+          {{ pendingTasks }}
+        </strong>
+
+        <small>
+          Require attention
+        </small>
+
+      </div>
+
+    </div>
+
+  </section>
+
+
+  <!-- =====================================================
+       ADMINISTRATION CARD
+       ===================================================== -->
+
+  <section class="administration-card">
+
+    <!-- SECTION HEADER -->
+
+    <div class="section-header">
+
+      <div>
+
+        <h2>
+          Administration Center
+        </h2>
+
+        <p>
+          Select an administration function to continue
+        </p>
+
+      </div>
+
+    </div>
+
+
+    <!-- =================================================
+         MODULE GRID
+         ================================================= -->
+
+    <div class="admin-grid">
+
+      @for (
+        module of adminModules;
+        track module.title
+      ) {
+
+        <a
+          [routerLink]="module.route"
+          class="admin-module-card">
+
+          <!-- ICON -->
+
+          <div
+            class="module-icon"
+            [ngClass]="module.color">
+
+            <i
+              class="bi"
+              [ngClass]="module.icon">
+            </i>
+
+          </div>
+
+
+          <!-- CONTENT -->
+
+          <div class="module-content">
+
+            <div class="module-title-row">
+
+              <h3>
+                {{ module.title }}
+              </h3>
+
+              @if (module.count !== undefined) {
+
+                <span class="module-count">
+                  {{ module.count }}
+                </span>
+
+              }
+
+            </div>
+
+            <p>
+              {{ module.description }}
+            </p>
+
+          </div>
+
+
+          <!-- ARROW -->
+
+          <div class="module-arrow">
+
+            <i class="bi bi-chevron-right"></i>
+
+          </div>
+
+        </a>
+
+      }
+
+    </div>
+
+  </section>
+
+
+  <!-- =====================================================
+       QUICK ACTIONS
+       ===================================================== -->
+
+  <section class="quick-actions-card">
+
+    <div class="quick-header">
+
+      <div>
+
+        <h2>
+          Quick Actions
+        </h2>
+
+        <p>
+          Frequently used administration functions
+        </p>
+
+      </div>
+
+    </div>
+
+
+    <div class="quick-actions">
+
+      <button
+        type="button"
+        class="quick-action blue"
+        (click)="quickAction('user')">
+
+        <i class="bi bi-person-plus"></i>
+
+        <span>
+          Add User
+        </span>
+
+      </button>
+
+
+      <button
+        type="button"
+        class="quick-action purple"
+        (click)="quickAction('roles')">
+
+        <i class="bi bi-shield-plus"></i>
+
+        <span>
+          Manage Roles
+        </span>
+
+      </button>
+
+
+      <button
+        type="button"
+        class="quick-action orange"
+        (click)="quickAction('settings')">
+
+        <i class="bi bi-sliders"></i>
+
+        <span>
+          System Settings
+        </span>
+
+      </button>
+
+    </div>
+
+  </section>
+
+
+  <!-- =====================================================
+       SECURITY NOTICE
+       ===================================================== -->
+
+  <section class="security-notice">
+
+    <div class="security-icon">
+
+      <i class="bi bi-shield-check"></i>
+
+    </div>
+
+    <div>
+
+      <h3>
+        System Security
+      </h3>
+
+      <p>
+        Administration functions should only be accessed by
+        authorized users. Review user permissions regularly
+        to maintain system security.
+      </p>
+
+    </div>
+
+  </section>
+
+</div>
