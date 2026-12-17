@@ -1,25 +1,49 @@
+
 import { Permission } from './permission';
 import { Role } from './role';
 
-
 export interface User {
-
   id: number;
 
-  firstName: string;
-
-  lastName: string;
-
+  // Login details
+  username?: string;
   email: string;
 
-  role: Role;
+  // Personal details
+  firstName: string;
+  middleName?: string;
+  lastName: string;
 
-  isActive: boolean;
+  // Employment details
+  employeeType?: string;
+  employeeNumber?: string;
+  checkNumber?: string;
+  title?: string;
+  jobTitle?: string;
+  jobCode?: string;
+  uniqueIdentifier?: string;
+  pfNumber?: string;
+  mctNumber?: string;
+  kada?: string;
+  designation?: string;
+  department?: string;
+  subDepartment?: string;
+  branch?: string;
+  doctorLicense?: string;
+  phoneNumber?: string;
 
-  /*
-   * Permissions manually assigned to this user
-   * by an Administrator.
-   */
+  // Additional details
+  expiryTime?: string;
+  expiryFormat?: string;
+  photo?: string;
+  signature?: string;
+  emergencyContacts?: string[];
+
+  // Access control
+  // Role is optional until assigned by an administrator.
+  role?: Role;
   permissions?: Permission[];
 
+  // Account status
+  isActive: boolean;
 }

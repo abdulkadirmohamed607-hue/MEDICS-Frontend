@@ -8,14 +8,22 @@ import {
 } from '@angular/core';
 
 import { isPlatformBrowser } from '@angular/common';
+
 import { User } from '../models/user';
+
 import { RoleService } from './role.service';
 import { PermissionService } from './permission.service';
 
 interface DemoAccount {
   username: string;
   password: string;
-  role: 'Admin' | 'Manager' | 'Dispenser';
+  roleId: number;
+}
+
+interface SavedSession {
+  username?: string;
+  roleId?: number;
+  role?: string | null;
 }
 
 @Injectable({
@@ -23,30 +31,66 @@ interface DemoAccount {
 })
 export class AuthService {
 
+  // =========================================================
+  // DEPENDENCIES
+  // =========================================================
+
   private readonly platformId = inject(PLATFORM_ID);
+
   private readonly roleService = inject(RoleService);
+
   private readonly permissionService = inject(PermissionService);
 
   private readonly storageKey = 'medics_user';
 
+  // =========================================================
+  // DEMO ACCOUNTS
+  // =========================================================
+
   private readonly demoUsers: DemoAccount[] = [
-    { username: 'admin', password: 'admin123', role: 'Admin' },
-    { username: 'manager', password: 'manager123', role: 'Manager' },
-    { username: 'dispenser', password: 'dispense123', role: 'Dispenser' }
+    {
+      username: 'admin',
+      password: 'admin123',
+      roleId: 1
+    },
+    {
+      username: 'manager',
+      password: 'manager123',
+      roleId: 2
+    },
+    {
+      username: 'dispenser',
+      password: 'dispense123',
+      roleId: 3
+    }
   ];
+
+  // =========================================================
+  // CURRENT USER
+  // =========================================================
 
   private readonly currentUser = signal<User | null>(null);
 
   readonly user = computed(() => this.currentUser());
 
+  // =========================================================
+  // CONSTRUCTOR
+  // =========================================================
+
   constructor() {
     this.restoreSession();
   }
 
+  // =========================================================
+  // LOGIN
+  // =========================================================
+
   login(username: string, password: string): boolean {
+    const normalizedUsername = username.trim().toLowerCase();
+
     const account = this.demoUsers.find(
       item =>
-        item.username === username.trim().toLowerCase() &&
+        item.username === normalizedUsername &&
         item.password === password
     );
 
@@ -54,7 +98,7 @@ export class AuthService {
       return false;
     }
 
-    const role = this.roleService.getRoleByName(account.role);
+    const role = this.roleService.getRoleById(account.roleId);
 
     if (!role) {
       return false;
@@ -62,7 +106,10 @@ export class AuthService {
 
     const user: User = {
       id: role.id,
-      firstName: account.username.charAt(0).toUpperCase() + account.username.slice(1),
+      username: account.username,
+      firstName:
+        account.username.charAt(0).toUpperCase() +
+        account.username.slice(1),
       lastName: 'User',
       email: `${account.username}@medics.com`,
       role,
@@ -71,13 +118,23 @@ export class AuthService {
     };
 
     this.setUser(user);
+
     return true;
   }
+
+  // =========================================================
+  // SET CURRENT USER
+  // =========================================================
 
   setUser(user: User): void {
     this.currentUser.set(user);
 
-    this.permissionService.setCurrentRole(user.role.name);
+    this.permissionService.clearCurrentUser();
+
+    if (user.role) {
+      this.permissionService.setCurrentRole(user.role.name);
+    }
+
     this.permissionService.setCurrentUserPermissions(
       user.permissions ?? []
     );
@@ -86,29 +143,49 @@ export class AuthService {
       localStorage.setItem(
         this.storageKey,
         JSON.stringify({
-          username: user.firstName.toLowerCase(),
-          role: user.role.name
+          username:
+            user.username ??
+            user.firstName.toLowerCase(),
+          roleId: user.role?.id ?? null,
+          role: user.role?.name ?? null
         })
       );
     }
   }
 
+  // =========================================================
+  // GET CURRENT USER
+  // =========================================================
+
   getCurrentUser(): User | null {
     return this.currentUser();
   }
+
+  // =========================================================
+  // AUTHENTICATION STATUS
+  // =========================================================
 
   isAuthenticated(): boolean {
     return this.currentUser() !== null;
   }
 
+  // =========================================================
+  // LOGOUT
+  // =========================================================
+
   logout(): void {
     this.currentUser.set(null);
+
     this.permissionService.clearCurrentUser();
 
     if (isPlatformBrowser(this.platformId)) {
       localStorage.removeItem(this.storageKey);
     }
   }
+
+  // =========================================================
+  // RESTORE SESSION
+  // =========================================================
 
   private restoreSession(): void {
     if (!isPlatformBrowser(this.platformId)) {
@@ -122,21 +199,32 @@ export class AuthService {
     }
 
     try {
-      const session = JSON.parse(savedSession) as {
-        username: string;
-        role: 'Admin' | 'Manager' | 'Dispenser';
-      };
+      const session = JSON.parse(savedSession) as SavedSession;
 
-      const role = this.roleService.getRoleByName(session.role);
+      if (!session.username) {
+        this.logout();
+        return;
+      }
 
-      if (!role || !session.username) {
+      // Prefer role ID; fallback supports older saved sessions.
+      const role = session.roleId !== undefined &&
+        session.roleId !== null
+        ? this.roleService.getRoleById(session.roleId)
+        : session.role
+          ? this.roleService.getRoleByName(session.role)
+          : undefined;
+
+      if (!role) {
         this.logout();
         return;
       }
 
       const user: User = {
         id: role.id,
-        firstName: session.username.charAt(0).toUpperCase() + session.username.slice(1),
+        username: session.username,
+        firstName:
+          session.username.charAt(0).toUpperCase() +
+          session.username.slice(1),
         lastName: 'User',
         email: `${session.username}@medics.com`,
         role,
@@ -145,9 +233,18 @@ export class AuthService {
       };
 
       this.currentUser.set(user);
+
+      this.permissionService.clearCurrentUser();
+
       this.permissionService.setCurrentRole(role.name);
+
       this.permissionService.setCurrentUserPermissions([]);
-    } catch {
+      
+      // Rewrite old sessions using the current role ID.
+      this.setUser(user);
+
+    } catch (error) {
+      console.error('Unable to restore login session:', error);
       this.logout();
     }
   }

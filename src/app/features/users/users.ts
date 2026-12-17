@@ -202,7 +202,11 @@ export class Users {
     this.formFirstName = user.firstName;
     this.formLastName = user.lastName;
     this.formEmail = user.email;
-    this.formRole = this.normalizeRole(user.role.name);
+
+    this.formRole = user.role
+      ? this.normalizeRole(user.role.name)
+      : 'Dispenser';
+
     this.formStatus = user.isActive;
 
     this.showUserModal.set(true);
@@ -338,16 +342,19 @@ export class Users {
       }
 
       const roleChanged =
-        existingUser.role.name !== selectedRole;
+        existingUser.role?.name !== selectedRole;
 
       if (roleChanged && !this.canAssignRoles()) {
         alert('You cannot change this user role.');
         return;
       }
 
-      if (roleChanged && !confirm(
-        `Change ${existingUser.firstName}'s role to ${selectedRole}?`
-      )) {
+      if (
+        roleChanged &&
+        !confirm(
+          `Change ${existingUser.firstName}'s role to ${selectedRole}?`
+        )
+      ) {
         return;
       }
 
@@ -382,6 +389,7 @@ export class Users {
 
     const newUser: User = {
       id: this.userStore.getNextUserId(),
+      username: this.formEmail.trim().toLowerCase(),
       firstName: this.formFirstName.trim(),
       lastName: this.formLastName.trim(),
       email: this.formEmail.trim().toLowerCase(),

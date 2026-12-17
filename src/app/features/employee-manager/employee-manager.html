@@ -1,0 +1,1097 @@
+
+<div class="employee-manager-page">
+
+  <!-- PAGE HEADER -->
+  <div class="page-header">
+
+    <div class="page-heading">
+
+      <div class="page-icon">
+        <span class="material-symbols-outlined">groups</span>
+      </div>
+
+      <div>
+        <h1>Employee Manager</h1>
+        <p>Manage and administer MEDICS employees.</p>
+      </div>
+
+    </div>
+
+    <div class="header-actions">
+
+      <button type="button"
+              class="export-btn"
+              (click)="exportExcel()">
+
+        <span class="material-symbols-outlined">file_download</span>
+        Export Excel
+
+      </button>
+
+      <button type="button"
+              class="new-employee-btn"
+              (click)="openRegistrationModal()">
+
+        <span class="material-symbols-outlined">person_add</span>
+        New Employee
+
+      </button>
+
+    </div>
+
+  </div>
+
+  <!-- SUCCESS MESSAGE -->
+  <div class="registration-success"
+       *ngIf="registrationSuccess">
+
+    <span class="material-symbols-outlined">check_circle</span>
+    {{ registrationSuccess }}
+
+  </div>
+
+  <!-- EMPLOYEE FILTERS -->
+  <section class="filter-card">
+
+    <div class="filter-heading">
+
+      <div>
+        <span class="material-symbols-outlined">filter_list</span>
+        <strong>Employee Filters</strong>
+      </div>
+
+      <button type="button"
+              class="clear-filters-btn"
+              (click)="clearFilters()">
+
+        <span class="material-symbols-outlined">restart_alt</span>
+        Clear Filters
+
+      </button>
+
+    </div>
+
+    <div class="filters-grid">
+
+      <div class="filter-field employee-search">
+
+        <label>Employee Name</label>
+
+        <div class="search-input">
+
+          <span class="material-symbols-outlined">search</span>
+
+          <input type="text"
+                 [(ngModel)]="searchName"
+                 (ngModelChange)="onFilterChange()"
+                 placeholder="Search employee name...">
+
+        </div>
+
+      </div>
+
+      <div class="filter-field">
+
+        <label>Status</label>
+
+        <select [(ngModel)]="selectedStatus"
+                (ngModelChange)="onFilterChange()">
+
+          <option value="all">All Status</option>
+          <option value="active">Active</option>
+          <option value="inactive">Inactive</option>
+
+        </select>
+
+      </div>
+
+      <div class="filter-field">
+
+        <label>Signature</label>
+
+        <select [(ngModel)]="selectedSignature"
+                (ngModelChange)="onFilterChange()">
+
+          <option value="all">All</option>
+          <option value="yes">Available</option>
+          <option value="no">Not Available</option>
+
+        </select>
+
+      </div>
+
+      <div class="filter-field">
+
+        <label>Privileges</label>
+
+        <select [(ngModel)]="selectedPrivileges"
+                (ngModelChange)="onFilterChange()">
+
+          <option value="all">All</option>
+          <option value="assigned">Assigned</option>
+          <option value="not-assigned">Not Assigned</option>
+
+        </select>
+
+      </div>
+
+    </div>
+
+  </section>
+
+  <!-- EMPLOYEE TABLE -->
+  <section class="employee-table-card">
+
+    <div class="table-card-header">
+
+      <div>
+        <h2>Employee Records</h2>
+        <p>View and manage registered MEDICS employees.</p>
+      </div>
+
+      <div class="employee-count">
+        {{ filteredEmployees.length }} Employees
+      </div>
+
+    </div>
+
+    <div class="table-responsive">
+
+      <table class="employee-table">
+
+        <thead>
+
+          <tr>
+            <th>S/N</th>
+            <th>EMPLOYEE</th>
+            <th>USERNAME</th>
+            <th>PHONE NUMBER</th>
+            <th>EXPIRY</th>
+            <th>SIGNATURE</th>
+            <th>ROLE</th>
+            <th>STATUS</th>
+          </tr>
+
+        </thead>
+
+        <tbody>
+
+          <tr *ngFor="let employee of paginatedEmployees; let i = index"
+              class="clickable-employee-row"
+              tabindex="0"
+              title="Click to view or edit employee"
+              (click)="openEditEmployee(employee)"
+              (keydown.enter)="openEditEmployee(employee)">
+
+            <td class="serial-number">
+              {{ (currentPage - 1) * pageSize + i + 1 }}
+            </td>
+
+            <td>
+
+              <div class="employee-info">
+
+                <div class="employee-avatar">
+
+                  <img *ngIf="employee.photo"
+                       [src]="employee.photo"
+                       [alt]="getFullName(employee)">
+
+                  <span *ngIf="!employee.photo">
+                    {{ employee.firstName.charAt(0) }}{{ employee.lastName.charAt(0) }}
+                  </span>
+
+                </div>
+
+                <div class="employee-name">
+
+                  <strong>{{ getFullName(employee) }}</strong>
+
+                  <small>Employee ID: {{ employee.id }}</small>
+
+                </div>
+
+              </div>
+
+            </td>
+
+            <td>
+              <span class="username-text">
+                {{ employee.username || '—' }}
+              </span>
+            </td>
+
+            <td>
+              {{ employee.phoneNumber || '—' }}
+            </td>
+
+            <td>
+
+              <span *ngIf="employee.expiryTime">
+                {{ employee.expiryTime }} {{ employee.expiryFormat }}
+              </span>
+
+              <span *ngIf="!employee.expiryTime">—</span>
+
+            </td>
+
+            <td>
+
+              <span class="signature-status"
+                    [class.available]="employee.signature"
+                    [class.unavailable]="!employee.signature">
+
+                <span class="material-symbols-outlined">
+                  {{ employee.signature ? 'check_circle' : 'cancel' }}
+                </span>
+
+                {{ employee.signature ? 'Available' : 'Not Available' }}
+
+              </span>
+
+            </td>
+
+            <td>
+
+              <span class="role-label"
+                    [class.not-assigned]="!employee.role">
+
+                {{ getRoleName(employee) }}
+
+              </span>
+
+            </td>
+
+            <td>
+
+              <span class="status-badge"
+                    [class.active]="employee.isActive"
+                    [class.inactive]="!employee.isActive">
+
+                <span class="status-dot"></span>
+
+                {{ employee.isActive ? 'Active' : 'Inactive' }}
+
+              </span>
+
+            </td>
+
+          </tr>
+
+          <!-- EMPTY STATE -->
+          <tr *ngIf="filteredEmployees.length === 0">
+
+            <td colspan="8">
+
+              <div class="empty-state">
+
+                <span class="material-symbols-outlined">person_search</span>
+
+                <h3>No Employees Found</h3>
+
+                <p>
+                  No employee records match your search or filters.
+                </p>
+
+                <button type="button"
+                        class="empty-add-btn"
+                        (click)="openRegistrationModal()">
+
+                  <span class="material-symbols-outlined">person_add</span>
+                  Register Employee
+
+                </button>
+
+              </div>
+
+            </td>
+
+          </tr>
+
+        </tbody>
+
+      </table>
+
+    </div>
+
+    <!-- PAGINATION -->
+    <div class="pagination-container"
+         *ngIf="filteredEmployees.length > 0">
+
+      <div class="pagination-info">
+
+        Showing
+        <strong>{{ firstRecord }}</strong>
+        to
+        <strong>{{ lastRecord }}</strong>
+        of
+        <strong>{{ filteredEmployees.length }}</strong>
+        employees
+
+      </div>
+
+      <div class="pagination-controls">
+
+        <button type="button"
+                title="First Page"
+                (click)="firstPage()"
+                [disabled]="currentPage === 1">
+
+          <span class="material-symbols-outlined">first_page</span>
+
+        </button>
+
+        <button type="button"
+                title="Previous Page"
+                (click)="previousPage()"
+                [disabled]="currentPage === 1">
+
+          <span class="material-symbols-outlined">chevron_left</span>
+
+        </button>
+
+        <button type="button"
+                *ngFor="let page of pageNumbers"
+                [class.current-page]="currentPage === page"
+                (click)="goToPage(page)">
+
+          {{ page }}
+
+        </button>
+
+        <button type="button"
+                title="Next Page"
+                (click)="nextPage()"
+                [disabled]="currentPage === totalPages">
+
+          <span class="material-symbols-outlined">chevron_right</span>
+
+        </button>
+
+        <button type="button"
+                title="Last Page"
+                (click)="lastPage()"
+                [disabled]="currentPage === totalPages">
+
+          <span class="material-symbols-outlined">last_page</span>
+
+        </button>
+
+      </div>
+
+    </div>
+
+  </section>
+
+</div>
+
+
+<!-- ==========================================
+     NEW EMPLOYEE REGISTRATION MODAL
+========================================== -->
+
+<div class="modal-overlay"
+     *ngIf="showRegistrationModal"
+     (click)="closeRegistrationModal()">
+
+  <div class="employee-modal"
+       (click)="$event.stopPropagation()">
+
+    <div class="modal-header">
+
+      <div>
+        <h2>Employee Registration</h2>
+        <p>Register a new MEDICS employee.</p>
+      </div>
+
+      <button type="button"
+              class="modal-close"
+              (click)="closeRegistrationModal()">
+
+        <span class="material-symbols-outlined">close</span>
+
+      </button>
+
+    </div>
+
+    <form (ngSubmit)="registerEmployee()"
+          #employeeRegistration="ngForm">
+
+      <div class="modal-body">
+
+        <!-- EMPLOYEE INFORMATION -->
+        <div class="form-section-title">
+
+          <span class="material-symbols-outlined">badge</span>
+          Employee Information
+
+        </div>
+
+        <div class="registration-grid">
+
+          <div class="form-field">
+
+            <label>Username <span>*</span></label>
+
+            <input name="username"
+                   [(ngModel)]="employeeForm.username"
+                   placeholder="Enter username"
+                   required>
+
+          </div>
+
+          <div class="form-field">
+
+            <label>First Name <span>*</span></label>
+
+            <input name="firstName"
+                   [(ngModel)]="employeeForm.firstName"
+                   placeholder="Enter first name"
+                   required>
+
+          </div>
+
+          <div class="form-field">
+
+            <label>Middle Name</label>
+
+            <input name="middleName"
+                   [(ngModel)]="employeeForm.middleName"
+                   placeholder="Enter middle name">
+
+          </div>
+
+          <div class="form-field">
+
+            <label>Last Name <span>*</span></label>
+
+            <input name="lastName"
+                   [(ngModel)]="employeeForm.lastName"
+                   placeholder="Enter last name"
+                   required>
+
+          </div>
+
+          <div class="form-field">
+
+            <label>Phone Number <span>*</span></label>
+
+            <input name="phoneNumber"
+                   [(ngModel)]="employeeForm.phoneNumber"
+                   type="tel"
+                   placeholder="Enter phone number"
+                   required>
+
+          </div>
+
+          <div class="form-field">
+
+            <label>Expire Time <span>*</span></label>
+
+            <input name="expiryTime"
+                   [(ngModel)]="employeeForm.expiryTime"
+                   type="number"
+                   min="1"
+                   placeholder="Enter expiry time"
+                   required>
+
+          </div>
+
+          <div class="form-field">
+
+            <label>Expiry Format <span>*</span></label>
+
+            <select name="expiryFormat"
+                    [(ngModel)]="employeeForm.expiryFormat"
+                    required>
+
+              <option value="Days">Days</option>
+              <option value="Months">Months</option>
+              <option value="Years">Years</option>
+
+            </select>
+
+          </div>
+
+        </div>
+
+        <!-- EMPLOYEE ROLE -->
+        <div class="form-section-title section-spaced">
+
+          <span class="material-symbols-outlined">admin_panel_settings</span>
+          Employee Role
+
+        </div>
+
+        <div class="registration-grid">
+
+          <div class="form-field">
+
+            <label>Role <span>*</span></label>
+
+            <select name="roleId"
+                    [(ngModel)]="employeeForm.roleId"
+                    required>
+
+              <option [ngValue]="null" disabled>
+                Select Employee Role
+              </option>
+
+              <option *ngFor="let role of roles"
+                      [ngValue]="role.id">
+
+                {{ role.name }}
+
+              </option>
+
+            </select>
+
+            <small>
+              Select the role that determines this employee's system access.
+            </small>
+
+          </div>
+
+        </div>
+
+        <!-- EMPLOYEE PHOTO -->
+        <div class="form-section-title section-spaced">
+
+          <span class="material-symbols-outlined">photo_camera</span>
+          Employee Photo
+
+        </div>
+
+        <div class="media-section">
+
+          <div class="photo-preview">
+
+            <img *ngIf="employeeForm.photo"
+                 [src]="employeeForm.photo"
+                 alt="Employee photo">
+
+            <span *ngIf="!employeeForm.photo"
+                  class="material-symbols-outlined">person</span>
+
+          </div>
+
+          <div class="media-actions">
+
+            <label class="upload-btn">
+
+              <span class="material-symbols-outlined">folder_open</span>
+              Browse Files
+
+              <input type="file"
+                     accept="image/*"
+                     (change)="onPhotoSelected($event)"
+                     hidden>
+
+            </label>
+
+            <label class="upload-btn">
+
+              <span class="material-symbols-outlined">camera_alt</span>
+              Take Photo
+
+              <input type="file"
+                     accept="image/*"
+                     capture="user"
+                     (change)="onPhotoSelected($event)"
+                     hidden>
+
+            </label>
+
+            <button *ngIf="employeeForm.photo"
+                    type="button"
+                    class="remove-media-btn"
+                    (click)="removePhoto()">
+
+              Remove Photo
+
+            </button>
+
+            <small>
+              Accepted image files. Maximum size: 5 MB.
+            </small>
+
+          </div>
+
+        </div>
+
+        <!-- EMPLOYEE SIGNATURE -->
+        <div class="form-section-title section-spaced">
+
+          <span class="material-symbols-outlined">draw</span>
+          Employee Signature
+
+        </div>
+
+        <div class="signature-section">
+
+          <div class="signature-preview"
+               *ngIf="employeeForm.signature">
+
+            <img [src]="employeeForm.signature"
+                 alt="Employee signature">
+
+          </div>
+
+          <div class="signature-canvas-wrapper">
+
+            <canvas
+              #signatureCanvas
+              width="650"
+              height="150"
+              (pointerdown)="startSignature($event, signatureCanvas)"
+              (pointermove)="drawSignature($event, signatureCanvas)"
+              (pointerup)="stopSignature()"
+              (pointerleave)="stopSignature()"
+              (pointercancel)="stopSignature()">
+
+            </canvas>
+
+            <small>
+              Draw the employee signature inside the box.
+            </small>
+
+          </div>
+
+          <div class="signature-actions">
+
+            <button type="button"
+                    class="upload-btn"
+                    (click)="saveSignature(signatureCanvas)">
+
+              <span class="material-symbols-outlined">check</span>
+              Capture Signature
+
+            </button>
+
+            <button type="button"
+                    class="remove-media-btn"
+                    (click)="clearSignature(signatureCanvas)">
+
+              Clear Signature
+
+            </button>
+
+          </div>
+
+        </div>
+
+        <!-- LOGIN CREDENTIALS -->
+        <div class="form-section-title section-spaced">
+
+          <span class="material-symbols-outlined">lock</span>
+          Login Credentials
+
+        </div>
+
+        <div class="registration-grid password-grid">
+
+          <div class="form-field">
+
+            <label>Password <span>*</span></label>
+
+            <input name="password"
+                   [(ngModel)]="employeeForm.password"
+                   type="password"
+                   placeholder="Enter password"
+                   required>
+
+          </div>
+
+          <div class="form-field">
+
+            <label>Confirm Password <span>*</span></label>
+
+            <input name="confirmPassword"
+                   [(ngModel)]="employeeForm.confirmPassword"
+                   type="password"
+                   placeholder="Confirm password"
+                   required>
+
+          </div>
+
+        </div>
+
+        <div class="role-note">
+
+          <span class="material-symbols-outlined">info</span>
+
+          The selected role determines the employee's system access.
+          You can manage role permissions through Roles &amp; Permissions.
+
+        </div>
+
+        <!-- REGISTRATION ERROR -->
+        <div class="form-error"
+             *ngIf="registrationError">
+
+          <span class="material-symbols-outlined">error</span>
+          {{ registrationError }}
+
+        </div>
+
+      </div>
+
+      <!-- FOOTER -->
+      <div class="modal-footer">
+
+        <button type="button"
+                class="cancel-btn"
+                (click)="closeRegistrationModal()">
+
+          Cancel
+
+        </button>
+
+        <button type="submit"
+                class="save-btn"
+                [disabled]="employeeRegistration.invalid">
+
+          <span class="material-symbols-outlined">save</span>
+          Register Employee
+
+        </button>
+
+      </div>
+
+    </form>
+
+  </div>
+
+</div>
+
+
+<!-- ==========================================
+     EDIT EMPLOYEE MODAL
+========================================== -->
+
+<div class="modal-overlay"
+     *ngIf="showEditModal"
+     (click)="closeEditModal()">
+
+  <div class="employee-modal edit-employee-modal"
+       (click)="$event.stopPropagation()">
+
+    <!-- HEADER -->
+    <div class="modal-header">
+
+      <div>
+        <h2>Edit Employee Information</h2>
+        <p>View and update MEDICS employee details.</p>
+      </div>
+
+      <button type="button"
+              class="modal-close"
+              (click)="closeEditModal()">
+
+        <span class="material-symbols-outlined">close</span>
+
+      </button>
+
+    </div>
+
+    <form (ngSubmit)="saveEmployeeChanges()">
+
+      <div class="modal-body">
+
+        <!-- PROFILE -->
+        <div class="edit-profile-heading">
+
+          <div class="edit-profile-avatar">
+
+            <img *ngIf="editEmployeeForm.photo"
+                 [src]="editEmployeeForm.photo"
+                 alt="Employee photo">
+
+            <span *ngIf="!editEmployeeForm.photo"
+                  class="material-symbols-outlined">person</span>
+
+          </div>
+
+          <div>
+
+            <h3>
+              {{ editEmployeeForm.firstName }}
+              {{ editEmployeeForm.middleName }}
+              {{ editEmployeeForm.lastName }}
+            </h3>
+
+            <p>
+              Employee ID: {{ editingEmployee?.id }}
+            </p>
+
+            <span class="status-badge"
+                  [class.active]="editingEmployee?.isActive"
+                  [class.inactive]="!editingEmployee?.isActive">
+
+              <span class="status-dot"></span>
+
+              {{ editingEmployee?.isActive ? 'Active' : 'Inactive' }}
+
+            </span>
+
+          </div>
+
+        </div>
+
+        <!-- EMPLOYEE INFORMATION -->
+        <div class="form-section-title">
+
+          <span class="material-symbols-outlined">badge</span>
+          Employee Information
+
+        </div>
+
+        <div class="registration-grid">
+
+          <div class="form-field">
+
+            <label>Username <span>*</span></label>
+
+            <input name="editUsername"
+                   [(ngModel)]="editEmployeeForm.username"
+                   required>
+
+          </div>
+
+          <div class="form-field">
+
+            <label>First Name <span>*</span></label>
+
+            <input name="editFirstName"
+                   [(ngModel)]="editEmployeeForm.firstName"
+                   required>
+
+          </div>
+
+          <div class="form-field">
+
+            <label>Middle Name</label>
+
+            <input name="editMiddleName"
+                   [(ngModel)]="editEmployeeForm.middleName">
+
+          </div>
+
+          <div class="form-field">
+
+            <label>Last Name <span>*</span></label>
+
+            <input name="editLastName"
+                   [(ngModel)]="editEmployeeForm.lastName"
+                   required>
+
+          </div>
+
+          <div class="form-field">
+
+            <label>Phone Number <span>*</span></label>
+
+            <input name="editPhoneNumber"
+                   type="tel"
+                   [(ngModel)]="editEmployeeForm.phoneNumber"
+                   required>
+
+          </div>
+
+          <div class="form-field">
+
+            <label>Expiry Time <span>*</span></label>
+
+            <input name="editExpiryTime"
+                   type="number"
+                   min="1"
+                   [(ngModel)]="editEmployeeForm.expiryTime"
+                   required>
+
+          </div>
+
+          <div class="form-field">
+
+            <label>Expiry Format <span>*</span></label>
+
+            <select name="editExpiryFormat"
+                    [(ngModel)]="editEmployeeForm.expiryFormat"
+                    required>
+
+              <option value="Days">Days</option>
+              <option value="Months">Months</option>
+              <option value="Years">Years</option>
+
+            </select>
+
+          </div>
+
+        </div>
+
+        <!-- PHOTO -->
+        <div class="form-section-title section-spaced">
+
+          <span class="material-symbols-outlined">photo_camera</span>
+          Employee Photo
+
+        </div>
+
+        <div class="media-section">
+
+          <div class="photo-preview">
+
+            <img *ngIf="editEmployeeForm.photo"
+                 [src]="editEmployeeForm.photo"
+                 alt="Employee photo">
+
+            <span *ngIf="!editEmployeeForm.photo"
+                  class="material-symbols-outlined">person</span>
+
+          </div>
+
+          <div class="media-actions">
+
+            <label class="upload-btn">
+
+              <span class="material-symbols-outlined">folder_open</span>
+              Change Photo
+
+              <input type="file"
+                     accept="image/*"
+                     (change)="onEditPhotoSelected($event)"
+                     hidden>
+
+            </label>
+
+            <button type="button"
+                    class="remove-media-btn"
+                    *ngIf="editEmployeeForm.photo"
+                    (click)="removeEditPhoto()">
+
+              Remove Photo
+
+            </button>
+
+            <small>
+              Maximum image size: 5 MB.
+            </small>
+
+          </div>
+
+        </div>
+
+        <!-- ACCESS INFORMATION -->
+        <div class="form-section-title section-spaced">
+
+          <span class="material-symbols-outlined">admin_panel_settings</span>
+          Access Information
+
+        </div>
+
+        <div class="registration-grid">
+
+          <div class="form-field">
+
+            <label>Employee Role <span>*</span></label>
+
+            <select name="editRoleId"
+                    [(ngModel)]="editEmployeeForm.roleId"
+                    required>
+
+              <option [ngValue]="null" disabled>
+                Select Employee Role
+              </option>
+
+              <option *ngFor="let role of roles"
+                      [ngValue]="role.id">
+
+                {{ role.name }}
+
+              </option>
+
+            </select>
+
+            <small>
+              Current role:
+              {{ editingEmployee ? getRoleName(editingEmployee) : 'Not Assigned' }}
+            </small>
+
+          </div>
+
+        </div>
+
+        <div class="role-note">
+
+          <span class="material-symbols-outlined">info</span>
+
+          Changing the role updates this employee's assigned role.
+          Role permissions are managed through Roles &amp; Permissions.
+
+        </div>
+
+        <div class="role-note">
+
+          <span class="material-symbols-outlined">lock</span>
+
+          Password is not changed when editing employee information.
+
+        </div>
+
+        <!-- ERROR -->
+        <div class="form-error"
+             *ngIf="editError">
+
+          <span class="material-symbols-outlined">error</span>
+
+          {{ editError }}
+
+        </div>
+
+      </div>
+
+      <!-- FOOTER -->
+      <div class="modal-footer edit-modal-footer">
+
+        <button type="button"
+                class="deactivate-btn"
+                *ngIf="editingEmployee?.isActive && editingEmployee?.id !== 1"
+                (click)="toggleEmployeeStatus()">
+
+          <span class="material-symbols-outlined">person_off</span>
+          Deactivate
+
+        </button>
+
+        <button type="button"
+                class="activate-btn"
+                *ngIf="editingEmployee && !editingEmployee.isActive"
+                (click)="toggleEmployeeStatus()">
+
+          <span class="material-symbols-outlined">person_check</span>
+          Activate
+
+        </button>
+
+        <button type="button"
+                class="cancel-btn"
+                (click)="closeEditModal()">
+
+          Cancel
+
+        </button>
+
+        <button type="submit"
+                class="save-btn">
+
+          <span class="material-symbols-outlined">save</span>
+          Save Changes
+
+        </button>
+
+      </div>
+
+    </form>
+
+  </div>
+
+</div>

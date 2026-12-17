@@ -25,10 +25,13 @@
         class="topbar-icon-btn"
         title="Notifications"
         aria-label="Notifications">
+
         <i class="bi bi-bell"></i>
+
       </button>
 
       <div class="topbar-user">
+
         <div class="topbar-avatar">
           <i class="bi bi-person"></i>
         </div>
@@ -37,6 +40,7 @@
           <strong>{{ username }}</strong>
           <span>{{ role }}</span>
         </div>
+
       </div>
 
     </div>
@@ -65,6 +69,8 @@
 
     <nav class="storage-nav">
 
+      <!-- DASHBOARD -->
+
       <a
         routerLink="/dashboard"
         class="nav-item">
@@ -73,6 +79,8 @@
         <span>Dashboard</span>
 
       </a>
+
+      <!-- USERS -->
 
       <a
         routerLink="/users"
@@ -83,6 +91,8 @@
         <span>Users</span>
 
       </a>
+
+      <!-- ROLES AND PERMISSIONS -->
 
       <a
         routerLink="/roles-permissions"
@@ -97,7 +107,9 @@
 
     <div class="sidebar-footer">
 
-      <a routerLink="/dashboard" class="dashboard-link">
+      <a
+        routerLink="/dashboard"
+        class="dashboard-link">
 
         <i class="bi bi-arrow-left"></i>
         <span>Back to Dashboard</span>
@@ -121,20 +133,28 @@
 
       <div class="users-breadcrumb">
 
-        <a routerLink="/dashboard">Home</a>
+        <a routerLink="/dashboard">
+          Home
+        </a>
 
         <i class="bi bi-chevron-right"></i>
 
-        <span>Administration</span>
+        <span>
+          Administration
+        </span>
 
         <i class="bi bi-chevron-right"></i>
 
-        <strong>Users</strong>
+        <strong>
+          Users
+        </strong>
 
       </div>
 
 
-      <!-- PAGE HEADER -->
+      <!-- =================================================
+           PAGE HEADER
+      ================================================== -->
 
       <div class="page-header">
 
@@ -170,7 +190,9 @@
       </div>
 
 
-      <!-- SEARCH -->
+      <!-- =================================================
+           SEARCH TOOLBAR
+      ================================================== -->
 
       <div class="toolbar">
 
@@ -183,6 +205,7 @@
             placeholder="Search users..."
             [ngModel]="searchTerm()"
             (ngModelChange)="searchTerm.set($event)"
+            aria-label="Search users"
           />
 
         </div>
@@ -190,7 +213,9 @@
       </div>
 
 
-      <!-- USERS TABLE -->
+      <!-- =================================================
+           USERS TABLE
+      ================================================== -->
 
       <div class="table-card">
 
@@ -227,7 +252,7 @@
 
                 <tr>
 
-                  <!-- USER -->
+                  <!-- USER INFORMATION -->
 
                   <td>
 
@@ -272,11 +297,12 @@
 
                     <span
                       class="role-badge"
-                      [class.admin]="user.role.name === 'Admin'"
-                      [class.manager]="user.role.name === 'Manager'"
-                      [class.dispenser]="user.role.name === 'Dispenser'">
+                      [class.admin]="user.role?.name === 'Admin'"
+                      [class.manager]="user.role?.name === 'Manager'"
+                      [class.dispenser]="user.role?.name === 'Dispenser'"
+                      [class.unassigned]="!user.role">
 
-                      {{ user.role.name }}
+                      {{ user.role?.name ?? 'Not Assigned' }}
 
                     </span>
 
@@ -402,7 +428,9 @@
               }
 
 
-              <!-- EMPTY STATE -->
+              <!-- =================================================
+                   EMPTY STATE
+              ================================================== -->
 
               @if (filteredUsers().length === 0) {
 
@@ -413,13 +441,16 @@
                     class="empty-state">
 
                     <div class="empty-icon">
+
                       <i class="bi bi-people"></i>
+
                     </div>
 
                     <h3>No users found</h3>
 
                     <p>
-                      Try changing your search.
+                      No users match your search.
+                      Try changing your search criteria.
                     </p>
 
                   </td>
@@ -514,9 +545,12 @@
 
                 <div class="form-group">
 
-                  <label>First Name</label>
+                  <label for="userFirstName">
+                    First Name
+                  </label>
 
                   <input
+                    id="userFirstName"
                     type="text"
                     [(ngModel)]="formFirstName"
                     placeholder="Enter first name"
@@ -529,9 +563,12 @@
 
                 <div class="form-group">
 
-                  <label>Last Name</label>
+                  <label for="userLastName">
+                    Last Name
+                  </label>
 
                   <input
+                    id="userLastName"
                     type="text"
                     [(ngModel)]="formLastName"
                     placeholder="Enter last name"
@@ -544,9 +581,12 @@
 
                 <div class="form-group full">
 
-                  <label>Email</label>
+                  <label for="userEmail">
+                    Email
+                  </label>
 
                   <input
+                    id="userEmail"
                     type="email"
                     [(ngModel)]="formEmail"
                     placeholder="Enter email address"
@@ -559,17 +599,26 @@
 
                 <div class="form-group">
 
-                  <label>Role</label>
+                  <label for="userRole">
+                    Role
+                  </label>
 
                   <select
+                    id="userRole"
                     [(ngModel)]="formRole"
                     [disabled]="!canAssignRoles()">
 
-                    <option value="Admin">Admin</option>
+                    <option value="Admin">
+                      Admin
+                    </option>
 
-                    <option value="Manager">Manager</option>
+                    <option value="Manager">
+                      Manager
+                    </option>
 
-                    <option value="Dispenser">Dispenser</option>
+                    <option value="Dispenser">
+                      Dispenser
+                    </option>
 
                   </select>
 
@@ -588,9 +637,13 @@
 
                 <div class="form-group">
 
-                  <label>Status</label>
+                  <label for="userStatus">
+                    Status
+                  </label>
 
-                  <select [(ngModel)]="formStatus">
+                  <select
+                    id="userStatus"
+                    [(ngModel)]="formStatus">
 
                     <option [ngValue]="true">
                       Active

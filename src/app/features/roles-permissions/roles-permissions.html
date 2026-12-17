@@ -1,24 +1,15 @@
+
 <div class="roles-page">
 
-  <!-- PAGE HEADER -->
-
   <div class="page-header">
-
     <div class="page-heading">
-
       <div class="page-icon">
-        <span class="material-symbols-outlined">
-          admin_panel_settings
-        </span>
+        <span class="material-symbols-outlined">admin_panel_settings</span>
       </div>
-
       <div>
         <h1>Roles & Permissions</h1>
-        <p>
-          Manage system roles and control access to pharmacy modules.
-        </p>
+        <p>Manage system roles and control access to pharmacy modules.</p>
       </div>
-
     </div>
 
     <div class="page-breadcrumb">
@@ -26,62 +17,45 @@
       <span class="breadcrumb-arrow">›</span>
       <strong>Roles & Permissions</strong>
     </div>
-
   </div>
 
-
   <!-- SUMMARY CARDS -->
-
   <div class="summary-grid">
-
     <div class="summary-card">
-
       <div class="summary-icon roles-icon">
         <span class="material-symbols-outlined">groups</span>
       </div>
-
       <div>
         <span>Total Roles</span>
         <h2>{{ roles().length }}</h2>
       </div>
-
     </div>
 
     <div class="summary-card">
-
       <div class="summary-icon permission-icon">
         <span class="material-symbols-outlined">verified_user</span>
       </div>
-
       <div>
         <span>Total Permissions</span>
         <h2>{{ getTotalPermissionCount() }}</h2>
       </div>
-
     </div>
 
     <div class="summary-card">
-
       <div class="summary-icon selected-icon">
         <span class="material-symbols-outlined">check_circle</span>
       </div>
-
       <div>
         <span>Selected Permissions</span>
         <h2>{{ getSelectedPermissionCount() }}</h2>
       </div>
-
     </div>
-
   </div>
 
-
   <!-- MAIN CONTENT -->
-
   <div class="roles-content">
 
     <!-- ROLES LIST -->
-
     <section class="roles-panel">
 
       <div class="panel-heading">
@@ -90,14 +64,19 @@
           <p>Select a role to manage its permissions.</p>
         </div>
 
-        <span class="role-count">
-          {{ roles().length }} Roles
-        </span>
+        <span class="role-count">{{ roles().length }} Roles</span>
       </div>
 
+      <button
+        type="button"
+        class="create-role-button"
+        *ngIf="canManageRoles()"
+        (click)="openCreateRole()">
+        <span class="material-symbols-outlined">add</span>
+        Create New Role
+      </button>
 
       <div class="roles-list">
-
         <button
           type="button"
           *ngFor="let role of roles()"
@@ -105,10 +84,11 @@
           [class.active]="selectedRoleId() === role.id"
           (click)="selectRole(role)">
 
-          <div class="role-avatar"
-               [class.admin-avatar]="role.name === 'Admin'"
-               [class.manager-avatar]="role.name === 'Manager'"
-               [class.dispenser-avatar]="role.name === 'Dispenser'">
+          <div
+            class="role-avatar"
+            [class.admin-avatar]="role.name === 'Admin'"
+            [class.manager-avatar]="role.name === 'Manager'"
+            [class.dispenser-avatar]="role.name === 'Dispenser'">
 
             <span class="material-symbols-outlined">
               {{
@@ -116,37 +96,28 @@
                   ? 'admin_panel_settings'
                   : role.name === 'Manager'
                     ? 'manage_accounts'
-                    : 'medical_services'
+                    : role.name === 'Dispenser'
+                      ? 'medical_services'
+                      : 'badge'
               }}
             </span>
-
           </div>
 
           <div class="role-info">
-
             <strong>{{ role.name }}</strong>
-
             <span>{{ role.description }}</span>
-
-            <small>
-              {{ role.permissions.length }} permissions
-            </small>
-
+            <small>{{ role.permissions.length }} permissions</small>
           </div>
 
           <span class="material-symbols-outlined role-arrow">
             chevron_right
           </span>
-
         </button>
-
       </div>
 
     </section>
 
-
     <!-- PERMISSIONS PANEL -->
-
     <section class="permissions-panel">
 
       <ng-container *ngIf="selectedRole() as role">
@@ -154,30 +125,43 @@
         <div class="permissions-header">
 
           <div class="permissions-title">
-
             <div>
               <h3>{{ role.name }} Permissions</h3>
-
-              <p>
-                Configure which system functions this role can access.
-              </p>
+              <p>Configure which system functions this role can access.</p>
             </div>
 
             <span
               class="role-status"
-              [class.admin-status]="role.name === 'Admin'">
-
-              {{ role.name === 'Admin' ? 'Full Access' : 'Custom Access' }}
-
+              [class.admin-status]="role.id === 1">
+              {{ role.id === 1 ? 'Full Access' : 'Custom Access' }}
             </span>
+          </div>
+
+          <div class="selected-role-actions" *ngIf="canManageRoles()">
+
+            <button
+              type="button"
+              class="edit-role-button"
+              [disabled]="role.id === 1"
+              (click)="openEditRole()">
+              <span class="material-symbols-outlined">edit</span>
+              Edit Role
+            </button>
+
+            <button
+              type="button"
+              class="delete-role-button"
+              [disabled]="role.id === 1"
+              (click)="deleteSelectedRole()">
+              <span class="material-symbols-outlined">delete</span>
+              Delete Role
+            </button>
 
           </div>
 
           <div class="permission-progress">
-
             <div class="progress-label">
               <span>Assigned Permissions</span>
-
               <strong>
                 {{ getSelectedPermissionCount() }} /
                 {{ getTotalPermissionCount() }}
@@ -185,42 +169,30 @@
             </div>
 
             <div class="progress-track">
-
               <div
                 class="progress-value"
                 [style.width.%]="getTotalPermissionCount() > 0
                   ? (getSelectedPermissionCount() / getTotalPermissionCount()) * 100
                   : 0">
               </div>
-
             </div>
-
           </div>
 
         </div>
 
-
         <!-- ADMIN NOTICE -->
-
-        <div class="admin-notice" *ngIf="isAdminRole()">
-
-          <span class="material-symbols-outlined">
-            verified
-          </span>
-
+        <div class="admin-notice" *ngIf="role.id === 1">
+          <span class="material-symbols-outlined">verified</span>
           <div>
             <strong>Administrator Full Access</strong>
             <p>
-              Admin has all system permissions. These permissions
-              cannot be removed or modified.
+              Admin has all system permissions. The Admin role and its
+              permissions cannot be modified or deleted.
             </p>
           </div>
-
         </div>
 
-
         <!-- PERMISSION MODULES -->
-
         <div class="permission-modules">
 
           <div
@@ -230,7 +202,6 @@
             <div class="module-header">
 
               <div class="module-name">
-
                 <span class="material-symbols-outlined">
                   {{
                     module === 'Dashboard' ? 'dashboard' :
@@ -244,107 +215,79 @@
                     'folder'
                   }}
                 </span>
-
                 <strong>{{ module }}</strong>
-
               </div>
 
               <label class="module-select">
-
                 <input
                   type="checkbox"
                   [checked]="isModuleFullySelected(module)"
-                  [disabled]="isAdminRole() || !canManageRoles()"
+                  [disabled]="role.id === 1 || !canManageRoles()"
                   (change)="toggleModulePermissions(
                     module,
                     $any($event.target).checked
                   )">
-
                 <span>Select All</span>
-
               </label>
 
             </div>
 
-
             <div class="permission-list">
-
               <label
                 class="permission-item"
                 *ngFor="let permission of getPermissionsByModule(module)">
 
                 <div class="permission-checkbox">
-
                   <input
                     type="checkbox"
                     [checked]="isPermissionSelected(permission.code)"
-                    [disabled]="isAdminRole() || !canManageRoles()"
+                    [disabled]="role.id === 1 || !canManageRoles()"
                     (change)="togglePermission(
                       permission.code,
                       $any($event.target).checked
                     )">
-
                 </div>
 
                 <div class="permission-details">
-
                   <strong>{{ permission.name }}</strong>
-
                   <span>{{ permission.description }}</span>
-
                   <small>{{ permission.code }}</small>
-
                 </div>
 
               </label>
-
             </div>
 
           </div>
-
         </div>
 
-
-        <!-- ACTIONS -->
-
+        <!-- PERMISSION ACTIONS -->
         <div class="permissions-actions">
 
           <div class="action-note">
-
-            <span class="material-symbols-outlined">
-              info
-            </span>
-
+            <span class="material-symbols-outlined">info</span>
             <span>
-              Changes take effect in the current application session.
+              Save your changes to update this role's permissions.
             </span>
-
           </div>
 
           <div class="action-buttons">
-
             <button
               type="button"
               class="reset-button"
-              [disabled]="isAdminRole() || !canManageRoles()"
+              [disabled]="role.id === 1 || !canManageRoles()"
               (click)="resetPermissions()">
-
               <span class="material-symbols-outlined">refresh</span>
               Reset
-
             </button>
 
             <button
               type="button"
               class="save-button"
-              [disabled]="isAdminRole() || !canManageRoles()"
+              [disabled]="role.id === 1 || !canManageRoles()"
               (click)="savePermissions()">
-
               <span class="material-symbols-outlined">save</span>
               Save Permissions
-
             </button>
-
           </div>
 
         </div>
@@ -352,7 +295,79 @@
       </ng-container>
 
     </section>
+  </div>
 
+  <!-- CREATE / EDIT ROLE MODAL -->
+  <div
+    class="role-modal-overlay"
+    *ngIf="showRoleModal()"
+    (click)="closeRoleModal()">
+
+    <div
+      class="role-modal"
+      (click)="$event.stopPropagation()">
+
+      <div class="role-modal-header">
+        <div>
+          <h2>{{ isRoleEditMode() ? 'Edit Role' : 'Create New Role' }}</h2>
+          <p>
+            {{
+              isRoleEditMode()
+                ? 'Update the role name and description.'
+                : 'Add a new role to the MEDICS system.'
+            }}
+          </p>
+        </div>
+
+        <button
+          type="button"
+          class="role-modal-close"
+          (click)="closeRoleModal()">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+
+      <div class="role-modal-body">
+
+        <label for="roleName">Role Name <span>*</span></label>
+        <input
+          id="roleName"
+          type="text"
+          [(ngModel)]="roleFormName"
+          placeholder="Enter role name"
+          maxlength="60">
+
+        <label for="roleDescription">Description</label>
+        <textarea
+          id="roleDescription"
+          [(ngModel)]="roleFormDescription"
+          placeholder="Describe the responsibilities of this role"
+          rows="4"
+          maxlength="250">
+        </textarea>
+
+      </div>
+
+      <div class="role-modal-footer">
+        <button
+          type="button"
+          class="cancel-role-button"
+          (click)="closeRoleModal()">
+          Cancel
+        </button>
+
+        <button
+          type="button"
+          class="save-role-button"
+          (click)="saveRole()">
+          <span class="material-symbols-outlined">
+            {{ isRoleEditMode() ? 'save' : 'add' }}
+          </span>
+          {{ isRoleEditMode() ? 'Save Changes' : 'Create Role' }}
+        </button>
+      </div>
+
+    </div>
   </div>
 
 </div>

@@ -27,7 +27,8 @@
       <button
         type="button"
         class="header-icon-button"
-        title="Notifications">
+        title="Notifications"
+        aria-label="Notifications">
 
         <span class="material-symbols-outlined">
           notifications
@@ -152,10 +153,10 @@
 
       <nav class="sidebar-navigation">
 
-        <!-- USERS -->
+        <!-- EMPLOYEE MANAGER -->
 
         <a
-          routerLink="/user-management/users"
+          routerLink="/user-management/employee-manager"
           routerLinkActive="active"
           [routerLinkActiveOptions]="{ exact: true }"
           class="sidebar-link"
@@ -165,7 +166,7 @@
             groups
           </span>
 
-          <span>Users</span>
+          <span>Employee Manager</span>
 
         </a>
 
@@ -182,7 +183,7 @@
             admin_panel_settings
           </span>
 
-          <span>Roles & Permissions</span>
+          <span>Roles &amp; Permissions</span>
 
         </a>
 

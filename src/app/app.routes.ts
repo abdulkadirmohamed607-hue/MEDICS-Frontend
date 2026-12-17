@@ -16,7 +16,7 @@ export const routes: Routes = [
   },
 
   // ==========================================
-  // MAIN DASHBOARD
+  // DEFAULT REDIRECT
   // ==========================================
   {
     path: '',
@@ -24,6 +24,9 @@ export const routes: Routes = [
     redirectTo: 'login'
   },
 
+  // ==========================================
+  // MAIN DASHBOARD
+  // ==========================================
   {
     path: 'dashboard',
     canActivate: [authGuard, permissionGuard],
@@ -101,17 +104,36 @@ export const routes: Routes = [
         .then(m => m.UserManagement),
 
     children: [
+
+      // Default page: Employee Manager
       {
         path: '',
         pathMatch: 'full',
-        redirectTo: 'users'
+        redirectTo: 'employee-manager'
       },
+
+      // ==========================================
+      // EMPLOYEE MANAGER
+      // ==========================================
+      {
+        path: 'employee-manager',
+        loadComponent: () =>
+          import('./features/employee-manager/employee-manager')
+            .then(m => m.EmployeeManager)
+      },
+
+      // ==========================================
+      // OLD USERS URL - BACKWARD COMPATIBILITY
+      // ==========================================
       {
         path: 'users',
-        loadComponent: () =>
-          import('./features/users/users')
-            .then(m => m.Users)
+        pathMatch: 'full',
+        redirectTo: 'employee-manager'
       },
+
+      // ==========================================
+      // ROLES & PERMISSIONS
+      // ==========================================
       {
         path: 'roles-permissions',
         loadComponent: () =>

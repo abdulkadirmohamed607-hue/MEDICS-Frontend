@@ -2,7 +2,10 @@
 :host {
   display: block;
   width: 100%;
-  min-height: 100vh;
+  height: 100vh;
+  min-height: 0;
+  overflow: hidden;
+  box-sizing: border-box;
 }
 
 /* =========================================================
@@ -11,12 +14,15 @@
 
 .user-management-shell {
   width: 100%;
-  min-height: 100vh;
+  height: 100vh;
+  min-height: 0;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
   background: #f4f6fa;
   color: #263449;
   font-family: Arial, Helvetica, sans-serif;
+  box-sizing: border-box;
 }
 
 /* =========================================================
@@ -27,6 +33,7 @@
   height: 76px;
   min-height: 76px;
   width: 100%;
+  flex-shrink: 0;
   background: #123263;
   display: flex;
   align-items: center;
@@ -230,13 +237,15 @@
 }
 
 /* =========================================================
-   BODY
+   BODY LAYOUT
 ========================================================= */
 
 .um-body {
   flex: 1;
-  min-height: calc(100vh - 76px);
+  min-height: 0;
+  min-width: 0;
   display: flex;
+  overflow: hidden;
 }
 
 /* =========================================================
@@ -246,15 +255,20 @@
 .um-sidebar {
   width: 250px;
   min-width: 250px;
+  height: 100%;
+  flex-shrink: 0;
   background: #ffffff;
   border-right: 1px solid #e4e9f0;
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
+  overflow-y: auto;
+  overflow-x: hidden;
 }
 
 .sidebar-heading {
   min-height: 64px;
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   gap: 11px;
@@ -323,6 +337,7 @@
   margin-top: auto;
   padding: 15px 12px;
   border-top: 1px solid #edf0f4;
+  flex-shrink: 0;
 }
 
 .sidebar-footer button {
@@ -353,14 +368,38 @@
 
 /* =========================================================
    MAIN CONTENT
+   ONLY THIS SECTION SCROLLS
 ========================================================= */
 
 .um-content {
   flex: 1;
   min-width: 0;
+  min-height: 0;
+  height: 100%;
   padding: 25px;
   box-sizing: border-box;
-  overflow-x: auto;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #b9c5d5 #f4f6fa;
+}
+
+.um-content::-webkit-scrollbar {
+  width: 7px;
+}
+
+.um-content::-webkit-scrollbar-track {
+  background: #f4f6fa;
+}
+
+.um-content::-webkit-scrollbar-thumb {
+  background: #b9c5d5;
+  border-radius: 10px;
+}
+
+.um-content::-webkit-scrollbar-thumb:hover {
+  background: #8d9db2;
 }
 
 /* =========================================================
@@ -404,13 +443,19 @@
 
   .um-body {
     flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
   }
 
   .um-sidebar {
     width: 100%;
     min-width: 100%;
+    height: auto;
+    max-height: none;
+    flex-shrink: 0;
     border-right: none;
     border-bottom: 1px solid #e4e9f0;
+    overflow: visible;
   }
 
   .sidebar-heading {
@@ -437,7 +482,492 @@
   }
 
   .um-content {
+    flex: 1;
+    min-height: 0;
+    height: auto;
     padding: 13px;
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+
+}
+
+/* =========================================
+   SUCCESS MESSAGE
+========================================= */
+
+.success-message {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 12px 15px;
+  margin-bottom: 18px;
+  border: 1px solid #c8e5d5;
+  border-radius: 5px;
+  background: #edf8f1;
+  color: #28724c;
+  font-size: 12px;
+}
+
+.success-message .material-symbols-outlined {
+  font-size: 19px;
+}
+
+.success-message button {
+  margin-left: auto;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font-size: 22px;
+  cursor: pointer;
+}
+
+/* =========================================
+   MODAL OVERLAY
+========================================= */
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(12, 29, 52, 0.62);
+  box-sizing: border-box;
+}
+
+.employee-modal {
+  width: 100%;
+  max-width: 1050px;
+  max-height: 94vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 7px;
+  background: #fff;
+  box-shadow: 0 15px 50px rgba(0, 0, 0, 0.2);
+}
+
+/* =========================================
+   MODAL HEADER
+========================================= */
+
+.modal-header {
+  min-height: 76px;
+  padding: 15px 23px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  background: #123263;
+  color: #fff;
+}
+
+.modal-header h2 {
+  margin: 0 0 5px;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.modal-header p {
+  margin: 0;
+  color: #d1dced;
+  font-size: 11px;
+}
+
+.modal-close {
+  width: 35px;
+  height: 35px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 4px;
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+}
+
+.modal-close:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+/* =========================================
+   MODAL BODY
+========================================= */
+
+.employee-modal form {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.modal-body {
+  padding: 23px;
+  overflow-y: auto;
+}
+
+.form-section-title {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding-bottom: 12px;
+  margin-bottom: 17px;
+  border-bottom: 1px solid #e8edf3;
+  color: #123263;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.form-section-title .material-symbols-outlined {
+  font-size: 20px;
+}
+
+.section-spaced {
+  margin-top: 27px;
+}
+
+/* =========================================
+   FORM GRID
+========================================= */
+
+.registration-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 17px 18px;
+}
+
+.password-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.form-field {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.form-field label {
+  color: #43536a;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.form-field label span {
+  color: #d33e3e;
+}
+
+.form-field input,
+.form-field select {
+  width: 100%;
+  height: 39px;
+  padding: 0 11px;
+  border: 1px solid #dce3ec;
+  border-radius: 4px;
+  outline: none;
+  background: #fff;
+  color: #34445a;
+  font-family: inherit;
+  font-size: 12px;
+  box-sizing: border-box;
+}
+
+.form-field input::placeholder {
+  color: #a0aaba;
+}
+
+.form-field input:focus,
+.form-field select:focus {
+  border-color: #315d96;
+  box-shadow: 0 0 0 2px rgba(49, 93, 150, 0.08);
+}
+
+/* =========================================
+   PHOTO UPLOAD
+========================================= */
+
+.media-section {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+}
+
+.photo-preview {
+  width: 112px;
+  height: 112px;
+  flex: 0 0 112px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border: 1px dashed #bdc9d8;
+  border-radius: 5px;
+  background: #f7f9fc;
+}
+
+.photo-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.photo-preview .material-symbols-outlined {
+  color: #9ba9bb;
+  font-size: 47px;
+}
+
+.media-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+
+.upload-btn,
+.remove-media-btn {
+  min-height: 36px;
+  padding: 0 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border: 1px solid #d6dfeb;
+  border-radius: 4px;
+  background: #fff;
+  color: #123263;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.upload-btn:hover {
+  background: #eff4fa;
+}
+
+.upload-btn .material-symbols-outlined {
+  font-size: 17px;
+}
+
+.remove-media-btn {
+  color: #b54747;
+}
+
+.remove-media-btn:hover {
+  background: #fff3f3;
+}
+
+.media-actions small {
+  width: 100%;
+  color: #8995a5;
+  font-size: 10px;
+}
+
+/* =========================================
+   SIGNATURE
+========================================= */
+
+.signature-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.signature-preview {
+  width: 220px;
+  height: 65px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border: 1px solid #e1e7ef;
+  border-radius: 4px;
+  background: #fff;
+}
+
+.signature-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.signature-canvas-wrapper {
+  width: 100%;
+  max-width: 650px;
+}
+
+.signature-canvas-wrapper canvas {
+  width: 100%;
+  height: 150px;
+  display: block;
+  border: 1px dashed #bdc9d8;
+  border-radius: 4px;
+  background: #fff;
+  cursor: crosshair;
+  touch-action: none;
+  box-sizing: border-box;
+}
+
+.signature-canvas-wrapper small {
+  display: block;
+  margin-top: 6px;
+  color: #8995a5;
+  font-size: 10px;
+}
+
+.signature-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+
+/* =========================================
+   ROLE INFORMATION
+========================================= */
+
+.role-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 12px;
+  margin-top: 20px;
+  border: 1px solid #dce7f4;
+  border-radius: 4px;
+  background: #f2f6fb;
+  color: #526b8a;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.role-note .material-symbols-outlined {
+  font-size: 18px;
+  color: #315d96;
+}
+
+/* =========================================
+   FORM ERROR
+========================================= */
+
+.form-error {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 13px;
+  margin-top: 15px;
+  border: 1px solid #f0cccc;
+  border-radius: 4px;
+  background: #fff4f4;
+  color: #b54747;
+  font-size: 11px;
+}
+
+.form-error .material-symbols-outlined {
+  font-size: 18px;
+}
+
+/* =========================================
+   MODAL FOOTER
+========================================= */
+
+.modal-footer {
+  min-height: 68px;
+  padding: 13px 23px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  border-top: 1px solid #e7ecf2;
+  background: #fff;
+}
+
+.cancel-btn,
+.save-btn {
+  min-height: 39px;
+  padding: 0 17px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.cancel-btn {
+  border: 1px solid #d7dfe9;
+  background: #fff;
+  color: #53647b;
+}
+
+.save-btn {
+  border: 1px solid #123263;
+  background: #123263;
+  color: #fff;
+}
+
+.save-btn:hover:not(:disabled) {
+  background: #194582;
+}
+
+.save-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.save-btn .material-symbols-outlined {
+  font-size: 18px;
+}
+
+/* =========================================
+   MODAL RESPONSIVE
+========================================= */
+
+@media (max-width: 750px) {
+
+  .modal-overlay {
+    padding: 10px;
+  }
+
+  .employee-modal {
+    max-height: 97vh;
+  }
+
+  .registration-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+}
+
+@media (max-width: 520px) {
+
+  .modal-header {
+    padding: 13px 15px;
+  }
+
+  .modal-body {
+    padding: 16px;
+  }
+
+  .registration-grid,
+  .password-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .media-section {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .modal-footer {
+    padding: 12px 15px;
+  }
+
+  .modal-footer button {
+    flex: 1;
   }
 
 }
