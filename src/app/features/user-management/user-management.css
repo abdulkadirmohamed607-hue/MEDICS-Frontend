@@ -8,6 +8,10 @@
   box-sizing: border-box;
 }
 
+* {
+  box-sizing: border-box;
+}
+
 /* =========================================================
    MAIN SHELL
 ========================================================= */
@@ -106,6 +110,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  transition: background 0.2s ease;
 }
 
 .header-icon-button:hover {
@@ -126,6 +131,7 @@
   cursor: pointer;
   padding: 6px 9px;
   border-radius: 8px;
+  transition: background 0.2s ease;
 }
 
 .user-profile:hover {
@@ -222,10 +228,12 @@
   text-align: left;
   font-size: 12px;
   cursor: pointer;
+  transition: background 0.2s ease;
 }
 
 .user-dropdown button:hover {
-  background: #f1f5fa;
+  background: #edf3fb;
+  color: #123263;
 }
 
 .user-dropdown button .material-symbols-outlined {
@@ -249,7 +257,7 @@
 }
 
 /* =========================================================
-   SIDEBAR - BLUE THEME
+   SIDEBAR - WHITE THEME
 ========================================================= */
 
 .um-sidebar {
@@ -257,16 +265,37 @@
   min-width: 250px;
   height: 100%;
   flex-shrink: 0;
-  background: #123263;
-  border-right: 1px solid rgba(255, 255, 255, 0.12);
+  background: #ffffff;
+  border-right: 1px solid #e5eaf1;
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
   overflow-y: auto;
   overflow-x: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 #ffffff;
 }
 
-/* SIDEBAR HEADING */
+.um-sidebar::-webkit-scrollbar {
+  width: 6px;
+}
+
+.um-sidebar::-webkit-scrollbar-track {
+  background: #ffffff;
+}
+
+.um-sidebar::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 10px;
+}
+
+.um-sidebar::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+/* =========================================================
+   SIDEBAR HEADING
+========================================================= */
 
 .sidebar-heading {
   min-height: 64px;
@@ -275,29 +304,34 @@
   align-items: center;
   gap: 11px;
   padding: 0 20px;
-  color: #ffffff;
+  background: #f7f9fc;
+  color: #123263;
   font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.5px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+  border-bottom: 1px solid #e8edf4;
 }
 
 .sidebar-heading .material-symbols-outlined {
   font-size: 22px;
-  color: #ffffff;
+  color: #123263;
 }
 
-/* SIDEBAR SECTION LABEL */
+/* =========================================================
+   SIDEBAR SECTION LABEL
+========================================================= */
 
 .sidebar-section-label {
   padding: 23px 20px 11px;
-  color: rgba(255, 255, 255, 0.65);
+  color: #98a3b2;
   font-size: 10px;
   font-weight: 800;
   letter-spacing: 0.8px;
 }
 
-/* SIDEBAR NAVIGATION */
+/* =========================================================
+   SIDEBAR NAVIGATION
+========================================================= */
 
 .sidebar-navigation {
   display: flex;
@@ -307,36 +341,51 @@
 }
 
 .sidebar-link {
+  position: relative;
   min-height: 45px;
   display: flex;
   align-items: center;
   gap: 12px;
   padding: 0 13px;
   border-radius: 7px;
-  color: rgba(255, 255, 255, 0.88);
+  color: #53647a;
   text-decoration: none;
   font-size: 12px;
   font-weight: 600;
-  transition: all 0.2s ease;
+  transition:
+    background 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease;
 }
 
 .sidebar-link .material-symbols-outlined {
   font-size: 20px;
   color: inherit;
+  transition: color 0.2s ease;
 }
 
 .sidebar-link:hover {
-  background: rgba(255, 255, 255, 0.12);
-  color: #ffffff;
+  background: #edf3fb;
+  color: #123263;
 }
 
 /* ACTIVE MENU */
 
 .sidebar-link.active {
-  background: #ffffff;
+  background: #eaf1fb;
   color: #123263;
   font-weight: 800;
-  border-left: 3px solid #ffffff;
+}
+
+.sidebar-link.active::before {
+  content: "";
+  position: absolute;
+  top: 8px;
+  bottom: 8px;
+  left: -12px;
+  width: 3px;
+  border-radius: 0 4px 4px 0;
+  background: #123263;
 }
 
 .sidebar-link.active .material-symbols-outlined {
@@ -350,7 +399,7 @@
 .sidebar-footer {
   margin-top: auto;
   padding: 15px 12px;
-  border-top: 1px solid rgba(255, 255, 255, 0.15);
+  border-top: 1px solid #e8edf4;
   flex-shrink: 0;
 }
 
@@ -364,7 +413,7 @@
   border: none;
   border-radius: 7px;
   background: transparent;
-  color: rgba(255, 255, 255, 0.85);
+  color: #53647a;
   font-size: 12px;
   font-weight: 700;
   text-align: left;
@@ -373,8 +422,8 @@
 }
 
 .sidebar-footer button:hover {
-  background: rgba(255, 255, 255, 0.12);
-  color: #ffffff;
+  background: #edf3fb;
+  color: #123263;
 }
 
 .sidebar-footer .material-symbols-outlined {
@@ -418,7 +467,7 @@
 }
 
 /* =========================================================
-   RESPONSIVE DESIGN
+   RESPONSIVE DESIGN - TABLET
 ========================================================= */
 
 @media (max-width: 768px) {
@@ -451,8 +500,11 @@
   .um-content {
     padding: 16px;
   }
-
 }
+
+/* =========================================================
+   RESPONSIVE DESIGN - MOBILE
+========================================================= */
 
 @media (max-width: 520px) {
 
@@ -468,8 +520,9 @@
     height: auto;
     max-height: none;
     flex-shrink: 0;
+    background: #ffffff;
     border-right: none;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+    border-bottom: 1px solid #e5eaf1;
     overflow: visible;
   }
 
@@ -504,7 +557,6 @@
     overflow-y: auto;
     overflow-x: hidden;
   }
-
 }
 
 /* =========================================
@@ -603,6 +655,7 @@
   background: transparent;
   color: #fff;
   cursor: pointer;
+  transition: background 0.2s ease;
 }
 
 .modal-close:hover {
@@ -918,6 +971,10 @@
   color: #53647b;
 }
 
+.cancel-btn:hover {
+  background: #f4f7fb;
+}
+
 .save-btn {
   border: 1px solid #123263;
   background: #123263;
@@ -954,7 +1011,6 @@
   .registration-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-
 }
 
 @media (max-width: 520px) {
@@ -984,5 +1040,17 @@
   .modal-footer button {
     flex: 1;
   }
+}
 
+/* =========================================
+   ACCESSIBILITY
+========================================= */
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+canvas:focus-visible {
+  outline: 3px solid rgba(18, 50, 99, 0.2);
+  outline-offset: 2px;
 }

@@ -1,6 +1,8 @@
+
 /* =====================================================
    MEDICS - REPORTS & ANALYTICS
    RESPONSIVE REPORT MANAGEMENT
+   WHITE SIDEBAR + BLUE TOPBAR
    PRIMARY COLOR: #123263
 ===================================================== */
 
@@ -165,6 +167,7 @@
 
 /* =====================================================
    4. REPORT SIDEBAR
+   WHITE BACKGROUND
 ===================================================== */
 
 .reports-sidebar {
@@ -179,19 +182,40 @@
   padding: 23px 15px 17px;
   overflow-y: auto;
   overflow-x: hidden;
-  background: #123263;
-  color: #ffffff;
-  border-right: 1px solid rgba(255, 255, 255, 0.08);
+  background: #ffffff;
+  color: #263a55;
+  border-right: 1px solid #e5eaf1;
   scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.35) transparent;
+  scrollbar-color: #cbd5e1 #ffffff;
 }
+
+.reports-sidebar::-webkit-scrollbar {
+  width: 6px;
+}
+
+.reports-sidebar::-webkit-scrollbar-track {
+  background: #ffffff;
+}
+
+.reports-sidebar::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 10px;
+}
+
+.reports-sidebar::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+/* =====================================================
+   5. SIDEBAR HEADING
+===================================================== */
 
 .sidebar-heading {
   display: flex;
   align-items: center;
   gap: 11px;
   padding: 0 8px 21px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.13);
+  border-bottom: 1px solid #e8edf4;
 }
 
 .sidebar-heading-icon {
@@ -202,8 +226,8 @@
   height: 39px;
   flex-shrink: 0;
   border-radius: 9px;
-  background: rgba(255, 255, 255, 0.13);
-  color: #ffffff;
+  background: #eaf0fa;
+  color: #123263;
   font-size: 19px;
 }
 
@@ -214,27 +238,27 @@
 }
 
 .sidebar-heading strong {
-  color: #ffffff;
+  color: #123263;
   font-size: 12px;
   font-weight: 800;
   letter-spacing: 1px;
 }
 
 .sidebar-heading span {
-  color: rgba(255, 255, 255, 0.66);
+  color: #8290a3;
   font-size: 10px;
 }
 
 .sidebar-section-label {
   padding: 24px 9px 11px;
-  color: rgba(255, 255, 255, 0.55);
+  color: #98a3b2;
   font-size: 9px;
   font-weight: 800;
   letter-spacing: 1.1px;
 }
 
 /* =====================================================
-   5. SIDEBAR NAVIGATION
+   6. SIDEBAR NAVIGATION
 ===================================================== */
 
 .report-navigation {
@@ -255,21 +279,36 @@
   border: 1px solid transparent;
   border-radius: 8px;
   background: transparent;
-  color: #ffffff;
+  color: #53647a;
   cursor: pointer;
-  transition: background 0.2s ease, border-color 0.2s ease;
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease;
 }
 
 .report-nav-item:hover {
-  background: rgba(255, 255, 255, 0.11);
-  border-color: rgba(255, 255, 255, 0.08);
+  background: #edf3fb;
+  border-color: #e1eaf7;
+  color: #123263;
 }
 
 .report-nav-item.active {
-  background: #ffffff;
+  background: #eaf1fb;
   color: #123263;
-  border-color: #ffffff;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+  border-color: #dce7f6;
+  box-shadow: none;
+}
+
+.report-nav-item.active::before {
+  content: "";
+  position: absolute;
+  top: 9px;
+  bottom: 9px;
+  left: -15px;
+  width: 3px;
+  border-radius: 0 4px 4px 0;
+  background: #123263;
 }
 
 .nav-item-icon {
@@ -280,13 +319,15 @@
   width: 35px;
   height: 35px;
   border-radius: 8px;
-  background: rgba(255, 255, 255, 0.12);
-  color: #ffffff;
+  background: #f0f3f8;
+  color: #64758c;
   font-size: 17px;
+  transition: all 0.2s ease;
 }
 
+.report-nav-item:hover .nav-item-icon,
 .report-nav-item.active .nav-item-icon {
-  background: #eaf0fa;
+  background: #dce7f6;
   color: #123263;
 }
 
@@ -306,19 +347,21 @@
 }
 
 .nav-item-content small {
-  color: rgba(255, 255, 255, 0.64);
+  color: #8a97a8;
   font-size: 9px;
   line-height: 1.4;
 }
 
+.report-nav-item:hover .nav-item-content small,
 .report-nav-item.active .nav-item-content small {
-  color: #7d8ca2;
+  color: #71839c;
 }
 
 .nav-arrow {
   flex-shrink: 0;
+  color: #9aa6b6;
   font-size: 11px;
-  opacity: 0.55;
+  opacity: 0.7;
 }
 
 .report-nav-item.active .nav-arrow {
@@ -327,7 +370,7 @@
 }
 
 /* =====================================================
-   6. SIDEBAR BOTTOM
+   7. SIDEBAR BOTTOM
 ===================================================== */
 
 .sidebar-bottom {
@@ -336,7 +379,7 @@
   gap: 10px;
   margin-top: auto;
   padding: 15px 10px 5px;
-  border-top: 1px solid rgba(255, 255, 255, 0.13);
+  border-top: 1px solid #e8edf4;
 }
 
 .sidebar-help-icon {
@@ -347,8 +390,8 @@
   width: 29px;
   height: 29px;
   border-radius: 7px;
-  background: rgba(255, 255, 255, 0.13);
-  color: #ffffff;
+  background: #eaf0fa;
+  color: #123263;
   font-size: 14px;
 }
 
@@ -358,20 +401,20 @@
 
 .sidebar-bottom strong {
   display: block;
-  color: #ffffff;
+  color: #354963;
   font-size: 10px;
   font-weight: 700;
 }
 
 .sidebar-bottom p {
   margin: 5px 0 0;
-  color: rgba(255, 255, 255, 0.65);
+  color: #8a97a8;
   font-size: 9px;
   line-height: 1.6;
 }
 
 /* =====================================================
-   7. MAIN REPORT CONTENT
+   8. MAIN REPORT CONTENT
 ===================================================== */
 
 .reports-content {
@@ -407,7 +450,7 @@
 }
 
 /* =====================================================
-   8. CONTENT HEADING
+   9. CONTENT HEADING
 ===================================================== */
 
 .content-heading {
@@ -471,7 +514,7 @@
 }
 
 /* =====================================================
-   9. REPORT ACTIONS
+   10. REPORT ACTIONS
 ===================================================== */
 
 .report-actions {
@@ -572,7 +615,7 @@
 }
 
 /* =====================================================
-   10. SUMMARY GRID
+   11. SUMMARY GRID
 ===================================================== */
 
 .summary-grid {
@@ -661,7 +704,7 @@
 }
 
 /* =====================================================
-   11. FILTER CARD
+   12. FILTER CARD
 ===================================================== */
 
 .filter-card {
@@ -727,7 +770,7 @@
 }
 
 /* =====================================================
-   12. FILTER GRID
+   13. FILTER GRID
 ===================================================== */
 
 .filter-grid {
@@ -794,7 +837,7 @@
 }
 
 /* =====================================================
-   13. SEARCH BOX
+   14. SEARCH BOX
 ===================================================== */
 
 .search-box {
@@ -817,7 +860,7 @@
 }
 
 /* =====================================================
-   14. GENERATE BUTTON
+   15. GENERATE BUTTON
 ===================================================== */
 
 .filter-action {
@@ -855,7 +898,7 @@
 }
 
 /* =====================================================
-   15. REPORT CARD
+   16. REPORT CARD
 ===================================================== */
 
 .report-card {
@@ -912,7 +955,7 @@
 }
 
 /* =====================================================
-   16. SECTION SUMMARY
+   17. SECTION SUMMARY
 ===================================================== */
 
 .section-summary {
@@ -939,7 +982,7 @@
 }
 
 /* =====================================================
-   17. TABLE
+   18. TABLE
 ===================================================== */
 
 .table-wrapper {
@@ -1005,7 +1048,7 @@
 }
 
 /* =====================================================
-   18. TABLE CELLS
+   19. TABLE CELLS
 ===================================================== */
 
 .date-cell {
@@ -1063,7 +1106,7 @@
 }
 
 /* =====================================================
-   19. PAYMENT AND STATUS BADGES
+   20. PAYMENT AND STATUS BADGES
 ===================================================== */
 
 .payment-badge,
@@ -1110,7 +1153,7 @@
 }
 
 /* =====================================================
-   20. REPORT FOOTER
+   21. REPORT FOOTER
 ===================================================== */
 
 .report-footer {
@@ -1133,7 +1176,7 @@
 }
 
 /* =====================================================
-   21. EMPTY STATE
+   22. EMPTY STATE
 ===================================================== */
 
 .empty-state {
@@ -1189,7 +1232,7 @@
 }
 
 /* =====================================================
-   22. REPORT PLACEHOLDER
+   23. REPORT PLACEHOLDER
 ===================================================== */
 
 .report-placeholder {
@@ -1243,7 +1286,7 @@
 }
 
 /* =====================================================
-   23. INFORMATION CARD
+   24. INFORMATION CARD
 ===================================================== */
 
 .info-card {
@@ -1285,7 +1328,7 @@
 }
 
 /* =====================================================
-   24. HOVER AND FOCUS
+   25. HOVER AND FOCUS
 ===================================================== */
 
 button:focus-visible,
@@ -1297,7 +1340,7 @@ select:focus-visible {
 }
 
 /* =====================================================
-   25. LARGE SCREENS
+   26. LARGE SCREENS
 ===================================================== */
 
 @media (min-width: 1500px) {
@@ -1316,7 +1359,7 @@ select:focus-visible {
 }
 
 /* =====================================================
-   26. TABLET AND SMALL LAPTOP
+   27. TABLET AND SMALL LAPTOP
 ===================================================== */
 
 @media (max-width: 1200px) {
@@ -1347,7 +1390,7 @@ select:focus-visible {
 }
 
 /* =====================================================
-   27. TABLET
+   28. TABLET
 ===================================================== */
 
 @media (max-width: 900px) {
@@ -1366,6 +1409,9 @@ select:focus-visible {
     max-height: none;
     padding: 15px;
     overflow: visible;
+    background: #ffffff;
+    border-right: none;
+    border-bottom: 1px solid #e5eaf1;
   }
 
   .sidebar-heading {
@@ -1401,7 +1447,7 @@ select:focus-visible {
 }
 
 /* =====================================================
-   28. MOBILE
+   29. MOBILE
 ===================================================== */
 
 @media (max-width: 600px) {
@@ -1596,7 +1642,7 @@ select:focus-visible {
 }
 
 /* =====================================================
-   29. SMALL MOBILE
+   30. SMALL MOBILE
 ===================================================== */
 
 @media (max-width: 380px) {
@@ -1623,12 +1669,11 @@ select:focus-visible {
 }
 
 /* =====================================================
-   30. PRINT SETTINGS
+   31. PRINT SETTINGS
    PRINT ONLY THE SELECTED REPORT CONTENT
 ===================================================== */
 
 @media print {
-
   @page {
     size: landscape;
     margin: 12mm;

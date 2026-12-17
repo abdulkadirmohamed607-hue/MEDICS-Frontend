@@ -1,7 +1,8 @@
-
 /* =====================================================
    MEDICS PHARMACY MANAGEMENT SYSTEM
    ADMINISTRATION LAYOUT
+   TOPBAR: BLUE
+   SIDEBAR: WHITE
    PRIMARY COLOR: #123263
 ===================================================== */
 
@@ -22,7 +23,7 @@
 }
 
 /* =====================================================
-   TOP BAR
+   TOP BAR - BLUE
 ===================================================== */
 
 .storage-topbar {
@@ -153,7 +154,7 @@
 }
 
 /* =====================================================
-   SIDEBAR
+   SIDEBAR - WHITE
 ===================================================== */
 
 .storage-sidebar {
@@ -162,14 +163,15 @@
   left: 0;
   bottom: 0;
   width: 250px;
-  background: #123263;
+  background: #ffffff;
+  border-right: 1px solid #e5eaf1;
   display: flex;
   flex-direction: column;
   z-index: 900;
   overflow-y: auto;
   overflow-x: hidden;
   scrollbar-width: thin;
-  scrollbar-color: #45658e #123263;
+  scrollbar-color: #cbd5e1 #ffffff;
 }
 
 .sidebar-brand {
@@ -178,14 +180,14 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+  border-bottom: 1px solid #edf0f4;
 }
 
 .sidebar-icon {
   width: 39px;
   height: 39px;
   border-radius: 10px;
-  background: #ffffff;
+  background: #eaf1fb;
   color: #123263;
   display: flex;
   align-items: center;
@@ -201,12 +203,12 @@
 }
 
 .sidebar-brand-text strong {
-  color: #ffffff;
+  color: #123263;
   font-size: 14px;
 }
 
 .sidebar-brand-text span {
-  color: #b8c8df;
+  color: #8793a3;
   font-size: 10px;
 }
 
@@ -218,7 +220,7 @@
 .sidebar-section-label {
   padding: 0 10px;
   margin-bottom: 14px;
-  color: #a9bdd8;
+  color: #8793a3;
   font-size: 9px;
   font-weight: 800;
   letter-spacing: 1.3px;
@@ -235,7 +237,7 @@
   border: none;
   border-radius: 7px;
   background: transparent;
-  color: #d2dced;
+  color: #526780;
   text-align: left;
   font-family: inherit;
   font-size: 12px;
@@ -250,26 +252,26 @@
   text-align: center;
   font-size: 16px;
   flex-shrink: 0;
-  color: #b8c8df;
+  color: #71839a;
 }
 
 .sidebar-link:hover {
-  background: #244675;
-  color: #ffffff;
+  background: #edf3fb;
+  color: #123263;
 }
 
 .sidebar-link:hover > i:first-child {
-  color: #ffffff;
+  color: #123263;
 }
 
 .sidebar-link.active {
-  background: #ffffff;
-  color: #123263;
+  background: #123263;
+  color: #ffffff;
   font-weight: 700;
 }
 
 .sidebar-link.active > i:first-child {
-  color: #123263;
+  color: #ffffff;
 }
 
 /* SYSTEM SETTINGS DROPDOWN */
@@ -291,7 +293,7 @@
 .sidebar-settings-submenu {
   margin: 0 0 10px 13px;
   padding: 7px 0 7px 10px;
-  border-left: 1px solid rgba(255, 255, 255, 0.24);
+  border-left: 1px solid #dce4ef;
   display: flex;
   flex-direction: column;
   gap: 3px;
@@ -320,7 +322,7 @@
   border: none;
   border-radius: 6px;
   background: transparent;
-  color: #bdcce0;
+  color: #64758b;
   text-align: left;
   font-family: inherit;
   font-size: 10px;
@@ -336,23 +338,23 @@
 }
 
 .sidebar-submenu-link:hover {
-  background: #244675;
-  color: #ffffff;
+  background: #edf3fb;
+  color: #123263;
 }
 
 .sidebar-submenu-link.active {
-  background: rgba(255, 255, 255, 0.16);
-  color: #ffffff;
+  background: #eaf1fb;
+  color: #123263;
   font-weight: 700;
-  box-shadow: inset 3px 0 0 #ffffff;
+  box-shadow: inset 3px 0 0 #123263;
 }
 
 .sidebar-footer {
   padding: 17px 16px;
   margin: 10px 12px 18px;
   border-radius: 9px;
-  background: #244675;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: #f1f5fa;
+  border: 1px solid #e5eaf1;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -361,8 +363,8 @@
 .sidebar-footer-icon {
   width: 32px;
   height: 32px;
-  background: rgba(48, 190, 130, 0.15);
-  color: #55d9a0;
+  background: #e4f5ed;
+  color: #249c70;
   border-radius: 8px;
   display: flex;
   align-items: center;
@@ -375,13 +377,13 @@
 }
 
 .sidebar-footer strong {
-  color: #ffffff;
+  color: #263b56;
   font-size: 10px;
   margin-bottom: 4px;
 }
 
 .sidebar-footer span {
-  color: #b8c8df;
+  color: #8793a3;
   font-size: 9px;
 }
 
