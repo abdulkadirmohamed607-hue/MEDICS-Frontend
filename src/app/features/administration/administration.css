@@ -1,6 +1,8 @@
 
 /* =====================================================
+   MEDICS PHARMACY MANAGEMENT SYSTEM
    ADMINISTRATION LAYOUT
+   PRIMARY COLOR: #123263
 ===================================================== */
 
 :host {
@@ -29,14 +31,14 @@
   left: 0;
   right: 0;
   height: 76px;
-  background: #ffffff;
-  border-bottom: 1px solid #e5eaf1;
+  background: #123263;
+  border-bottom: 1px solid #244675;
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding: 0 28px;
   z-index: 1000;
-  box-shadow: 0 2px 8px rgba(20, 43, 75, 0.04);
+  box-shadow: 0 2px 8px rgba(20, 43, 75, 0.12);
 }
 
 .topbar-brand {
@@ -48,8 +50,8 @@
 .topbar-logo {
   width: 43px;
   height: 43px;
-  background: #123c70;
-  color: #ffffff;
+  background: #ffffff;
+  color: #123263;
   border-radius: 10px;
   display: flex;
   align-items: center;
@@ -65,14 +67,14 @@
 
 .topbar-brand-text strong {
   font-size: 19px;
-  color: #123263;
+  color: #ffffff;
   font-weight: 800;
   letter-spacing: 1px;
 }
 
 .topbar-brand-text span {
   font-size: 11px;
-  color: #7b8797;
+  color: #d2dced;
 }
 
 .topbar-actions {
@@ -85,12 +87,18 @@
   position: relative;
   width: 38px;
   height: 38px;
-  border: none;
-  background: #f3f6fa;
-  color: #45566d;
+  border: 1px solid #36527a;
+  background: #244675;
+  color: #ffffff;
   border-radius: 9px;
   font-size: 18px;
   cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.topbar-notification:hover {
+  background: #36527a;
+  color: #ffffff;
 }
 
 .notification-dot {
@@ -114,8 +122,8 @@
   width: 39px;
   height: 39px;
   border-radius: 50%;
-  background: #e9f0fa;
-  color: #123c70;
+  background: #ffffff;
+  color: #123263;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -129,17 +137,17 @@
 }
 
 .topbar-user-info strong {
-  color: #263449;
+  color: #ffffff;
   font-size: 12px;
 }
 
 .topbar-user-info span {
-  color: #8994a3;
+  color: #d2dced;
   font-size: 10px;
 }
 
 .user-dropdown-icon {
-  color: #8792a1;
+  color: #d2dced;
   font-size: 11px;
   margin-left: 4px;
 }
@@ -177,8 +185,8 @@
   width: 39px;
   height: 39px;
   border-radius: 10px;
-  background: rgba(255, 255, 255, 0.12);
-  color: #ffffff;
+  background: #ffffff;
+  color: #123263;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -198,7 +206,7 @@
 }
 
 .sidebar-brand-text span {
-  color: #a9bdd8;
+  color: #b8c8df;
   font-size: 10px;
 }
 
@@ -210,7 +218,7 @@
 .sidebar-section-label {
   padding: 0 10px;
   margin-bottom: 14px;
-  color: #91a9ca;
+  color: #a9bdd8;
   font-size: 9px;
   font-weight: 800;
   letter-spacing: 1.3px;
@@ -227,7 +235,7 @@
   border: none;
   border-radius: 7px;
   background: transparent;
-  color: #d0dced;
+  color: #d2dced;
   text-align: left;
   font-family: inherit;
   font-size: 12px;
@@ -242,10 +250,15 @@
   text-align: center;
   font-size: 16px;
   flex-shrink: 0;
+  color: #b8c8df;
 }
 
 .sidebar-link:hover {
-  background: rgba(255, 255, 255, 0.09);
+  background: #244675;
+  color: #ffffff;
+}
+
+.sidebar-link:hover > i:first-child {
   color: #ffffff;
 }
 
@@ -253,6 +266,10 @@
   background: #ffffff;
   color: #123263;
   font-weight: 700;
+}
+
+.sidebar-link.active > i:first-child {
+  color: #123263;
 }
 
 /* SYSTEM SETTINGS DROPDOWN */
@@ -319,7 +336,7 @@
 }
 
 .sidebar-submenu-link:hover {
-  background: rgba(255, 255, 255, 0.09);
+  background: #244675;
   color: #ffffff;
 }
 
@@ -334,7 +351,8 @@
   padding: 17px 16px;
   margin: 10px 12px 18px;
   border-radius: 9px;
-  background: rgba(255, 255, 255, 0.08);
+  background: #244675;
+  border: 1px solid rgba(255, 255, 255, 0.08);
   display: flex;
   align-items: center;
   gap: 10px;
@@ -363,7 +381,7 @@
 }
 
 .sidebar-footer span {
-  color: #a9bdd8;
+  color: #b8c8df;
   font-size: 9px;
 }
 
@@ -398,7 +416,7 @@
 }
 
 .back-dashboard-btn:hover {
-  color: #123c70;
+  color: #123263;
 }
 
 /* =====================================================
@@ -423,7 +441,7 @@
   height: 48px;
   border-radius: 11px;
   background: #e7eef9;
-  color: #123c70;
+  color: #123263;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -774,7 +792,7 @@
 }
 
 .settings-breadcrumb button:hover {
-  color: #123c70;
+  color: #123263;
 }
 
 .settings-breadcrumb strong {
@@ -823,7 +841,7 @@
 .settings-add-btn {
   min-height: 40px;
   padding: 0 16px;
-  background: #123c70;
+  background: #123263;
   color: #ffffff;
   border: none;
   border-radius: 7px;
@@ -840,7 +858,7 @@
 }
 
 .settings-add-btn:hover {
-  background: #194d89;
+  background: #244675;
 }
 
 /* =====================================================
@@ -1332,15 +1350,15 @@
 
 .modal-save-btn {
   color: #ffffff;
-  background: #123c70;
-  border: 1px solid #123c70;
+  background: #123263;
+  border: 1px solid #123263;
   display: inline-flex;
   align-items: center;
   gap: 7px;
 }
 
 .modal-save-btn:hover {
-  background: #194d89;
+  background: #244675;
 }
 
 /* =====================================================
@@ -1725,7 +1743,7 @@
 }
 
 .pharmacy-toggle-row input:checked + .toggle-track {
-  background: #2873ce;
+  background: #123263;
 }
 
 .pharmacy-toggle-row input:checked + .toggle-track::after {
@@ -1733,7 +1751,7 @@
 }
 
 .pharmacy-toggle-row input:focus-visible + .toggle-track {
-  outline: 3px solid rgba(40, 115, 206, 0.2);
+  outline: 3px solid rgba(18, 50, 99, 0.2);
   outline-offset: 2px;
 }
 

@@ -1,6 +1,8 @@
+
 /* =========================================================
    MEDICS - PHARMACY WORKS MAIN LAYOUT
    FIXED HEADER + FIXED SIDEBAR
+   PRIMARY COLOR: #123263
    ONLY MAIN CONTENT SCROLLS
 ========================================================= */
 
@@ -44,10 +46,7 @@
   vertical-align: middle;
 }
 
-/* =========================================================
-   MAIN SHELL
-========================================================= */
-
+/* MAIN SHELL */
 .pos-shell {
   display: flex;
   flex-direction: column;
@@ -59,7 +58,7 @@
 }
 
 /* =========================================================
-   TOP HEADER - FIXED
+   TOP HEADER
 ========================================================= */
 
 .pos-header {
@@ -73,9 +72,9 @@
   height: 76px;
   min-height: 76px;
   padding: 0 27px;
-  background: #ffffff;
-  border-bottom: 1px solid #e5eaf0;
-  box-shadow: 0 2px 8px rgba(25, 45, 75, 0.035);
+  background: #123263;
+  border-bottom: 1px solid #244675;
+  box-shadow: 0 2px 8px rgba(25, 45, 75, 0.12);
 }
 
 .header-brand {
@@ -93,8 +92,8 @@
   height: 43px;
   min-width: 43px;
   border-radius: 9px;
-  color: #ffffff;
-  background: #173d70;
+  color: #123263;
+  background: #ffffff;
 }
 
 .brand-logo .material-symbols-outlined {
@@ -111,7 +110,7 @@
 
 .brand-details h2 {
   margin: 0;
-  color: #173d70;
+  color: #ffffff;
   font-size: 19px;
   font-weight: 800;
   letter-spacing: 1.1px;
@@ -119,16 +118,13 @@
 }
 
 .brand-details > span {
-  color: #7d8999;
+  color: #d2dced;
   font-size: 10px;
   font-weight: 500;
   line-height: 1.3;
 }
 
-/* =========================================================
-   HEADER RIGHT
-========================================================= */
-
+/* HEADER RIGHT */
 .header-right {
   display: flex;
   align-items: center;
@@ -147,14 +143,14 @@
   border: 1px solid transparent;
   border-radius: 7px;
   background: transparent;
-  color: #65758a;
+  color: #ffffff;
   cursor: pointer;
   transition: background 0.18s ease, color 0.18s ease;
 }
 
 .header-icon-button:hover {
-  background: #f0f4f9;
-  color: #173d70;
+  background: #244675;
+  color: #ffffff;
 }
 
 .header-icon-button .material-symbols-outlined {
@@ -174,15 +170,15 @@
   border: 1px solid transparent;
   border-radius: 8px;
   background: transparent;
-  color: #34465d;
+  color: #ffffff;
   text-align: left;
   cursor: pointer;
   transition: background 0.18s ease, border-color 0.18s ease;
 }
 
 .user-profile:hover {
-  background: #f7f9fc;
-  border-color: #e8edf3;
+  background: #244675;
+  border-color: #41618b;
 }
 
 .user-avatar {
@@ -193,8 +189,8 @@
   height: 35px;
   min-width: 35px;
   border-radius: 50%;
-  background: #eaf1fb;
-  color: #234f80;
+  background: #ffffff;
+  color: #123263;
   font-size: 13px;
   font-weight: 800;
 }
@@ -206,25 +202,22 @@
 }
 
 .user-details strong {
-  color: #34465d;
+  color: #ffffff;
   font-size: 11px;
   font-weight: 700;
 }
 
 .user-details span {
-  color: #8995a5;
+  color: #d2dced;
   font-size: 10px;
 }
 
 .user-profile > .material-symbols-outlined {
-  color: #8190a2;
+  color: #d2dced;
   font-size: 20px;
 }
 
-/* =========================================================
-   USER DROPDOWN
-========================================================= */
-
+/* USER DROPDOWN */
 .user-dropdown {
   position: absolute;
   top: calc(100% + 10px);
@@ -314,10 +307,7 @@
   color: #b83232;
 }
 
-/* =========================================================
-   MAIN BODY - FIXED VIEWPORT
-========================================================= */
-
+/* MAIN BODY */
 .pos-body {
   display: flex;
   flex: 1 1 auto;
@@ -329,7 +319,7 @@
 }
 
 /* =========================================================
-   SIDEBAR - DOES NOT SCROLL WITH CONTENT
+   SIDEBAR
 ========================================================= */
 
 .pos-sidebar {
@@ -344,8 +334,8 @@
   padding: 22px 13px 15px;
   overflow-y: auto;
   overflow-x: hidden;
-  background: #ffffff;
-  border-right: 1px solid #e5eaf0;
+  background: #123263;
+  border-right: 1px solid #244675;
 }
 
 .sidebar-heading {
@@ -356,8 +346,8 @@
   padding: 0 11px;
   margin-bottom: 27px;
   border-radius: 6px;
-  color: #173d70;
-  background: #edf3fb;
+  color: #ffffff;
+  background: #244675;
   font-size: 10px;
   font-weight: 800;
   letter-spacing: 0.65px;
@@ -368,13 +358,13 @@
   align-items: center;
   justify-content: center;
   font-size: 21px;
-  color: #244f7e;
+  color: #ffffff;
 }
 
 .sidebar-section-label {
   padding: 0 11px;
   margin-bottom: 10px;
-  color: #a0aaba;
+  color: #b8c8df;
   font-size: 9px;
   font-weight: 800;
   letter-spacing: 0.9px;
@@ -396,7 +386,7 @@
   min-height: 42px;
   padding: 0 11px;
   border-radius: 6px;
-  color: #65758a;
+  color: #d2dced;
   background: transparent;
   font-size: 11px;
   font-weight: 600;
@@ -410,22 +400,22 @@
   justify-content: center;
   width: 20px;
   font-size: 20px;
-  color: #8190a2;
+  color: #b8c8df;
   flex-shrink: 0;
 }
 
 .sidebar-link:hover {
-  color: #173d70;
-  background: #f3f6fa;
+  color: #ffffff;
+  background: #244675;
 }
 
 .sidebar-link:hover .material-symbols-outlined {
-  color: #315e91;
+  color: #ffffff;
 }
 
 .sidebar-link.active {
-  color: #173d70;
-  background: #eaf1fb;
+  color: #123263;
+  background: #ffffff;
   font-weight: 700;
 }
 
@@ -436,22 +426,19 @@
   left: 0;
   width: 3px;
   border-radius: 0 4px 4px 0;
-  background: #315e91;
+  background: #6fa2e8;
   content: "";
 }
 
 .sidebar-link.active .material-symbols-outlined {
-  color: #244f7e;
+  color: #123263;
 }
 
-/* =========================================================
-   SIDEBAR FOOTER
-========================================================= */
-
+/* SIDEBAR FOOTER */
 .sidebar-footer {
   margin-top: auto;
   padding-top: 16px;
-  border-top: 1px solid #edf0f4;
+  border-top: 1px solid #36527a;
 }
 
 .sidebar-footer button {
@@ -464,7 +451,7 @@
   border: 0;
   border-radius: 6px;
   background: transparent;
-  color: #65758a;
+  color: #d2dced;
   font-size: 11px;
   font-weight: 600;
   text-align: left;
@@ -473,18 +460,15 @@
 }
 
 .sidebar-footer button:hover {
-  background: #f1f5fa;
-  color: #173d70;
+  background: #244675;
+  color: #ffffff;
 }
 
 .sidebar-footer button .material-symbols-outlined {
   font-size: 20px;
 }
 
-/* =========================================================
-   ROUTER CONTENT - ONLY SCROLLABLE AREA
-========================================================= */
-
+/* ROUTER CONTENT */
 .pos-content {
   display: block;
   flex: 1 1 0;
@@ -499,10 +483,7 @@
   scrollbar-gutter: stable;
 }
 
-/* =========================================================
-   RESPONSIVE - TABLET
-========================================================= */
-
+/* RESPONSIVE - TABLET */
 @media (max-width: 900px) {
   .pos-sidebar {
     flex-basis: 215px;
@@ -515,10 +496,7 @@
   }
 }
 
-/* =========================================================
-   RESPONSIVE - MOBILE
-========================================================= */
-
+/* RESPONSIVE - MOBILE */
 @media (max-width: 650px) {
   .pos-header {
     flex-basis: 66px;
@@ -579,7 +557,7 @@
     justify-content: center;
     padding: 0;
     margin-bottom: 22px;
-    background: #edf3fb;
+    background: #244675;
   }
 
   .sidebar-heading > span:last-child,

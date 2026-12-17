@@ -249,7 +249,7 @@
 }
 
 /* =========================================================
-   SIDEBAR
+   SIDEBAR - BLUE THEME
 ========================================================= */
 
 .um-sidebar {
@@ -257,14 +257,16 @@
   min-width: 250px;
   height: 100%;
   flex-shrink: 0;
-  background: #ffffff;
-  border-right: 1px solid #e4e9f0;
+  background: #123263;
+  border-right: 1px solid rgba(255, 255, 255, 0.12);
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
   overflow-y: auto;
   overflow-x: hidden;
 }
+
+/* SIDEBAR HEADING */
 
 .sidebar-heading {
   min-height: 64px;
@@ -273,24 +275,29 @@
   align-items: center;
   gap: 11px;
   padding: 0 20px;
-  color: #123263;
+  color: #ffffff;
   font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.5px;
-  border-bottom: 1px solid #edf0f4;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.15);
 }
 
 .sidebar-heading .material-symbols-outlined {
   font-size: 22px;
+  color: #ffffff;
 }
+
+/* SIDEBAR SECTION LABEL */
 
 .sidebar-section-label {
   padding: 23px 20px 11px;
-  color: #929dad;
+  color: rgba(255, 255, 255, 0.65);
   font-size: 10px;
   font-weight: 800;
   letter-spacing: 0.8px;
 }
+
+/* SIDEBAR NAVIGATION */
 
 .sidebar-navigation {
   display: flex;
@@ -306,7 +313,7 @@
   gap: 12px;
   padding: 0 13px;
   border-radius: 7px;
-  color: #5e6b7e;
+  color: rgba(255, 255, 255, 0.88);
   text-decoration: none;
   font-size: 12px;
   font-weight: 600;
@@ -315,18 +322,25 @@
 
 .sidebar-link .material-symbols-outlined {
   font-size: 20px;
+  color: inherit;
 }
 
 .sidebar-link:hover {
-  background: #f0f4fa;
-  color: #123263;
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
 }
 
+/* ACTIVE MENU */
+
 .sidebar-link.active {
-  background: #eaf0f9;
+  background: #ffffff;
   color: #123263;
   font-weight: 800;
-  border-left: 3px solid #123263;
+  border-left: 3px solid #ffffff;
+}
+
+.sidebar-link.active .material-symbols-outlined {
+  color: #123263;
 }
 
 /* =========================================================
@@ -336,7 +350,7 @@
 .sidebar-footer {
   margin-top: auto;
   padding: 15px 12px;
-  border-top: 1px solid #edf0f4;
+  border-top: 1px solid rgba(255, 255, 255, 0.15);
   flex-shrink: 0;
 }
 
@@ -350,16 +364,17 @@
   border: none;
   border-radius: 7px;
   background: transparent;
-  color: #52647d;
+  color: rgba(255, 255, 255, 0.85);
   font-size: 12px;
   font-weight: 700;
   text-align: left;
   cursor: pointer;
+  transition: all 0.2s ease;
 }
 
 .sidebar-footer button:hover {
-  background: #f0f4fa;
-  color: #123263;
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
 }
 
 .sidebar-footer .material-symbols-outlined {
@@ -454,7 +469,7 @@
     max-height: none;
     flex-shrink: 0;
     border-right: none;
-    border-bottom: 1px solid #e4e9f0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.15);
     overflow: visible;
   }
 
