@@ -1,2024 +1,588 @@
+
 <div class="storage-layout">
 
-  <!-- =====================================================
-       SIDEBAR
-       ===================================================== -->
+  <!-- TOP BAR -->
+  <header class="storage-topbar">
+    <div class="topbar-brand">
+      <div class="topbar-logo">
+        <i class="bi bi-capsule-pill"></i>
+      </div>
+      <div class="topbar-brand-text">
+        <strong>MEDICS</strong>
+        <span>Pharmacy Management System</span>
+      </div>
+    </div>
 
+    <div class="topbar-actions">
+      <button type="button" class="topbar-icon-btn" title="Notifications">
+        <i class="bi bi-bell"></i>
+      </button>
+      <div class="topbar-user">
+        <div class="topbar-avatar">
+          <i class="bi bi-person"></i>
+        </div>
+        <div class="topbar-user-info">
+          <strong>{{ username }}</strong>
+          <span>{{ role }}</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- STORAGE SIDEBAR -->
   <aside class="storage-sidebar">
-
     <div class="sidebar-brand">
-
       <div class="sidebar-icon">
         <i class="bi bi-box-seam"></i>
       </div>
-
       <div>
         <strong>Storage</strong>
         <span>Inventory Management</span>
       </div>
-
     </div>
-
-    <!-- NAVIGATION -->
 
     <nav class="storage-nav">
-
-      <button
-        type="button"
-        class="nav-item"
+      <button type="button" class="nav-item"
         [class.active]="activeSubModule === 'inventory'"
         (click)="setSubModule('inventory')">
-
-        <i class="bi bi-grid"></i>
-
-        <span>Inventory</span>
-
+        <i class="bi bi-grid"></i><span>Inventory</span>
       </button>
 
-      <button
-        type="button"
-        class="nav-item"
+      <button type="button" class="nav-item"
         [class.active]="activeSubModule === 'stock-levels'"
         (click)="setSubModule('stock-levels')">
-
-        <i class="bi bi-bar-chart-line"></i>
-
-        <span>Stock Levels</span>
-
+        <i class="bi bi-bar-chart-line"></i><span>Stock Levels</span>
       </button>
 
-      <button
-        type="button"
-        class="nav-item"
+      <button type="button" class="nav-item"
+        [class.active]="activeSubModule === 'stock-taking'"
+        (click)="setSubModule('stock-taking')">
+        <i class="bi bi-clipboard-check"></i><span>Stock Taking</span>
+      </button>
+
+      <button type="button" class="nav-item"
         [class.active]="activeSubModule === 'bin-card'"
         (click)="setSubModule('bin-card')">
-
-        <i class="bi bi-card-list"></i>
-
-        <span>Bin Card</span>
-
+        <i class="bi bi-card-list"></i><span>Bin Card</span>
       </button>
 
-      <button
-        type="button"
-        class="nav-item"
+      <button type="button" class="nav-item"
         [class.active]="activeSubModule === 'expiry'"
         (click)="setSubModule('expiry')">
-
-        <i class="bi bi-calendar-x"></i>
-
-        <span>Expiry Management</span>
-
+        <i class="bi bi-calendar-x"></i><span>Expiry Management</span>
       </button>
 
-      <button
-        type="button"
-        class="nav-item"
+      <button type="button" class="nav-item"
         [class.active]="activeSubModule === 'pricing'"
         (click)="setSubModule('pricing')">
-
-        <i class="bi bi-tags"></i>
-
-        <span>Pricing & Margins</span>
-
+        <i class="bi bi-tags"></i><span>Pricing & Margins</span>
       </button>
-
     </nav>
 
-    <!-- FOOTER -->
-
-    <div class="sidebar-footer">
-
-      <a
-        routerLink="/dashboard"
-        class="dashboard-link">
-
-        <i class="bi bi-arrow-left"></i>
-
+    <div class="sidebar-bottom">
+      <a routerLink="/dashboard" class="back-dashboard-btn">
+        <i class="bi bi-arrow-left-circle"></i>
         <span>Back to Dashboard</span>
-
       </a>
-
     </div>
-
   </aside>
 
-
-  <!-- =====================================================
-       MAIN CONTENT
-       ===================================================== -->
-
+  <!-- MAIN CONTENT -->
   <main class="storage-content">
-
     <div class="content-container">
 
-
-      <!-- =================================================
-           PAGE HEADER
-           ================================================= -->
-
-      <header class="page-header">
-
-        <div class="page-title">
-
-          <div class="title-icon">
-            <i class="bi bi-box-seam"></i>
-          </div>
-
-          <div>
-
-            <h1>Storage</h1>
-
-            <p>
-              Manage medicines, stock levels, expiry and pricing.
-            </p>
-
-          </div>
-
-        </div>
-
-        <button
-          type="button"
-          class="add-medicine-btn"
-          (click)="openAddForm()">
-
-          <i class="bi bi-plus-lg"></i>
-
-          Add Medicine
-
-        </button>
-
-      </header>
-
-
-      <!-- =================================================
-           SUMMARY
-           ================================================= -->
-
-      <section class="summary-grid">
-
-        <div class="summary-card">
-
-          <div class="summary-icon blue">
-            <i class="bi bi-capsule"></i>
-          </div>
-
-          <div>
-
-            <span>Total Medicines</span>
-
-            <strong>
-              {{ formatNumber(totalMedicines) }}
-            </strong>
-
-          </div>
-
-        </div>
-
-
-        <div class="summary-card">
-
-          <div class="summary-icon green">
-            <i class="bi bi-boxes"></i>
-          </div>
-
-          <div>
-
-            <span>Total Stock</span>
-
-            <strong>
-              {{ formatNumber(totalStock) }}
-            </strong>
-
-          </div>
-
-        </div>
-
-
-        <div class="summary-card">
-
-          <div class="summary-icon orange">
-            <i class="bi bi-exclamation-triangle"></i>
-          </div>
-
-          <div>
-
-            <span>Low Stock</span>
-
-            <strong>
-              {{ formatNumber(lowStockCount) }}
-            </strong>
-
-          </div>
-
-        </div>
-
-
-        <div class="summary-card">
-
-          <div class="summary-icon red">
-            <i class="bi bi-calendar-x"></i>
-          </div>
-
-          <div>
-
-            <span>Expired</span>
-
-            <strong>
-              {{ formatNumber(expiredMedicines.length) }}
-            </strong>
-
-          </div>
-
-        </div>
-
-      </section>
-
-
-      <!-- =================================================
-           INVENTORY
-           ================================================= -->
-
-      @if (activeSubModule === 'inventory') {
-
-        <section>
-
-          <div class="toolbar">
-
-            <div class="search-box">
-
-              <i class="bi bi-search"></i>
-
-              <input
-                type="text"
-                [(ngModel)]="searchTerm"
-                placeholder="Search medicine, code, category or supplier...">
-
-            </div>
-
-
-            <div class="filter-box">
-
-              <i class="bi bi-funnel"></i>
-
-              <select
-                [(ngModel)]="selectedCategory">
-
-                <option value="All">
-                  All Categories
-                </option>
-
-                @for (category of categories; track category) {
-
-                  <option [value]="category">
-                    {{ category }}
-                  </option>
-
-                }
-
-              </select>
-
-            </div>
-
-          </div>
-
-
-          <div class="storage-card">
-
-            <div class="section-header">
-
-              <div>
-
-                <h2>Medicine Inventory</h2>
-
-                <p>
-                  Current medicines available in storage.
-                </p>
-
-              </div>
-
-              <span class="record-count">
-                {{ filteredMedicines.length }} records
-              </span>
-
-            </div>
-
-
-            <div class="table-wrapper">
-
-              <table>
-
-                <thead>
-
-                  <tr>
-
-                    <th>Medicine</th>
-                    <th>Category</th>
-                    <th>Stock</th>
-                    <th>Cost Price</th>
-                    <th>Selling Price</th>
-                    <th>Margin</th>
-                    <th>Expiry</th>
-                    <th>Status</th>
-                    <th>Actions</th>
-
-                  </tr>
-
-                </thead>
-
-
-                <tbody>
-
-                  @for (
-                    medicine of filteredMedicines;
-                    track medicine.id
-                  ) {
-
-                    <tr>
-
-                      <td>
-
-                        <div class="medicine-cell">
-
-                          <div class="medicine-icon">
-
-                            <i class="bi bi-capsule"></i>
-
-                          </div>
-
-                          <div>
-
-                            <strong>
-                              {{ medicine.name }}
-                            </strong>
-
-                            <span>
-                              {{ medicine.code }}
-                            </span>
-
-                          </div>
-
-                        </div>
-
-                      </td>
-
-
-                      <td>
-
-                        <span class="category-badge">
-                          {{ medicine.category }}
-                        </span>
-
-                      </td>
-
-
-                      <td>
-
-                        <div class="stock-cell">
-
-                          <strong>
-                            {{ formatNumber(medicine.quantity) }}
-                          </strong>
-
-                          <span>
-                            {{ medicine.unit }}
-                          </span>
-
-                        </div>
-
-                      </td>
-
-
-                      <td>
-
-                        <span class="price">
-                          TSh {{ formatCurrency(medicine.costPrice) }}
-                        </span>
-
-                      </td>
-
-
-                      <td>
-
-                        <strong class="selling-price">
-                          TSh {{ formatCurrency(medicine.sellingPrice) }}
-                        </strong>
-
-                      </td>
-
-
-                      <td>
-
-                        <span class="margin-badge">
-                          {{ medicine.margin }}%
-                        </span>
-
-                      </td>
-
-
-                      <td>
-
-                        <span class="expiry-date">
-                          {{ medicine.expiryDate }}
-                        </span>
-
-                      </td>
-
-
-                      <td>
-
-                        <span
-                          class="status-badge"
-                          [class]="getStatusClass(medicine.status)">
-
-                          {{ medicine.status }}
-
-                        </span>
-
-                      </td>
-
-
-                      <td>
-
-                        <div class="actions">
-
-                          <button
-                            type="button"
-                            class="edit-btn"
-                            title="Edit"
-                            (click)="editMedicine(medicine)">
-
-                            <i class="bi bi-pencil"></i>
-
-                          </button>
-
-                          <button
-                            type="button"
-                            class="delete-btn"
-                            title="Delete"
-                            (click)="deleteMedicine(medicine.id)">
-
-                            <i class="bi bi-trash"></i>
-
-                          </button>
-
-                        </div>
-
-                      </td>
-
-                    </tr>
-
-                  }
-
-
-                  @if (filteredMedicines.length === 0) {
-
-                    <tr>
-
-                      <td colspan="9">
-
-                        <div class="empty-state">
-
-                          <div class="empty-icon">
-                            <i class="bi bi-search"></i>
-                          </div>
-
-                          <h3>
-                            No medicines found
-                          </h3>
-
-                          <p>
-                            Try changing your search or category filter.
-                          </p>
-
-                        </div>
-
-                      </td>
-
-                    </tr>
-
-                  }
-
-                </tbody>
-
-              </table>
-
-            </div>
-
-          </div>
-
-        </section>
-
-      }
-
-
-      <!-- =================================================
-           STOCK LEVELS
-           ================================================= -->
-
-      @if (activeSubModule === 'stock-levels') {
-
-        <section>
-
-          <div class="submodule-intro">
-
-            <div>
-
-              <span class="eyebrow">
-                STOCK MONITORING
-              </span>
-
-              <h2>Stock Levels</h2>
-
-              <p>
-                Monitor current stock quantities and identify
-                medicines that require replenishment.
-              </p>
-
-            </div>
-
-          </div>
-
-
-          <div class="stock-summary-grid">
-
-            <div class="mini-card">
-
-              <span>In Stock</span>
-
-              <strong>
-                {{
-                  medicines.filter(
-                    m => m.status === 'In Stock'
-                  ).length
-                }}
-              </strong>
-
-            </div>
-
-            <div class="mini-card warning">
-
-              <span>Low Stock</span>
-
-              <strong>
-                {{ lowStockCount }}
-              </strong>
-
-            </div>
-
-            <div class="mini-card danger">
-
-              <span>Out of Stock</span>
-
-              <strong>
-                {{ outOfStockCount }}
-              </strong>
-
-            </div>
-
-            <div class="mini-card">
-
-              <span>Total Units</span>
-
-              <strong>
-                {{ formatNumber(totalStock) }}
-              </strong>
-
-            </div>
-
-          </div>
-
-
-          <div class="filter-tabs">
-
-            <button
-              type="button"
-              [class.active]="stockFilter === 'All'"
-              (click)="stockFilter = 'All'">
-              All
-            </button>
-
-            <button
-              type="button"
-              [class.active]="stockFilter === 'In Stock'"
-              (click)="stockFilter = 'In Stock'">
-              In Stock
-            </button>
-
-            <button
-              type="button"
-              [class.active]="stockFilter === 'Low Stock'"
-              (click)="stockFilter = 'Low Stock'">
-              Low Stock
-            </button>
-
-            <button
-              type="button"
-              [class.active]="stockFilter === 'Out of Stock'"
-              (click)="stockFilter = 'Out of Stock'">
-              Out of Stock
-            </button>
-
-          </div>
-
-
-          <div class="storage-card">
-
-            <div class="section-header">
-
-              <div>
-
-                <h2>Stock Level Overview</h2>
-
-                <p>
-                  Medicines requiring stock attention.
-                </p>
-
-              </div>
-
-            </div>
-
-
-            <div class="table-wrapper">
-
-              <table class="stock-table">
-
-                <thead>
-
-                  <tr>
-
-                    <th>Medicine</th>
-                    <th>Current Stock</th>
-                    <th>Reorder Level</th>
-                    <th>Stock Level</th>
-                    <th>Status</th>
-                    <th>Action</th>
-
-                  </tr>
-
-                </thead>
-
-
-                <tbody>
-
-                  @for (
-                    medicine of stockLevelMedicines;
-                    track medicine.id
-                  ) {
-
-                    <tr>
-
-                      <td>
-
-                        <div class="medicine-cell">
-
-                          <div class="medicine-icon">
-                            <i class="bi bi-box"></i>
-                          </div>
-
-                          <div>
-
-                            <strong>
-                              {{ medicine.name }}
-                            </strong>
-
-                            <span>
-                              {{ medicine.code }}
-                            </span>
-
-                          </div>
-
-                        </div>
-
-                      </td>
-
-
-                      <td>
-
-                        <strong>
-                          {{ formatNumber(medicine.quantity) }}
-                        </strong>
-
-                        <span class="unit-text">
-                          {{ medicine.unit }}
-                        </span>
-
-                      </td>
-
-
-                      <td>
-
-                        {{ formatNumber(medicine.reorderLevel) }}
-
-                      </td>
-
-
-                      <td class="level-cell">
-
-                        <div class="level-top">
-
-                          <span>
-                            {{ getStockPercentage(medicine) | number:'1.0-0' }}%
-                          </span>
-
-                        </div>
-
-                        <div class="level-bar">
-
-                          <div
-                            class="level-fill"
-                            [class.low]="medicine.status === 'Low Stock'"
-                            [class.empty]="medicine.status === 'Out of Stock'"
-                            [style.width.%]="getStockPercentage(medicine)">
-                          </div>
-
-                        </div>
-
-                      </td>
-
-
-                      <td>
-
-                        <span
-                          class="status-badge"
-                          [class]="getStatusClass(medicine.status)">
-
-                          {{ medicine.status }}
-
-                        </span>
-
-                      </td>
-
-
-                      <td>
-
-                        <button
-                          type="button"
-                          class="small-action"
-                          (click)="selectMedicine(medicine.id); setSubModule('bin-card')">
-
-                          <i class="bi bi-card-list"></i>
-
-                          View Bin Card
-
-                        </button>
-
-                      </td>
-
-                    </tr>
-
-                  }
-
-                </tbody>
-
-              </table>
-
-            </div>
-
-          </div>
-
-        </section>
-
-      }
-
-
-      <!-- =================================================
-           BIN CARD
-           ================================================= -->
-
-      @if (activeSubModule === 'bin-card') {
-
-        <section>
-
-          <div class="submodule-intro">
-
-            <div>
-
-              <span class="eyebrow">
-                STOCK MOVEMENT
-              </span>
-
-              <h2>Bin Card</h2>
-
-              <p>
-                Track every stock movement and the resulting balance.
-              </p>
-
-            </div>
-
-          </div>
-
-
-          <div class="bin-selector">
-
-            <div class="selector-icon">
-              <i class="bi bi-capsule"></i>
-            </div>
-
-            <div class="selector-content">
-
-              <label>
-                Select Medicine
-              </label>
-
-              <select
-                [(ngModel)]="selectedMedicineId">
-
-                @for (
-                  medicine of medicines;
-                  track medicine.id
-                ) {
-
-                  <option [ngValue]="medicine.id">
-                    {{ medicine.name }} — {{ medicine.code }}
-                  </option>
-
-                }
-
-              </select>
-
-            </div>
-
-          </div>
-
-
-          @if (selectedMedicine) {
-
-            <div class="bin-header-card">
-
-              <div>
-
-                <span class="eyebrow">
-                  BIN CARD
-                </span>
-
-                <h2>
-                  {{ selectedMedicine.name }}
-                </h2>
-
-                <p>
-                  {{ selectedMedicine.code }}
-                  ·
-                  {{ selectedMedicine.category }}
-                  ·
-                  {{ selectedMedicine.unit }}
-                </p>
-
-              </div>
-
-              <div class="current-balance">
-
-                <span>Current Balance</span>
-
-                <strong>
-                  {{ formatNumber(currentBinBalance) }}
-                </strong>
-
-                <small>
-                  {{ selectedMedicine.unit }}
-                </small>
-
-              </div>
-
-            </div>
-
-
-            <div class="bin-summary">
-
-              <div>
-
-                <span>Opening Balance</span>
-
-                <strong>
-                  {{ formatNumber(openingBalance) }}
-                </strong>
-
-              </div>
-
-              <div>
-
-                <span>Received</span>
-
-                <strong class="positive">
-                  +{{ formatNumber(totalReceived) }}
-                </strong>
-
-              </div>
-
-              <div>
-
-                <span>Dispensed</span>
-
-                <strong class="negative">
-                  -{{ formatNumber(totalDispensed) }}
-                </strong>
-
-              </div>
-
-              <div>
-
-                <span>Current Balance</span>
-
-                <strong>
-                  {{ formatNumber(currentBinBalance) }}
-                </strong>
-
-              </div>
-
-            </div>
-
-
-            <div class="storage-card">
-
-              <div class="section-header">
-
-                <div>
-
-                  <h2>Stock Movement History</h2>
-
-                  <p>
-                    Complete transaction history for this medicine.
-                  </p>
-
-                </div>
-
-              </div>
-
-
-              <div class="table-wrapper">
-
-                <table>
-
-                  <thead>
-
-                    <tr>
-
-                      <th>Date</th>
-                      <th>Reference</th>
-                      <th>Movement</th>
-                      <th>Quantity</th>
-                      <th>Balance</th>
-                      <th>Remarks</th>
-
-                    </tr>
-
-                  </thead>
-
-
-                  <tbody>
-
-                    @for (
-                      movement of selectedMedicineMovements;
-                      track movement.id
-                    ) {
-
-                      <tr>
-
-                        <td>
-                          {{ movement.date }}
-                        </td>
-
-                        <td>
-                          <strong class="reference">
-                            {{ movement.reference }}
-                          </strong>
-                        </td>
-
-                        <td>
-
-                          <span
-                            class="movement-badge"
-                            [class]="getMovementClass(movement.type)">
-
-                            <i
-                              class="bi"
-                              [class.bi-arrow-down-circle]="movement.type === 'Received'"
-                              [class.bi-arrow-up-circle]="movement.type === 'Dispensed'"
-                              [class.bi-dash-circle]="movement.type === 'Adjustment'"
-                              [class.bi-box-arrow-in-down]="movement.type === 'Opening'">
-                            </i>
-
-                            {{ movement.type }}
-
-                          </span>
-
-                        </td>
-
-                        <td>
-
-                          <strong
-                            [class.positive]="movement.quantity > 0"
-                            [class.negative]="movement.quantity < 0">
-
-                            {{
-                              movement.quantity > 0
-                                ? '+' + formatNumber(movement.quantity)
-                                : formatNumber(movement.quantity)
-                            }}
-
-                          </strong>
-
-                        </td>
-
-                        <td>
-
-                          <strong>
-                            {{ formatNumber(movement.balance) }}
-                          </strong>
-
-                        </td>
-
-                        <td>
-
-                          <span class="remarks">
-                            {{ movement.remarks }}
-                          </span>
-
-                        </td>
-
-                      </tr>
-
-                    }
-
-
-                    @if (
-                      selectedMedicineMovements.length === 0
-                    ) {
-
-                      <tr>
-
-                        <td colspan="6">
-
-                          <div class="empty-state">
-
-                            <div class="empty-icon">
-                              <i class="bi bi-card-list"></i>
-                            </div>
-
-                            <h3>
-                              No stock movements
-                            </h3>
-
-                            <p>
-                              There are no movements recorded for this medicine.
-                            </p>
-
-                          </div>
-
-                        </td>
-
-                      </tr>
-
-                    }
-
-                  </tbody>
-
-                </table>
-
-              </div>
-
-            </div>
-
-          }
-
-        </section>
-
-      }
-
-
-      <!-- =================================================
-           EXPIRY
-           ================================================= -->
-
-      @if (activeSubModule === 'expiry') {
-
-        <section>
-
-          <div class="submodule-intro">
-
-            <div>
-
-              <span class="eyebrow">
-                EXPIRY CONTROL
-              </span>
-
-              <h2>Expiry Management</h2>
-
-              <p>
-                Monitor expired and soon-to-expire medicines.
-              </p>
-
-            </div>
-
-          </div>
-
-
-          <div class="expiry-summary">
-
-            <div class="expiry-box danger">
-
-              <div>
-                <span>Expired</span>
-                <strong>
-                  {{ expiredMedicines.length }}
-                </strong>
-              </div>
-
-              <i class="bi bi-calendar-x"></i>
-
-            </div>
-
-
-            <div class="expiry-box warning">
-
-              <div>
-                <span>Expiring Soon</span>
-
-                <strong>
-                  {{
-                    medicines.filter(
-                      m =>
-                        getExpiryStatus(m.expiryDate) ===
-                        'Expiring Soon'
-                    ).length
-                  }}
-                </strong>
-
-              </div>
-
-              <i class="bi bi-clock-history"></i>
-
-            </div>
-
-
-            <div class="expiry-box orange">
-
-              <div>
-                <span>Within 90 Days</span>
-
-                <strong>
-                  {{ expiringMedicines.length }}
-                </strong>
-
-              </div>
-
-              <i class="bi bi-calendar-event"></i>
-
-            </div>
-
-
-            <div class="expiry-box good">
-
-              <div>
-                <span>Good</span>
-
-                <strong>
-                  {{
-                    medicines.filter(
-                      m =>
-                        getExpiryStatus(m.expiryDate) ===
-                        'Good'
-                    ).length
-                  }}
-                </strong>
-
-              </div>
-
-              <i class="bi bi-check-circle"></i>
-
-            </div>
-
-          </div>
-
-
-          <div class="filter-tabs">
-
-            <button
-              type="button"
-              [class.active]="expiryFilter === 'All'"
-              (click)="expiryFilter = 'All'">
-              All
-            </button>
-
-            <button
-              type="button"
-              [class.active]="expiryFilter === 'Expired'"
-              (click)="expiryFilter = 'Expired'">
-              Expired
-            </button>
-
-            <button
-              type="button"
-              [class.active]="expiryFilter === 'Expiring Soon'"
-              (click)="expiryFilter = 'Expiring Soon'">
-              Expiring Soon
-            </button>
-
-            <button
-              type="button"
-              [class.active]="expiryFilter === 'Expiring'"
-              (click)="expiryFilter = 'Expiring'">
-              Within 90 Days
-            </button>
-
-            <button
-              type="button"
-              [class.active]="expiryFilter === 'Good'"
-              (click)="expiryFilter = 'Good'">
-              Good
-            </button>
-
-          </div>
-
-
-          <div class="storage-card">
-
-            <div class="section-header">
-
-              <div>
-
-                <h2>Expiry Register</h2>
-
-                <p>
-                  Review medicine expiry dates and status.
-                </p>
-
-              </div>
-
-            </div>
-
-
-            <div class="table-wrapper">
-
-              <table>
-
-                <thead>
-
-                  <tr>
-
-                    <th>Medicine</th>
-                    <th>Batch / Code</th>
-                    <th>Quantity</th>
-                    <th>Expiry Date</th>
-                    <th>Supplier</th>
-                    <th>Status</th>
-                    <th>Action</th>
-
-                  </tr>
-
-                </thead>
-
-
-                <tbody>
-
-                  @for (
-                    medicine of expiryMedicines;
-                    track medicine.id
-                  ) {
-
-                    <tr>
-
-                      <td>
-
-                        <div class="medicine-cell">
-
-                          <div class="medicine-icon">
-                            <i class="bi bi-capsule"></i>
-                          </div>
-
-                          <div>
-
-                            <strong>
-                              {{ medicine.name }}
-                            </strong>
-
-                            <span>
-                              {{ medicine.category }}
-                            </span>
-
-                          </div>
-
-                        </div>
-
-                      </td>
-
-
-                      <td>
-                        {{ medicine.code }}
-                      </td>
-
-
-                      <td>
-                        {{ formatNumber(medicine.quantity) }}
-                        {{ medicine.unit }}
-                      </td>
-
-
-                      <td>
-
-                        <strong
-                          [class.expiry-danger]="
-                            getExpiryStatus(medicine.expiryDate) === 'Expired'
-                          "
-                          [class.expiry-warning]="
-                            getExpiryStatus(medicine.expiryDate) !== 'Expired' &&
-                            getExpiryStatus(medicine.expiryDate) !== 'Good'
-                          ">
-
-                          {{ medicine.expiryDate }}
-
-                        </strong>
-
-                      </td>
-
-
-                      <td>
-                        {{ medicine.supplier }}
-                      </td>
-
-
-                      <td>
-
-                        <span
-                          class="status-badge"
-                          [class]="
-                            getExpiryStatusClass(
-                              medicine.expiryDate
-                            )
-                          ">
-
-                          {{ getExpiryStatus(medicine.expiryDate) }}
-
-                        </span>
-
-                      </td>
-
-
-                      <td>
-
-                        <button
-                          type="button"
-                          class="small-action"
-                          (click)="editMedicine(medicine)">
-
-                          <i class="bi bi-pencil"></i>
-
-                          Review
-
-                        </button>
-
-                      </td>
-
-                    </tr>
-
-                  }
-
-                </tbody>
-
-              </table>
-
-            </div>
-
-          </div>
-
-        </section>
-
-      }
-
-
-      <!-- =================================================
-           PRICING
-           ================================================= -->
-
-      @if (activeSubModule === 'pricing') {
-
-        <section>
-
-          <div class="submodule-intro">
-
-            <div>
-
-              <span class="eyebrow">
-                PRICE MANAGEMENT
-              </span>
-
-              <h2>Pricing & Margins</h2>
-
-              <p>
-                Review medicine cost prices, selling prices and expected profit.
-              </p>
-
-            </div>
-
-          </div>
-
-
-          <div class="pricing-summary">
-
-            <div class="pricing-summary-card">
-
-              <span>Stock Cost Value</span>
-
-              <strong>
-                TSh {{ formatCurrency(totalStockValue) }}
-              </strong>
-
-              <small>
-                Current inventory at cost.
-              </small>
-
-            </div>
-
-
-            <div class="pricing-summary-card">
-
-              <span>Potential Sales Value</span>
-
-              <strong>
-                TSh {{ formatCurrency(totalSellingValue) }}
-              </strong>
-
-              <small>
-                If all current stock is sold.
-              </small>
-
-            </div>
-
-
-            <div class="pricing-summary-card profit">
-
-              <span>Potential Gross Profit</span>
-
-              <strong>
-                TSh {{ formatCurrency(potentialProfit) }}
-              </strong>
-
-              <small>
-                Before operating expenses.
-              </small>
-
-            </div>
-
-          </div>
-
-
-          <div class="storage-card">
-
-            <div class="section-header">
-
-              <div>
-
-                <h2>Medicine Pricing</h2>
-
-                <p>
-                  Cost, selling price and margin by medicine.
-                </p>
-
-              </div>
-
-            </div>
-
-
-            <div class="table-wrapper">
-
-              <table>
-
-                <thead>
-
-                  <tr>
-
-                    <th>Medicine</th>
-                    <th>Stock</th>
-                    <th>Cost Price</th>
-                    <th>Selling Price</th>
-                    <th>Margin</th>
-                    <th>Profit / Unit</th>
-                    <th>Total Potential Profit</th>
-                    <th>Action</th>
-
-                  </tr>
-
-                </thead>
-
-
-                <tbody>
-
-                  @for (
-                    medicine of medicines;
-                    track medicine.id
-                  ) {
-
-                    <tr>
-
-                      <td>
-
-                        <div class="medicine-cell">
-
-                          <div class="medicine-icon">
-                            <i class="bi bi-tags"></i>
-                          </div>
-
-                          <div>
-
-                            <strong>
-                              {{ medicine.name }}
-                            </strong>
-
-                            <span>
-                              {{ medicine.code }}
-                            </span>
-
-                          </div>
-
-                        </div>
-
-                      </td>
-
-
-                      <td>
-
-                        {{ formatNumber(medicine.quantity) }}
-                        {{ medicine.unit }}
-
-                      </td>
-
-
-                      <td>
-
-                        TSh
-                        {{ formatCurrency(medicine.costPrice) }}
-
-                      </td>
-
-
-                      <td>
-
-                        <strong class="selling-price">
-                          TSh
-                          {{ formatCurrency(medicine.sellingPrice) }}
-                        </strong>
-
-                      </td>
-
-
-                      <td>
-
-                        <span class="margin-badge">
-                          {{ medicine.margin }}%
-                        </span>
-
-                      </td>
-
-
-                      <td>
-
-                        <strong class="profit-text">
-
-                          TSh
-                          {{
-                            formatCurrency(
-                              medicine.sellingPrice -
-                              medicine.costPrice
-                            )
-                          }}
-
-                        </strong>
-
-                      </td>
-
-
-                      <td>
-
-                        <strong>
-
-                          TSh
-                          {{
-                            formatCurrency(
-                              (
-                                medicine.sellingPrice -
-                                medicine.costPrice
-                              ) *
-                              medicine.quantity
-                            )
-                          }}
-
-                        </strong>
-
-                      </td>
-
-
-                      <td>
-
-                        <button
-                          type="button"
-                          class="small-action"
-                          (click)="editMedicine(medicine)">
-
-                          <i class="bi bi-pencil"></i>
-
-                          Edit Price
-
-                        </button>
-
-                      </td>
-
-                    </tr>
-
-                  }
-
-                </tbody>
-
-              </table>
-
-            </div>
-
-          </div>
-
-        </section>
-
-      }
-
-    </div>
-
-  </main>
-
-</div>
-
-
-<!-- =======================================================
-     ADD / EDIT MEDICINE MODAL
-     ======================================================= -->
-
-@if (showForm) {
-
-  <div
-    class="modal-overlay"
-    (click)="closeForm()">
-
-    <div
-      class="medicine-modal"
-      (click)="$event.stopPropagation()">
-
-
-      <!-- HEADER -->
-
-      <div class="modal-header">
-
-        <div>
-
-          <h2>
-            {{
-              editingId !== null
-                ? 'Edit Medicine'
-                : 'Add Medicine'
-            }}
-          </h2>
-
-          <p>
-            Enter medicine and inventory details.
-          </p>
-
-        </div>
-
-
-        <button
-          type="button"
-          class="close-btn"
-          (click)="closeForm()">
-
-          <i class="bi bi-x-lg"></i>
-
-        </button>
-
+      <!-- COMMON PAGE BREADCRUMB -->
+      <div class="page-breadcrumb">
+        <span routerLink="/">Home Dashboard</span>
+        <!-- <span class="arrow">›</span> -->
+        <!-- <span routerLink="/pos/dashboard">Pharmacy Works</span> -->
+        <span class="arrow">›</span>
+        <strong>
+          {{
+            activeSubModule === 'inventory' ? 'Inventory' :
+            activeSubModule === 'stock-levels' ? 'Stock Levels' :
+            activeSubModule === 'stock-taking' ? 'Stock Taking' :
+            activeSubModule === 'bin-card' ? 'Bin Card' :
+            activeSubModule === 'expiry' ? 'Expiry Management' :
+            'Pricing & Margins'
+          }}
+        </strong>
       </div>
 
-
-      <!-- FORM -->
-
-      <form
-        #medicineFormRef="ngForm"
-        (ngSubmit)="saveMedicine()">
-
-        <div class="form-grid">
-
-
-          <div class="form-group">
-
-            <label>
-              Medicine Code
-              <span>*</span>
-            </label>
-
-            <input
-              type="text"
-              name="code"
-              [(ngModel)]="medicineForm.code"
-              required
-              placeholder="e.g. PCM-500">
-
-          </div>
-
-
-          <div class="form-group">
-
-            <label>
-              Medicine Name
-              <span>*</span>
-            </label>
-
-            <input
-              type="text"
-              name="name"
-              [(ngModel)]="medicineForm.name"
-              required
-              placeholder="e.g. Paracetamol 500mg">
-
-          </div>
-
-
-          <div class="form-group">
-
-            <label>
-              Category
-              <span>*</span>
-            </label>
-
-            <select
-              name="category"
-              [(ngModel)]="medicineForm.category"
-              required>
-
-              <option value="">
-                Select category
-              </option>
-
-              @for (
-                category of categories;
-                track category
-              ) {
-
-                <option [value]="category">
-                  {{ category }}
-                </option>
-
-              }
-
-            </select>
-
-          </div>
-
-
-          <div class="form-group">
-
-            <label>
-              Unit
-            </label>
-
-            <select
-              name="unit"
-              [(ngModel)]="medicineForm.unit">
-
-              @for (
-                unit of units;
-                track unit
-              ) {
-
-                <option [value]="unit">
-                  {{ unit }}
-                </option>
-
-              }
-
-            </select>
-
-          </div>
-
-
-          <div class="form-group">
-
-            <label>
-              Quantity
-            </label>
-
-            <input
-              type="number"
-              name="quantity"
-              [(ngModel)]="medicineForm.quantity"
-              min="0">
-
-          </div>
-
-
-          <div class="form-group">
-
-            <label>
-              Reorder Level
-            </label>
-
-            <input
-              type="number"
-              name="reorderLevel"
-              [(ngModel)]="medicineForm.reorderLevel"
-              min="0">
-
-          </div>
-
-
-          <div class="form-group">
-
-            <label>
-              Cost Price
-            </label>
-
-            <div class="price-input">
-
-              <input
-                type="number"
-                name="costPrice"
-                [(ngModel)]="medicineForm.costPrice"
-                (ngModelChange)="calculateSellingPrice()"
-                min="0">
-
-              <span>TSh</span>
-
-            </div>
-
-          </div>
-
-
-          <div class="form-group">
-
-            <label>
-              Margin
-            </label>
-
-            <div class="price-input">
-
-              <input
-                type="number"
-                name="margin"
-                [(ngModel)]="medicineForm.margin"
-                (ngModelChange)="calculateSellingPrice()"
-                min="0">
-
-              <span>%</span>
-
-            </div>
-
-          </div>
-
-
-          <div class="form-group">
-
-            <label>
-              Selling Price
-            </label>
-
-            <div class="selling-price-input">
-
-              <input
-                type="number"
-                name="sellingPrice"
-                [(ngModel)]="medicineForm.sellingPrice"
-                readonly>
-
-              <span>TSh</span>
-
-            </div>
-
-            <small>
-              <i class="bi bi-info-circle"></i>
-              Automatically calculated from cost price and margin.
-            </small>
-
-          </div>
-
-
-          <div class="form-group">
-
-            <label>
-              Expiry Date
-              <span>*</span>
-            </label>
-
-            <input
-              type="date"
-              name="expiryDate"
-              [(ngModel)]="medicineForm.expiryDate"
-              required>
-
-          </div>
-
-
-          <div class="form-group full-width">
-
-            <label>
-              Supplier
-            </label>
-
-            <input
-              type="text"
-              name="supplier"
-              [(ngModel)]="medicineForm.supplier"
-              placeholder="Supplier name">
-
-          </div>
-
-        </div>
-
-
-        <!-- PRICE PREVIEW -->
-
-        <div class="price-preview">
-
+      <!-- COMMON PAGE HEADING -->
+      @if (activeSubModule !== 'stock-taking') {
+        <div class="page-heading">
           <div>
-
-            <span>
-              Cost Price
-            </span>
-
-            <strong>
-              TSh
-              {{ formatCurrency(medicineForm.costPrice) }}
-            </strong>
-
+            <h2>
+              {{
+                activeSubModule === 'inventory' ? 'Medicine Inventory' :
+                activeSubModule === 'stock-levels' ? 'Stock Levels' :
+                activeSubModule === 'bin-card' ? 'Bin Card' :
+                activeSubModule === 'expiry' ? 'Expiry Management' :
+                'Pricing & Margins'
+              }}
+            </h2>
+            <p>
+              {{
+                activeSubModule === 'inventory' ? 'Manage registered medicines and current inventory.' :
+                activeSubModule === 'stock-levels' ? 'Monitor medicine quantities and replenishment requirements.' :
+                activeSubModule === 'bin-card' ? 'Track medicine stock movements and balances.' :
+                activeSubModule === 'expiry' ? 'Monitor expired and soon-to-expire medicines.' :
+                'Manage medicine cost prices, selling prices and profit margins.'
+              }}
+            </p>
           </div>
 
-
-          <div class="operator">
-            +
-          </div>
-
-
-          <div>
-
-            <span>
-              Margin
-            </span>
-
-            <strong>
-              {{ medicineForm.margin }}%
-            </strong>
-
-          </div>
-
-
-          <div class="operator">
-            =
-          </div>
-
-
-          <div class="final-price">
-
-            <span>
-              Selling Price
-            </span>
-
-            <strong>
-              TSh
-              {{ formatCurrency(medicineForm.sellingPrice) }}
-            </strong>
-
-          </div>
-
+          @if (activeSubModule === 'inventory') {
+            <button type="button" class="primary-btn" (click)="openAddForm()">
+              <span>＋</span> Add Medicine
+            </button>
+          }
         </div>
+      }
 
+      <!-- INVENTORY SUMMARY -->
+      @if (activeSubModule !== 'stock-taking') {
+        <section class="summary-grid">
+          <div class="summary-card">
+            <div class="summary-icon blue"><i class="bi bi-capsule"></i></div>
+            <div>
+              <span>Total Medicines</span>
+              <strong>{{ formatNumber(totalMedicines) }}</strong>
+            </div>
+          </div>
 
-        <!-- ACTIONS -->
+          <div class="summary-card">
+            <div class="summary-icon green"><i class="bi bi-boxes"></i></div>
+            <div>
+              <span>Total Stock</span>
+              <strong>{{ formatNumber(totalStock) }}</strong>
+            </div>
+          </div>
 
-        <div class="modal-actions">
+          <div class="summary-card">
+            <div class="summary-icon orange"><i class="bi bi-exclamation-triangle"></i></div>
+            <div>
+              <span>Low Stock</span>
+              <strong>{{ formatNumber(lowStockCount) }}</strong>
+            </div>
+          </div>
 
-          <button
-            type="button"
-            class="cancel-btn"
-            (click)="closeForm()">
+          <div class="summary-card">
+            <div class="summary-icon red"><i class="bi bi-calendar-x"></i></div>
+            <div>
+              <span>Expired</span>
+              <strong>{{ formatNumber(expiredMedicines.length) }}</strong>
+            </div>
+          </div>
+        </section>
+      }
 
-            Cancel
+      <!-- INVENTORY -->
+      @if (activeSubModule === 'inventory') {
+        <section>
+          <div class="toolbar">
+            <div class="search-box">
+              <i class="bi bi-search"></i>
+              <input type="text" [(ngModel)]="searchTerm"
+                placeholder="Search medicine, code, category or supplier...">
+            </div>
 
-          </button>
+            <div class="filter-box">
+              <i class="bi bi-funnel"></i>
+              <select [(ngModel)]="selectedCategory">
+                <option value="All">All Categories</option>
+                @for (category of categories; track category) {
+                  <option [value]="category">{{ category }}</option>
+                }
+              </select>
+            </div>
+          </div>
 
+          <div class="storage-card">
+            <div class="section-header">
+              <div>
+                <h2>Medicine Inventory</h2>
+                <p>Current medicines available in storage.</p>
+              </div>
+              <span class="record-count">{{ filteredMedicines.length }} records</span>
+            </div>
 
-          <button
-            type="submit"
-            class="save-btn"
-            [disabled]="medicineFormRef.invalid">
+            <div class="table-wrapper">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Medicine</th><th>Category</th><th>Stock</th>
+                    <th>Cost Price</th><th>Selling Price</th><th>Margin</th>
+                    <th>Expiry</th><th>Status</th><th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (medicine of filteredMedicines; track medicine.id) {
+                    <tr>
+                      <td>
+                        <div class="medicine-cell">
+                          <div class="medicine-icon"><i class="bi bi-capsule"></i></div>
+                          <div><strong>{{ medicine.name }}</strong><span>{{ medicine.code }}</span></div>
+                        </div>
+                      </td>
+                      <td><span class="category-badge">{{ medicine.category }}</span></td>
+                      <td><div class="stock-cell"><strong>{{ formatNumber(medicine.quantity) }}</strong><span>{{ medicine.unit }}</span></div></td>
+                      <td><span class="price">TSh {{ formatCurrency(medicine.costPrice) }}</span></td>
+                      <td><strong class="selling-price">TSh {{ formatCurrency(medicine.sellingPrice) }}</strong></td>
+                      <td><span class="margin-badge">{{ medicine.margin }}%</span></td>
+                      <td><span class="expiry-date">{{ medicine.expiryDate }}</span></td>
+                      <td><span class="status-badge" [class]="getStatusClass(medicine.status)">{{ medicine.status }}</span></td>
+                      <td>
+                        <div class="actions">
+                          <button type="button" class="edit-btn" title="Edit" (click)="editMedicine(medicine)"><i class="bi bi-pencil"></i></button>
+                          <button type="button" class="delete-btn" title="Delete" (click)="deleteMedicine(medicine.id)"><i class="bi bi-trash"></i></button>
+                        </div>
+                      </td>
+                    </tr>
+                  }
+                  @if (filteredMedicines.length === 0) {
+                    <tr><td colspan="9"><div class="empty-state"><div class="empty-icon"><i class="bi bi-search"></i></div><h3>No medicines found</h3><p>Try changing your search or category filter.</p></div></td></tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      }
 
-            <i class="bi bi-check-lg"></i>
+      <!-- STOCK LEVELS -->
+      @if (activeSubModule === 'stock-levels') {
+        <section>
+          <div class="stock-summary-grid">
+            <div class="mini-card"><span>In Stock</span><strong>{{ inStockCount }}</strong></div>
+            <div class="mini-card warning"><span>Low Stock</span><strong>{{ lowStockCount }}</strong></div>
+            <div class="mini-card danger"><span>Out of Stock</span><strong>{{ outOfStockCount }}</strong></div>
+            <div class="mini-card"><span>Total Units</span><strong>{{ formatNumber(totalStock) }}</strong></div>
+          </div>
 
-            {{
-              editingId !== null
-                ? 'Update Medicine'
-                : 'Save Medicine'
-            }}
+          <div class="filter-tabs">
+            <button type="button" [class.active]="stockFilter === 'All'" (click)="stockFilter = 'All'">All</button>
+            <button type="button" [class.active]="stockFilter === 'In Stock'" (click)="stockFilter = 'In Stock'">In Stock</button>
+            <button type="button" [class.active]="stockFilter === 'Low Stock'" (click)="stockFilter = 'Low Stock'">Low Stock</button>
+            <button type="button" [class.active]="stockFilter === 'Out of Stock'" (click)="stockFilter = 'Out of Stock'">Out of Stock</button>
+          </div>
 
-          </button>
+          <div class="storage-card">
+            <div class="section-header"><div><h2>Stock Level Overview</h2><p>Medicines requiring stock attention.</p></div></div>
+            <div class="table-wrapper">
+              <table class="stock-table">
+                <thead><tr><th>Medicine</th><th>Current Stock</th><th>Reorder Level</th><th>Stock Level</th><th>Status</th><th>Action</th></tr></thead>
+                <tbody>
+                  @for (medicine of stockLevelMedicines; track medicine.id) {
+                    <tr>
+                      <td><div class="medicine-cell"><div class="medicine-icon"><i class="bi bi-box"></i></div><div><strong>{{ medicine.name }}</strong><span>{{ medicine.code }}</span></div></div></td>
+                      <td><strong>{{ formatNumber(medicine.quantity) }}</strong> <span class="unit-text">{{ medicine.unit }}</span></td>
+                      <td>{{ formatNumber(medicine.reorderLevel) }}</td>
+                      <td class="level-cell"><div class="level-top"><span>{{ getStockPercentage(medicine) | number:'1.0-0' }}%</span></div><div class="level-bar"><div class="level-fill" [class.low]="medicine.status === 'Low Stock'" [class.empty]="medicine.status === 'Out of Stock'" [style.width.%]="getStockPercentage(medicine)"></div></div></td>
+                      <td><span class="status-badge" [class]="getStatusClass(medicine.status)">{{ medicine.status }}</span></td>
+                      <td><button type="button" class="small-action" (click)="selectMedicine(medicine.id); setSubModule('bin-card')"><i class="bi bi-card-list"></i> View Bin Card</button></td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      }
 
-        </div>
+      <!-- STOCK TAKING -->
+      @if (activeSubModule === 'stock-taking') {
+        <section class="stock-taking-container">
+          <div class="page-heading">
+            <div><h2>Stock Taking</h2><p>Compare physical medicine counts against system stock and reconcile inventory differences.</p></div>
+            <button type="button" class="secondary-btn" (click)="clearStockFilters()"><i class="bi bi-arrow-counterclockwise"></i> Clear Filters</button>
+          </div>
 
-      </form>
+          <div class="stock-taking-summary">
+            <div class="stock-taking-summary-card"><div class="stock-taking-summary-icon blue"><i class="bi bi-capsule"></i></div><div><span>Total Medicines</span><strong>{{ totalItems }}</strong></div></div>
+            <div class="stock-taking-summary-card"><div class="stock-taking-summary-icon purple"><i class="bi bi-clipboard-check"></i></div><div><span>Counted Items</span><strong>{{ countedItems }}</strong></div></div>
+            <div class="stock-taking-summary-card"><div class="stock-taking-summary-icon green"><i class="bi bi-check-circle"></i></div><div><span>Matched</span><strong>{{ matchedItems }}</strong></div></div>
+            <div class="stock-taking-summary-card"><div class="stock-taking-summary-icon orange"><i class="bi bi-exclamation-triangle"></i></div><div><span>Variances</span><strong>{{ varianceItems }}</strong></div></div>
+          </div>
+
+          <div class="stock-taking-notice">
+            <div class="notice-icon"><i class="bi bi-info-circle"></i></div>
+            <div><strong>Stock Counting Instructions</strong><p>Enter the actual physical quantity counted for each medicine. The system will automatically calculate the difference. Save the count before applying stock adjustments.</p></div>
+          </div>
+
+          <div class="stock-taking-toolbar">
+            <div class="search-box"><i class="bi bi-search"></i><input type="text" [(ngModel)]="stockSearchTerm" placeholder="Search medicine name, code or category..."></div>
+            <div class="filter-box"><i class="bi bi-funnel"></i><select [(ngModel)]="stockSelectedCategory"><option value="All">All Categories</option>@for (category of stockCategories; track category) {<option [value]="category">{{ category }}</option>}</select></div>
+            <div class="filter-box"><i class="bi bi-filter-circle"></i><select [(ngModel)]="selectedStatus"><option value="All">All Statuses</option><option value="Not Counted">Not Counted</option><option value="Matched">Matched</option><option value="Shortage">Shortage</option><option value="Overage">Overage</option><option value="Adjusted">Adjusted</option></select></div>
+          </div>
+
+          <div class="storage-card stock-taking-card">
+            <div class="section-header"><div><h2>Physical Stock Count</h2><p>Enter actual quantities and review stock variances.</p></div><span class="record-count">{{ filteredStockItems.length }} records</span></div>
+            <div class="table-wrapper">
+              <table class="stock-taking-table">
+                <thead><tr><th>Medicine</th><th>Category</th><th>System Stock</th><th>Physical Stock</th><th>Variance</th><th>Last Counted</th><th>Status</th><th>Action</th></tr></thead>
+                <tbody>
+                  @for (item of filteredStockItems; track item.id) {
+                    <tr>
+                      <td><div class="medicine-cell"><div class="medicine-icon"><i class="bi bi-capsule"></i></div><div><strong>{{ item.name }}</strong><span>{{ item.code }} · {{ item.unit }}</span></div></div></td>
+                      <td><span class="category-badge">{{ item.category }}</span></td>
+                      <td><strong>{{ formatNumber(item.systemStock) }}</strong></td>
+                      <td><input class="physical-stock-input" type="number" min="0" step="1" [ngModel]="item.physicalStock" [ngModelOptions]="{standalone: true}" (ngModelChange)="updatePhysicalStock(item, $event)" placeholder="Enter count"></td>
+                      <td><strong class="variance-value" [class]="getVarianceClass(item.variance)">@if (item.variance > 0) {+{{ formatNumber(item.variance) }}} @else {{{ formatNumber(item.variance) }}}</strong></td>
+                      <td><span class="count-date">{{ item.lastCounted }}</span></td>
+                      <td><span class="status-badge" [class]="getStockTakingStatusClass(item.status)">{{ item.status }}</span></td>
+                      <td><button type="button" class="small-action" [disabled]="item.physicalStock === null || item.status === 'Adjusted'" (click)="adjustSingleItem(item)"><i class="bi bi-arrow-left-right"></i> Adjust</button></td>
+                    </tr>
+                  }
+                  @if (filteredStockItems.length === 0) {
+                    <tr><td colspan="8"><div class="empty-state"><div class="empty-icon"><i class="bi bi-clipboard-x"></i></div><h3>No stock records found</h3><p>Try changing your search term or filters.</p></div></td></tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+            <div class="stock-taking-table-footer">
+              <div><span>Items ready for adjustment:</span><strong>{{ adjustableItems }}</strong></div>
+              <div><span>Count completion:</span><strong>{{ totalItems > 0 ? (countedItems / totalItems * 100 | number:'1.0-0') : 0 }}%</strong></div>
+            </div>
+          </div>
+
+          <div class="stock-taking-actions">
+            <button type="button" class="cancel-btn" (click)="resetCount()"><i class="bi bi-arrow-counterclockwise"></i> Reset Counts</button>
+            <div class="stock-taking-primary-actions">
+              <button type="button" class="save-btn" (click)="saveStockTaking()"><i class="bi bi-save"></i> Save Stock Count</button>
+              <button type="button" class="adjust-stock-btn" [disabled]="adjustableItems === 0" (click)="applyStockAdjustment()"><i class="bi bi-check2-circle"></i> Apply All Adjustments</button>
+            </div>
+          </div>
+        </section>
+      }
+
+      <!-- BIN CARD -->
+      @if (activeSubModule === 'bin-card') {
+        <section>
+          <div class="bin-selector">
+            <div class="selector-icon"><i class="bi bi-capsule"></i></div>
+            <div class="selector-content"><label>Select Medicine</label><select [(ngModel)]="selectedMedicineId">@for (medicine of medicines; track medicine.id) {<option [ngValue]="medicine.id">{{ medicine.name }} — {{ medicine.code }}</option>}</select></div>
+          </div>
+
+          @if (selectedMedicine) {
+            <div class="bin-header-card">
+              <div><span class="eyebrow">BIN CARD</span><h2>{{ selectedMedicine.name }}</h2><p>{{ selectedMedicine.code }} · {{ selectedMedicine.category }} · {{ selectedMedicine.unit }}</p></div>
+              <div class="current-balance"><span>Current Balance</span><strong>{{ formatNumber(currentBinBalance) }}</strong><small>{{ selectedMedicine.unit }}</small></div>
+            </div>
+
+            <div class="bin-summary">
+              <div><span>Opening Balance</span><strong>{{ formatNumber(openingBalance) }}</strong></div>
+              <div><span>Received</span><strong class="positive">+{{ formatNumber(totalReceived) }}</strong></div>
+              <div><span>Dispensed</span><strong class="negative">-{{ formatNumber(totalDispensed) }}</strong></div>
+              <div><span>Current Balance</span><strong>{{ formatNumber(currentBinBalance) }}</strong></div>
+            </div>
+
+            <div class="storage-card">
+              <div class="section-header"><div><h2>Stock Movement History</h2><p>Complete transaction history for this medicine.</p></div></div>
+              <div class="table-wrapper">
+                <table>
+                  <thead><tr><th>Date</th><th>Reference</th><th>Movement</th><th>Quantity</th><th>Balance</th><th>Remarks</th></tr></thead>
+                  <tbody>
+                    @for (movement of selectedMedicineMovements; track movement.id) {
+                      <tr>
+                        <td>{{ movement.date }}</td>
+                        <td><strong class="reference">{{ movement.reference }}</strong></td>
+                        <td><span class="movement-badge" [class]="getMovementClass(movement.type)"><i class="bi" [class.bi-arrow-down-circle]="movement.type === 'Received'" [class.bi-arrow-up-circle]="movement.type === 'Dispensed'" [class.bi-dash-circle]="movement.type === 'Adjustment'" [class.bi-box-arrow-in-down]="movement.type === 'Opening'"></i>{{ movement.type }}</span></td>
+                        <td><strong [class.positive]="movement.quantity > 0" [class.negative]="movement.quantity < 0">{{ movement.quantity > 0 ? '+' + formatNumber(movement.quantity) : formatNumber(movement.quantity) }}</strong></td>
+                        <td><strong>{{ formatNumber(movement.balance) }}</strong></td>
+                        <td><span class="remarks">{{ movement.remarks }}</span></td>
+                      </tr>
+                    }
+                    @if (selectedMedicineMovements.length === 0) {
+                      <tr><td colspan="6"><div class="empty-state"><div class="empty-icon"><i class="bi bi-card-list"></i></div><h3>No stock movements</h3><p>There are no movements recorded for this medicine.</p></div></td></tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          }
+        </section>
+      }
+
+      <!-- EXPIRY MANAGEMENT -->
+      @if (activeSubModule === 'expiry') {
+        <section>
+          <div class="expiry-summary">
+            <div class="expiry-box danger"><div><span>Expired</span><strong>{{ expiredMedicines.length }}</strong></div><i class="bi bi-calendar-x"></i></div>
+            <div class="expiry-box warning"><div><span>Expiring Soon</span><strong>{{ expiringSoonCount }}</strong></div><i class="bi bi-clock-history"></i></div>
+            <div class="expiry-box orange"><div><span>Within 90 Days</span><strong>{{ expiringMedicines.length }}</strong></div><i class="bi bi-calendar-event"></i></div>
+            <div class="expiry-box good"><div><span>Good</span><strong>{{ goodExpiryCount }}</strong></div><i class="bi bi-check-circle"></i></div>
+          </div>
+
+          <div class="filter-tabs">
+            <button type="button" [class.active]="expiryFilter === 'All'" (click)="expiryFilter = 'All'">All</button>
+            <button type="button" [class.active]="expiryFilter === 'Expired'" (click)="expiryFilter = 'Expired'">Expired</button>
+            <button type="button" [class.active]="expiryFilter === 'Expiring Soon'" (click)="expiryFilter = 'Expiring Soon'">Expiring Soon</button>
+            <button type="button" [class.active]="expiryFilter === 'Expiring'" (click)="expiryFilter = 'Expiring'">Within 90 Days</button>
+            <button type="button" [class.active]="expiryFilter === 'Good'" (click)="expiryFilter = 'Good'">Good</button>
+          </div>
+
+          <div class="storage-card">
+            <div class="section-header"><div><h2>Expiry Register</h2><p>Review medicine expiry dates and status.</p></div></div>
+            <div class="table-wrapper">
+              <table>
+                <thead><tr><th>Medicine</th><th>Batch / Code</th><th>Quantity</th><th>Expiry Date</th><th>Supplier</th><th>Status</th><th>Action</th></tr></thead>
+                <tbody>
+                  @for (medicine of expiryMedicines; track medicine.id) {
+                    <tr>
+                      <td><div class="medicine-cell"><div class="medicine-icon"><i class="bi bi-capsule"></i></div><div><strong>{{ medicine.name }}</strong><span>{{ medicine.category }}</span></div></div></td>
+                      <td>{{ medicine.code }}</td>
+                      <td>{{ formatNumber(medicine.quantity) }} {{ medicine.unit }}</td>
+                      <td><strong [class.expiry-danger]="getExpiryStatus(medicine.expiryDate) === 'Expired'" [class.expiry-warning]="getExpiryStatus(medicine.expiryDate) !== 'Expired' && getExpiryStatus(medicine.expiryDate) !== 'Good'">{{ medicine.expiryDate }}</strong></td>
+                      <td>{{ medicine.supplier }}</td>
+                      <td><span class="status-badge" [class]="getExpiryStatusClass(medicine.expiryDate)">{{ getExpiryStatus(medicine.expiryDate) }}</span></td>
+                      <td><button type="button" class="small-action" (click)="editMedicine(medicine)"><i class="bi bi-pencil"></i> Review</button></td>
+                    </tr>
+                  }
+                  @if (expiryMedicines.length === 0) {
+                    <tr><td colspan="7"><div class="empty-state"><h3>No expiry records found</h3><p>No medicines match the selected expiry filter.</p></div></td></tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      }
+
+      <!-- PRICING & MARGINS -->
+      @if (activeSubModule === 'pricing') {
+        <section>
+          <div class="pricing-summary">
+            <div class="pricing-summary-card"><span>Stock Cost Value</span><strong>TSh {{ formatCurrency(totalStockValue) }}</strong><small>Current inventory at cost.</small></div>
+            <div class="pricing-summary-card"><span>Potential Sales Value</span><strong>TSh {{ formatCurrency(totalSellingValue) }}</strong><small>If all current stock is sold.</small></div>
+            <div class="pricing-summary-card profit"><span>Potential Gross Profit</span><strong>TSh {{ formatCurrency(potentialProfit) }}</strong><small>Before operating expenses.</small></div>
+          </div>
+
+          <div class="storage-card">
+            <div class="section-header"><div><h2>Medicine Pricing</h2><p>Cost, selling price and margin by medicine.</p></div></div>
+            <div class="table-wrapper">
+              <table>
+                <thead><tr><th>Medicine</th><th>Stock</th><th>Cost Price</th><th>Selling Price</th><th>Margin</th><th>Profit / Unit</th><th>Total Potential Profit</th><th>Action</th></tr></thead>
+                <tbody>
+                  @for (medicine of medicines; track medicine.id) {
+                    <tr>
+                      <td><div class="medicine-cell"><div class="medicine-icon"><i class="bi bi-tags"></i></div><div><strong>{{ medicine.name }}</strong><span>{{ medicine.code }}</span></div></div></td>
+                      <td>{{ formatNumber(medicine.quantity) }} {{ medicine.unit }}</td>
+                      <td>TSh {{ formatCurrency(medicine.costPrice) }}</td>
+                      <td><strong class="selling-price">TSh {{ formatCurrency(medicine.sellingPrice) }}</strong></td>
+                      <td><span class="margin-badge">{{ medicine.margin }}%</span></td>
+                      <td><strong class="profit-text">TSh {{ formatCurrency(medicine.sellingPrice - medicine.costPrice) }}</strong></td>
+                      <td><strong>TSh {{ formatCurrency((medicine.sellingPrice - medicine.costPrice) * medicine.quantity) }}</strong></td>
+                      <td><button type="button" class="small-action" (click)="editMedicine(medicine)"><i class="bi bi-pencil"></i> Edit Price</button></td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      }
 
     </div>
+  </main>
+</div>
 
+<!-- ADD / EDIT MEDICINE MODAL -->
+@if (showForm) {
+  <div class="modal-overlay" (click)="closeForm()">
+    <div class="medicine-modal" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div>
+          <h2>{{ editingId !== null ? 'Edit Medicine' : 'Add Medicine' }}</h2>
+          <p>Enter medicine and inventory details.</p>
+        </div>
+        <button type="button" class="close-btn" (click)="closeForm()"><i class="bi bi-x-lg"></i></button>
+      </div>
+
+      <form #medicineFormRef="ngForm" (ngSubmit)="saveMedicine()">
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Medicine Code <span>*</span></label>
+            <input type="text" name="code" [(ngModel)]="medicineForm.code" required placeholder="e.g. PCM-500">
+          </div>
+          <div class="form-group">
+            <label>Medicine Name <span>*</span></label>
+            <input type="text" name="name" [(ngModel)]="medicineForm.name" required placeholder="e.g. Paracetamol 500mg">
+          </div>
+          <div class="form-group">
+            <label>Category <span>*</span></label>
+            <select name="category" [(ngModel)]="medicineForm.category" required>
+              <option value="">Select category</option>
+              @for (category of categories; track category) {
+                <option [value]="category">{{ category }}</option>
+              }
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Unit</label>
+            <select name="unit" [(ngModel)]="medicineForm.unit">
+              @for (unit of units; track unit) {
+                <option [value]="unit">{{ unit }}</option>
+              }
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Quantity</label>
+            <input type="number" name="quantity" [(ngModel)]="medicineForm.quantity" min="0">
+          </div>
+          <div class="form-group">
+            <label>Reorder Level</label>
+            <input type="number" name="reorderLevel" [(ngModel)]="medicineForm.reorderLevel" min="0">
+          </div>
+          <div class="form-group">
+            <label>Cost Price</label>
+            <div class="price-input">
+              <input type="number" name="costPrice" [(ngModel)]="medicineForm.costPrice" (ngModelChange)="calculateSellingPrice()" min="0">
+              <span>TSh</span>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Margin</label>
+            <div class="price-input">
+              <input type="number" name="margin" [(ngModel)]="medicineForm.margin" (ngModelChange)="calculateSellingPrice()" min="0">
+              <span>%</span>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Selling Price</label>
+            <div class="selling-price-input">
+              <input type="number" name="sellingPrice" [(ngModel)]="medicineForm.sellingPrice" readonly>
+              <span>TSh</span>
+            </div>
+            <small><i class="bi bi-info-circle"></i> Automatically calculated from cost price and margin.</small>
+          </div>
+          <div class="form-group">
+            <label>Expiry Date <span>*</span></label>
+            <input type="date" name="expiryDate" [(ngModel)]="medicineForm.expiryDate" required>
+          </div>
+          <div class="form-group full-width">
+            <label>Supplier</label>
+            <input type="text" name="supplier" [(ngModel)]="medicineForm.supplier" placeholder="Supplier name">
+          </div>
+        </div>
+
+        <div class="price-preview">
+          <div><span>Cost Price</span><strong>TSh {{ formatCurrency(medicineForm.costPrice) }}</strong></div>
+          <div class="operator">+</div>
+          <div><span>Margin</span><strong>{{ medicineForm.margin }}%</strong></div>
+          <div class="operator">=</div>
+          <div class="final-price"><span>Selling Price</span><strong>TSh {{ formatCurrency(medicineForm.sellingPrice) }}</strong></div>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="cancel-btn" (click)="closeForm()">Cancel</button>
+          <button type="submit" class="save-btn" [disabled]="medicineFormRef.invalid">
+            <i class="bi bi-check-lg"></i>
+            {{ editingId !== null ? 'Update Medicine' : 'Save Medicine' }}
+          </button>
+        </div>
+      </form>
+    </div>
   </div>
-
 }

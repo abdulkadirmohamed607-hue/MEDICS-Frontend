@@ -1,0 +1,412 @@
+
+<div class="system-settings-page">
+
+  <!-- PAGE BREADCRUMB -->
+  <div class="settings-breadcrumb">
+    <a routerLink="/dashboard">Dashboard</a>
+    <span>›</span>
+    <a routerLink="/administration">Administration</a>
+    <span>›</span>
+    <strong>System Settings</strong>
+  </div>
+
+  <!-- PAGE HEADER -->
+  <header class="settings-page-header">
+    <div class="settings-heading">
+      <div class="settings-heading-icon">
+        <i class="bi bi-sliders"></i>
+      </div>
+
+      <div>
+        <h1>System Settings</h1>
+        <p>Configure the master data used throughout MEDICS.</p>
+      </div>
+    </div>
+
+    <button
+      type="button"
+      class="settings-primary-btn"
+      (click)="openAddForm()">
+      <i class="bi bi-plus-lg"></i>
+      Add {{ currentCategory.singular }}
+    </button>
+  </header>
+
+  <!-- SUMMARY -->
+  <section class="settings-summary">
+
+    <article class="summary-box">
+      <div class="summary-box-icon blue">
+        <i class="bi bi-collection"></i>
+      </div>
+      <div>
+        <span>Total Configurations</span>
+        <strong>{{ totalRecords }}</strong>
+      </div>
+    </article>
+
+    <article class="summary-box">
+      <div class="summary-box-icon purple">
+        <i class="bi bi-grid"></i>
+      </div>
+      <div>
+        <span>Configuration Groups</span>
+        <strong>{{ categoryCount }}</strong>
+      </div>
+    </article>
+
+    <article class="summary-box">
+      <div class="summary-box-icon green">
+        <i class="bi bi-check-circle"></i>
+      </div>
+      <div>
+        <span>Active Records</span>
+        <strong>{{ activeCount }}</strong>
+      </div>
+    </article>
+
+    <article class="summary-box">
+      <div class="summary-box-icon orange">
+        <i class="bi bi-pause-circle"></i>
+      </div>
+      <div>
+        <span>Inactive Records</span>
+        <strong>{{ inactiveCount }}</strong>
+      </div>
+    </article>
+
+  </section>
+
+  <!-- SUCCESS MESSAGE -->
+  <div class="settings-alert success-alert" *ngIf="successMessage">
+    <i class="bi bi-check-circle-fill"></i>
+    <span>{{ successMessage }}</span>
+    <button type="button" (click)="successMessage = ''">×</button>
+  </div>
+
+  <!-- MAIN SETTINGS LAYOUT -->
+  <section class="settings-workspace">
+
+    <!-- SETTINGS CATEGORY SIDEBAR -->
+    <aside class="settings-category-panel">
+
+      <div class="category-panel-heading">
+        <h2>Configuration</h2>
+        <span>{{ categories.length }} Groups</span>
+      </div>
+
+      <nav class="settings-category-list">
+
+        <button
+          type="button"
+          *ngFor="let category of categories"
+          class="category-navigation-item"
+          [class.active]="selectedCategory === category.key"
+          (click)="selectCategory(category.key)">
+
+          <span class="category-navigation-icon">
+            <i class="bi" [ngClass]="category.icon"></i>
+          </span>
+
+          <span class="category-navigation-text">
+            <strong>{{ category.label }}</strong>
+            <small>{{ settings[category.key]?.length || 0 }} records</small>
+          </span>
+
+          <i class="bi bi-chevron-right category-arrow"></i>
+
+        </button>
+
+      </nav>
+
+      <div class="category-panel-footer">
+        <i class="bi bi-info-circle"></i>
+        <span>Select a group to manage its records.</span>
+      </div>
+
+    </aside>
+
+    <!-- SETTINGS CONTENT -->
+    <div class="settings-content-panel">
+
+      <!-- CONTENT HEADER -->
+      <div class="settings-content-header">
+
+        <div class="content-title">
+          <div class="content-title-icon">
+            <i class="bi" [ngClass]="currentCategory.icon"></i>
+          </div>
+
+          <div>
+            <h2>{{ currentCategory.label }}</h2>
+            <p>{{ currentCategory.description }}</p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          class="settings-add-btn"
+          (click)="openAddForm()">
+          <i class="bi bi-plus-lg"></i>
+          Add New
+        </button>
+
+      </div>
+
+      <!-- RECORD TOOLBAR -->
+      <div class="records-toolbar">
+
+        <div class="records-search">
+          <i class="bi bi-search"></i>
+          <input
+            type="search"
+            [(ngModel)]="searchTerm"
+            placeholder="Search records...">
+        </div>
+
+        <span class="records-count">
+          {{ filteredRecords.length }}
+          {{ filteredRecords.length === 1 ? 'Record' : 'Records' }}
+        </span>
+
+      </div>
+
+      <!-- RECORD TABLE -->
+      <div class="settings-table-wrapper">
+
+        <table class="settings-table">
+
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Name</th>
+              <th>Description</th>
+              <th>Status</th>
+              <th>Date Created</th>
+              <th class="actions-heading">Actions</th>
+            </tr>
+          </thead>
+
+          <tbody>
+
+            <tr
+              *ngFor="let record of filteredRecords; let i = index; trackBy: trackByRecord">
+
+              <td class="record-number">{{ i + 1 }}</td>
+
+              <td>
+                <strong class="record-name">{{ record.name }}</strong>
+              </td>
+
+              <td class="record-description">
+                {{ record.description || '—' }}
+              </td>
+
+              <td>
+                <span
+                  class="record-status"
+                  [class.active-status]="record.active"
+                  [class.inactive-status]="!record.active">
+                  <span class="status-dot"></span>
+                  {{ record.active ? 'Active' : 'Inactive' }}
+                </span>
+              </td>
+
+              <td class="record-date">
+                {{ record.createdAt | date:'dd MMM yyyy' }}
+              </td>
+
+              <td>
+                <div class="record-actions">
+
+                  <button
+                    type="button"
+                    class="record-action edit-action"
+                    title="Edit"
+                    (click)="openEditForm(record)">
+                    <i class="bi bi-pencil-square"></i>
+                  </button>
+
+                  <button
+                    type="button"
+                    class="record-action status-action"
+                    [title]="record.active ? 'Deactivate' : 'Activate'"
+                    (click)="toggleStatus(record)">
+                    <i
+                      class="bi"
+                      [ngClass]="record.active ? 'bi-toggle-on' : 'bi-toggle-off'">
+                    </i>
+                  </button>
+
+                  <button
+                    type="button"
+                    class="record-action delete-action"
+                    title="Delete"
+                    (click)="deleteRecord(record)">
+                    <i class="bi bi-trash3"></i>
+                  </button>
+
+                </div>
+              </td>
+
+            </tr>
+
+            <tr *ngIf="filteredRecords.length === 0">
+              <td colspan="6">
+                <div class="settings-empty-state">
+                  <div class="empty-state-icon">
+                    <i class="bi bi-inbox"></i>
+                  </div>
+
+                  <h3>No Records Found</h3>
+
+                  <p>
+                    No {{ currentCategory.label.toLowerCase() }}
+                    match your search.
+                  </p>
+
+                  <button
+                    type="button"
+                    class="settings-add-btn"
+                    (click)="openAddForm()">
+                    <i class="bi bi-plus-lg"></i>
+                    Add {{ currentCategory.singular }}
+                  </button>
+                </div>
+              </td>
+            </tr>
+
+          </tbody>
+
+        </table>
+
+      </div>
+
+      <!-- TABLE FOOTER -->
+      <div class="settings-table-footer">
+        <span>
+          Showing {{ filteredRecords.length }} of
+          {{ currentRecords.length }} records
+        </span>
+
+        <span>
+          <i class="bi bi-shield-check"></i>
+          Configuration Management
+        </span>
+      </div>
+
+    </div>
+
+  </section>
+
+  <!-- ADD / EDIT MODAL -->
+  <div
+    class="settings-modal-overlay"
+    *ngIf="showForm"
+    (click)="closeForm()">
+
+    <div
+      class="settings-modal"
+      role="dialog"
+      aria-modal="true"
+      (click)="$event.stopPropagation()">
+
+      <div class="settings-modal-header">
+
+        <div class="modal-heading-icon">
+          <i
+            class="bi"
+            [ngClass]="isEditing ? 'bi-pencil-square' : 'bi-plus-circle'">
+          </i>
+        </div>
+
+        <div>
+          <h2>
+            {{ isEditing ? 'Edit' : 'Add' }}
+            {{ currentCategory.singular }}
+          </h2>
+
+          <p>
+            {{ isEditing
+              ? 'Update the configuration details.'
+              : 'Enter the details for the new configuration.' }}
+          </p>
+        </div>
+
+        <button
+          type="button"
+          class="modal-close-btn"
+          (click)="closeForm()">
+          ×
+        </button>
+
+      </div>
+
+      <form (ngSubmit)="saveRecord()">
+
+        <div class="settings-modal-body">
+
+          <div class="modal-field">
+            <label>
+              {{ currentCategory.singular }} Name
+              <span>*</span>
+            </label>
+
+            <input
+              type="text"
+              name="formName"
+              [(ngModel)]="formName"
+              placeholder="Enter name"
+              maxlength="100"
+              required
+              autofocus>
+          </div>
+
+          <div class="modal-field">
+            <label>Description</label>
+
+            <textarea
+              name="formDescription"
+              [(ngModel)]="formDescription"
+              rows="3"
+              maxlength="250"
+              placeholder="Enter description (optional)">
+            </textarea>
+          </div>
+
+          <div class="settings-form-error" *ngIf="formError">
+            <i class="bi bi-exclamation-circle"></i>
+            {{ formError }}
+          </div>
+
+        </div>
+
+        <div class="settings-modal-footer">
+
+          <button
+            type="button"
+            class="settings-cancel-btn"
+            (click)="closeForm()">
+            Cancel
+          </button>
+
+          <button
+            type="submit"
+            class="settings-primary-btn">
+            <i
+              class="bi"
+              [ngClass]="isEditing ? 'bi-check-lg' : 'bi-plus-lg'">
+            </i>
+
+            {{ isEditing ? 'Update Record' : 'Save Record' }}
+          </button>
+
+        </div>
+
+      </form>
+
+    </div>
+
+  </div>
+
+</div>

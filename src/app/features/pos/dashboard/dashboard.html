@@ -1,0 +1,24 @@
+
+<div class="pos-dashboard">
+  <div class="dashboard-heading">
+    <div>
+      <h2>POS Dashboard</h2>
+      <p>Pharmacy point of sale overview.</p>
+    </div>
+  </div>
+
+  <div class="dashboard-stats">
+    <div class="stat-card" *ngFor="let stat of stats">
+      <div class="stat-icon">{{ stat.icon }}</div>
+      <div>
+        <p>{{ stat.label }}</p>
+        <h3>{{ stat.value }}</h3>
+      </div>
+    </div>
+  </div>
+
+  <div class="dashboard-welcome">
+    <h3>Pharmacy Works</h3>
+    <p>Use the Customers section to register patients and manage pharmacy billing.</p>
+  </div>
+</div>

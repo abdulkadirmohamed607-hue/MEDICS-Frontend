@@ -1,0 +1,358 @@
+<div class="roles-page">
+
+  <!-- PAGE HEADER -->
+
+  <div class="page-header">
+
+    <div class="page-heading">
+
+      <div class="page-icon">
+        <span class="material-symbols-outlined">
+          admin_panel_settings
+        </span>
+      </div>
+
+      <div>
+        <h1>Roles & Permissions</h1>
+        <p>
+          Manage system roles and control access to pharmacy modules.
+        </p>
+      </div>
+
+    </div>
+
+    <div class="page-breadcrumb">
+      <span>User Management</span>
+      <span class="breadcrumb-arrow">›</span>
+      <strong>Roles & Permissions</strong>
+    </div>
+
+  </div>
+
+
+  <!-- SUMMARY CARDS -->
+
+  <div class="summary-grid">
+
+    <div class="summary-card">
+
+      <div class="summary-icon roles-icon">
+        <span class="material-symbols-outlined">groups</span>
+      </div>
+
+      <div>
+        <span>Total Roles</span>
+        <h2>{{ roles().length }}</h2>
+      </div>
+
+    </div>
+
+    <div class="summary-card">
+
+      <div class="summary-icon permission-icon">
+        <span class="material-symbols-outlined">verified_user</span>
+      </div>
+
+      <div>
+        <span>Total Permissions</span>
+        <h2>{{ getTotalPermissionCount() }}</h2>
+      </div>
+
+    </div>
+
+    <div class="summary-card">
+
+      <div class="summary-icon selected-icon">
+        <span class="material-symbols-outlined">check_circle</span>
+      </div>
+
+      <div>
+        <span>Selected Permissions</span>
+        <h2>{{ getSelectedPermissionCount() }}</h2>
+      </div>
+
+    </div>
+
+  </div>
+
+
+  <!-- MAIN CONTENT -->
+
+  <div class="roles-content">
+
+    <!-- ROLES LIST -->
+
+    <section class="roles-panel">
+
+      <div class="panel-heading">
+        <div>
+          <h3>System Roles</h3>
+          <p>Select a role to manage its permissions.</p>
+        </div>
+
+        <span class="role-count">
+          {{ roles().length }} Roles
+        </span>
+      </div>
+
+
+      <div class="roles-list">
+
+        <button
+          type="button"
+          *ngFor="let role of roles()"
+          class="role-item"
+          [class.active]="selectedRoleId() === role.id"
+          (click)="selectRole(role)">
+
+          <div class="role-avatar"
+               [class.admin-avatar]="role.name === 'Admin'"
+               [class.manager-avatar]="role.name === 'Manager'"
+               [class.dispenser-avatar]="role.name === 'Dispenser'">
+
+            <span class="material-symbols-outlined">
+              {{
+                role.name === 'Admin'
+                  ? 'admin_panel_settings'
+                  : role.name === 'Manager'
+                    ? 'manage_accounts'
+                    : 'medical_services'
+              }}
+            </span>
+
+          </div>
+
+          <div class="role-info">
+
+            <strong>{{ role.name }}</strong>
+
+            <span>{{ role.description }}</span>
+
+            <small>
+              {{ role.permissions.length }} permissions
+            </small>
+
+          </div>
+
+          <span class="material-symbols-outlined role-arrow">
+            chevron_right
+          </span>
+
+        </button>
+
+      </div>
+
+    </section>
+
+
+    <!-- PERMISSIONS PANEL -->
+
+    <section class="permissions-panel">
+
+      <ng-container *ngIf="selectedRole() as role">
+
+        <div class="permissions-header">
+
+          <div class="permissions-title">
+
+            <div>
+              <h3>{{ role.name }} Permissions</h3>
+
+              <p>
+                Configure which system functions this role can access.
+              </p>
+            </div>
+
+            <span
+              class="role-status"
+              [class.admin-status]="role.name === 'Admin'">
+
+              {{ role.name === 'Admin' ? 'Full Access' : 'Custom Access' }}
+
+            </span>
+
+          </div>
+
+          <div class="permission-progress">
+
+            <div class="progress-label">
+              <span>Assigned Permissions</span>
+
+              <strong>
+                {{ getSelectedPermissionCount() }} /
+                {{ getTotalPermissionCount() }}
+              </strong>
+            </div>
+
+            <div class="progress-track">
+
+              <div
+                class="progress-value"
+                [style.width.%]="getTotalPermissionCount() > 0
+                  ? (getSelectedPermissionCount() / getTotalPermissionCount()) * 100
+                  : 0">
+              </div>
+
+            </div>
+
+          </div>
+
+        </div>
+
+
+        <!-- ADMIN NOTICE -->
+
+        <div class="admin-notice" *ngIf="isAdminRole()">
+
+          <span class="material-symbols-outlined">
+            verified
+          </span>
+
+          <div>
+            <strong>Administrator Full Access</strong>
+            <p>
+              Admin has all system permissions. These permissions
+              cannot be removed or modified.
+            </p>
+          </div>
+
+        </div>
+
+
+        <!-- PERMISSION MODULES -->
+
+        <div class="permission-modules">
+
+          <div
+            class="permission-module"
+            *ngFor="let module of permissionModules()">
+
+            <div class="module-header">
+
+              <div class="module-name">
+
+                <span class="material-symbols-outlined">
+                  {{
+                    module === 'Dashboard' ? 'dashboard' :
+                    module === 'Users' ? 'groups' :
+                    module === 'Storage' ? 'inventory_2' :
+                    module === 'Receiving' ? 'move_to_inbox' :
+                    module === 'POS' ? 'point_of_sale' :
+                    module === 'Stock Taking' ? 'fact_check' :
+                    module === 'Revenue' ? 'payments' :
+                    module === 'Reports' ? 'assessment' :
+                    'folder'
+                  }}
+                </span>
+
+                <strong>{{ module }}</strong>
+
+              </div>
+
+              <label class="module-select">
+
+                <input
+                  type="checkbox"
+                  [checked]="isModuleFullySelected(module)"
+                  [disabled]="isAdminRole() || !canManageRoles()"
+                  (change)="toggleModulePermissions(
+                    module,
+                    $any($event.target).checked
+                  )">
+
+                <span>Select All</span>
+
+              </label>
+
+            </div>
+
+
+            <div class="permission-list">
+
+              <label
+                class="permission-item"
+                *ngFor="let permission of getPermissionsByModule(module)">
+
+                <div class="permission-checkbox">
+
+                  <input
+                    type="checkbox"
+                    [checked]="isPermissionSelected(permission.code)"
+                    [disabled]="isAdminRole() || !canManageRoles()"
+                    (change)="togglePermission(
+                      permission.code,
+                      $any($event.target).checked
+                    )">
+
+                </div>
+
+                <div class="permission-details">
+
+                  <strong>{{ permission.name }}</strong>
+
+                  <span>{{ permission.description }}</span>
+
+                  <small>{{ permission.code }}</small>
+
+                </div>
+
+              </label>
+
+            </div>
+
+          </div>
+
+        </div>
+
+
+        <!-- ACTIONS -->
+
+        <div class="permissions-actions">
+
+          <div class="action-note">
+
+            <span class="material-symbols-outlined">
+              info
+            </span>
+
+            <span>
+              Changes take effect in the current application session.
+            </span>
+
+          </div>
+
+          <div class="action-buttons">
+
+            <button
+              type="button"
+              class="reset-button"
+              [disabled]="isAdminRole() || !canManageRoles()"
+              (click)="resetPermissions()">
+
+              <span class="material-symbols-outlined">refresh</span>
+              Reset
+
+            </button>
+
+            <button
+              type="button"
+              class="save-button"
+              [disabled]="isAdminRole() || !canManageRoles()"
+              (click)="savePermissions()">
+
+              <span class="material-symbols-outlined">save</span>
+              Save Permissions
+
+            </button>
+
+          </div>
+
+        </div>
+
+      </ng-container>
+
+    </section>
+
+  </div>
+
+</div>

@@ -1,0 +1,1036 @@
+
+<div class="customers-module">
+
+  <!-- CUSTOMERS LIST -->
+  <section *ngIf="activeSubModule === 'customers'">
+    <div class="page-breadcrumb">
+      <span routerLink="/">Home Dashboard</span>
+      <span class="arrow">›</span>
+      <span routerLink="/pos/dashboard">Pharmacy Works</span>
+      <span class="arrow">›</span>
+      <strong>Customers</strong>
+    </div>
+
+    <div class="page-heading">
+      <div>
+        <h2>Customers</h2>
+        <p>Manage registered patients and customer billing.</p>
+      </div>
+
+      <button type="button" class="primary-btn" (click)="openAddCustomer()">
+        <span>＋</span> Add Customer
+      </button>
+    </div>
+
+    <div class="content-card">
+      <div class="toolbar">
+        <div class="search-box">
+          <span>⌕</span>
+          <input
+            type="search"
+            [(ngModel)]="customerSearch"
+            (ngModelChange)="customerPage = 1"
+            placeholder="Search name, patient number or phone..."
+          >
+        </div>
+
+        <span class="record-count">
+          {{ filteredCustomers.length }} Customers
+        </span>
+      </div>
+
+      <div class="table-wrapper">
+        <table class="customers-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Patient Number</th>
+              <th>Customer Name</th>
+              <th>Age</th>
+              <th>Gender</th>
+              <th>Phone</th>
+              <th>Sponsor</th>
+              <th>Billing Type</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            <tr
+              *ngFor="let customer of visibleCustomers; let i = index; trackBy: trackByCustomer"
+              class="customer-row"
+              tabindex="0"
+              role="button"
+              [attr.aria-label]="'Open billing for ' + customer.name"
+              (click)="openCustomer(customer)"
+              (keydown.enter)="openCustomer(customer)"
+              (keydown.space)="$event.preventDefault(); openCustomer(customer)"
+            >
+              <td>{{ (customerPage - 1) * pageSize + i + 1 }}</td>
+              <td class="patient-number">{{ customer.patientNumber }}</td>
+              <td class="customer-name">{{ customer.name }}</td>
+              <td>{{ customer.age }}</td>
+              <td>{{ customer.gender }}</td>
+              <td>{{ customer.phone }}</td>
+              <td>{{ customer.sponsor }}</td>
+              <td>
+                <span class="billing-type-label">
+                  {{ customer.billingType }}
+                </span>
+              </td>
+            </tr>
+
+            <tr *ngIf="filteredCustomers.length === 0">
+              <td colspan="8" class="empty-state">
+                No customers found.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- CUSTOMERS PAGINATION -->
+      <div class="pagination" *ngIf="filteredCustomers.length > 0">
+        <span class="pagination-info">
+          Showing
+          {{ (customerPage - 1) * pageSize + 1 }}
+          -
+          {{ Math.min(customerPage * pageSize, filteredCustomers.length) }}
+          of {{ filteredCustomers.length }} customers
+        </span>
+
+        <div class="pagination-controls">
+          <button
+            type="button"
+            class="page-btn"
+            (click)="changePage('customers', customerPage - 1)"
+            [disabled]="customerPage <= 1"
+          >
+            Previous
+          </button>
+
+          <span class="page-number active">
+            {{ customerPage }} / {{ customerPageCount }}
+          </span>
+
+          <button
+            type="button"
+            class="page-btn"
+            (click)="changePage('customers', customerPage + 1)"
+            [disabled]="customerPage >= customerPageCount"
+          >
+            Next
+          </button>
+        </div>
+      </div>
+
+      <div class="table-hint" *ngIf="filteredCustomers.length > 0">
+        <span>ⓘ</span>
+        Click anywhere on a customer's row to open billing.
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ADD CUSTOMER -->
+  <section *ngIf="activeSubModule === 'add-customer'">
+    <div class="page-breadcrumb">
+      <span routerLink="/">Home Dashboard</span>
+      <span class="arrow">›</span>
+      <span routerLink="/pos/dashboard">Pharmacy Works</span>
+      <span class="arrow">›</span>
+      <span (click)="cancelAddCustomer()">Customers</span>
+      <span class="arrow">›</span>
+      <strong>Add Customer</strong>
+    </div>
+
+    <div class="page-heading">
+      <div>
+        <h2>Add Customer</h2>
+        <p>Register a new customer or patient.</p>
+      </div>
+
+      <button type="button" class="secondary-btn" (click)="cancelAddCustomer()">
+        ← Back to Customers
+      </button>
+    </div>
+
+    <div class="content-card form-card">
+      <h3>Customer Information</h3>
+
+      <div class="form-grid">
+        <label>
+          Customer Name <span>*</span>
+          <input
+            type="text"
+            [(ngModel)]="newCustomer.name"
+            placeholder="Enter full name"
+          >
+        </label>
+
+        <label>
+          Age
+          <input
+            type="number"
+            min="0"
+            [(ngModel)]="newCustomer.age"
+            placeholder="Enter age"
+          >
+        </label>
+
+        <label>
+          Gender <span>*</span>
+          <select [(ngModel)]="newCustomer.gender">
+            <option value="">Select Gender</option>
+            <option value="Male">Male</option>
+            <option value="Female">Female</option>
+          </select>
+        </label>
+
+        <label>
+          Phone Number
+          <input
+            type="tel"
+            [(ngModel)]="newCustomer.phone"
+            placeholder="Enter phone number"
+          >
+        </label>
+
+        <label>
+          Sponsor
+          <select [(ngModel)]="newCustomer.sponsor">
+            <option value="CASH">CASH</option>
+            <option value="NHIF">NHIF</option>
+            <option value="PRIVATE">PRIVATE</option>
+            <option value="OTHER">OTHER</option>
+          </select>
+        </label>
+
+        <label>
+          Billing Type
+          <select [(ngModel)]="newCustomer.billingType">
+            <option value="Outpatient Cash">Outpatient Cash</option>
+            <option value="Outpatient Credit">Outpatient Credit</option>
+            <option value="Insurance">Insurance</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="form-actions">
+        <button type="button" class="secondary-btn" (click)="cancelAddCustomer()">
+          Cancel
+        </button>
+
+        <button type="button" class="primary-btn" (click)="saveNewCustomer()">
+          Save Customer
+        </button>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- CUSTOMER BILLING -->
+  <section *ngIf="activeSubModule === 'billing' && selectedCustomer as customer">
+
+    <div class="page-breadcrumb">
+      <span routerLink="/">Home Dashboard</span>
+      <span class="arrow">›</span>
+      <span routerLink="/pos/dashboard">Pharmacy Works</span>
+      <span class="arrow">›</span>
+      <span (click)="backToCustomers()">Customers</span>
+      <span class="arrow">›</span>
+      <strong>Billing</strong>
+    </div>
+
+    <div class="page-heading">
+      <div>
+        <h2>Customer Billing</h2>
+        <p>{{ customer.name }} · {{ customer.patientNumber }}</p>
+      </div>
+
+      <button type="button" class="secondary-btn" (click)="backToCustomers()">
+        ← Back to Customers
+      </button>
+    </div>
+
+    <div class="content-card billing-information">
+      <div class="section-title">
+        <h3>Billing Information</h3>
+      </div>
+
+      <div class="form-grid billing-grid">
+
+        <label>
+          Sub Department
+          <div class="input-with-action">
+            <input value="GENERAL DISPENSING" readonly>
+            <button type="button">Change</button>
+          </div>
+        </label>
+
+        <label>
+          Billing Type <span>*</span>
+          <select [(ngModel)]="billingType">
+            <option>Outpatient Cash</option>
+            <option>Outpatient Credit</option>
+            <option>Insurance</option>
+          </select>
+        </label>
+
+        <label>
+          Sponsor
+          <select [(ngModel)]="sponsorType">
+            <option>CASH</option>
+            <option>NHIF</option>
+            <option>PRIVATE</option>
+            <option>OTHER</option>
+          </select>
+        </label>
+
+        <label>
+          Check In Type <span>*</span>
+          <select [(ngModel)]="checkInType">
+            <option>Pharmacy</option>
+            <option>Outpatient</option>
+            <option>Emergency</option>
+          </select>
+        </label>
+
+        <label>
+          Consultant
+          <select [(ngModel)]="consultant">
+            <option value="">Select Consultant</option>
+            <option>Dr. John</option>
+            <option>Dr. Mary</option>
+          </select>
+        </label>
+
+        <label>
+          Clinic
+          <input [(ngModel)]="clinic">
+        </label>
+
+        <label>
+          Clinic Location
+          <input [(ngModel)]="clinicLocation">
+        </label>
+
+        <label>
+          Department
+          <input [(ngModel)]="department">
+        </label>
+
+        <label>
+          Claim Form Number
+          <input
+            [(ngModel)]="claimFormNumber"
+            placeholder="Enter claim form number"
+          >
+        </label>
+
+      </div>
+    </div>
+
+
+    <!-- BILLING TOOLBAR -->
+    <div class="billing-toolbar">
+      <div>
+        <h3>Customer Billing</h3>
+        <p>Manage prescribed and dispensed pharmacy items.</p>
+      </div>
+
+      <button type="button" class="primary-btn" (click)="openAddItem()">
+        ＋ Add Pharmacy Item
+      </button>
+    </div>
+
+
+    <!-- BILLING TABS -->
+    <div class="billing-tabs">
+      <button
+        type="button"
+        *ngFor="let tab of billingTabs"
+        [class.active]="activeBillingTab === tab"
+        (click)="setBillingTab(tab)"
+      >
+        {{ tab }}
+        <span>{{ getTabCount(tab) }}</span>
+      </button>
+    </div>
+
+
+    <!-- BILLING ITEMS TABLE -->
+    <div class="content-card billing-items-card">
+      <div class="table-wrapper">
+        <table class="billing-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Item Name</th>
+              <th>Barcode</th>
+              <th>Dosage</th>
+              <th>Disease Code</th>
+              <th>Dose Qty</th>
+              <th>Dispense Qty</th>
+              <th>Duration</th>
+              <th>Previous Qty</th>
+              <th>Remaining Qty</th>
+              <th>Balance</th>
+              <th>Price</th>
+              <th>Subtotal</th>
+              <th>Date Sent</th>
+              <th>Order By</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            <tr
+              *ngFor="let item of visibleBillingItems; let i = index; trackBy: trackByBillingItem"
+            >
+              <td>{{ (billingPage - 1) * pageSize + i + 1 }}</td>
+              <td>{{ item.itemName }}</td>
+              <td>{{ item.barcode }}</td>
+
+              <td>
+                <input class="table-input" [(ngModel)]="item.dosage">
+              </td>
+
+              <td>
+                <input class="table-input" [(ngModel)]="item.diseaseCode">
+              </td>
+
+              <td>{{ item.doseQty }}</td>
+              <td>{{ item.dispenseQty }}</td>
+
+              <td>
+                <input class="table-input" [(ngModel)]="item.duration">
+              </td>
+
+              <td>{{ item.previousQty }}</td>
+              <td>{{ item.remainingQty }}</td>
+              <td>{{ item.balance }}</td>
+              <td>{{ formatCurrency(item.price) }}</td>
+              <td>{{ formatCurrency(item.subtotal) }}</td>
+              <td>{{ item.dateSent }}</td>
+              <td>{{ item.orderBy }}</td>
+
+              <td class="action-cell">
+                <button
+                  type="button"
+                  *ngIf="item.status === 'Not Approved'"
+                  class="small-action"
+                  (click)="approveItem(item)"
+                >
+                  Approve
+                </button>
+
+                <button
+                  type="button"
+                  class="danger-icon"
+                  title="Remove item"
+                  (click)="removeBillingItem(item)"
+                >
+                  ×
+                </button>
+              </td>
+            </tr>
+
+            <tr *ngIf="visibleBillingItems.length === 0">
+              <td colspan="16" class="empty-state">
+                No items in this billing category.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- BILLING PAGINATION -->
+      <div class="pagination" *ngIf="filteredBillingItems.length > 0">
+        <span class="pagination-info">
+          Showing
+          {{ (billingPage - 1) * pageSize + 1 }}
+          -
+          {{ Math.min(billingPage * pageSize, filteredBillingItems.length) }}
+          of {{ filteredBillingItems.length }} items
+        </span>
+
+        <div class="pagination-controls">
+          <button
+            type="button"
+            class="page-btn"
+            (click)="changePage('billing', billingPage - 1)"
+            [disabled]="billingPage <= 1"
+          >
+            Previous
+          </button>
+
+          <span class="page-number active">
+            {{ billingPage }} / {{ billingPageCount }}
+          </span>
+
+          <button
+            type="button"
+            class="page-btn"
+            (click)="changePage('billing', billingPage + 1)"
+            [disabled]="billingPage >= billingPageCount"
+          >
+            Next
+          </button>
+        </div>
+      </div>
+
+      <!-- BILLING TOTALS -->
+      <div class="totals-row">
+        <span>
+          Total Quantity:
+          <strong>{{ totalQuantity }}</strong>
+        </span>
+
+        <span>
+          Visible Total:
+          <strong>{{ formatCurrency(visibleItemsTotal) }}</strong>
+        </span>
+
+        <span>
+          Billing Total:
+          <strong>{{ formatCurrency(billingTotal) }}</strong>
+        </span>
+      </div>
+    </div>
+
+
+    <!-- BILLING ACTIONS -->
+    <div class="billing-bottom-actions">
+      <div class="utility-actions">
+        <button type="button" class="secondary-btn" (click)="showRemovedItemsPanel()">
+          Removed Items ({{ removedItems.length }})
+        </button>
+
+        <button type="button" class="secondary-btn" (click)="showMedicationHistoryPanel()">
+          Medication History ({{ medicationHistory.length }})
+        </button>
+      </div>
+
+      <div class="main-actions">
+        <button type="button" class="secondary-btn" (click)="approveAllItems()">
+          Approve All
+        </button>
+
+        <button type="button" class="secondary-btn" (click)="dispenseMedication()">
+          Dispense Medication
+        </button>
+
+        <button type="button" class="secondary-btn" (click)="sendToCashier()">
+          Send to Cashier
+        </button>
+
+        <button type="button" class="primary-btn" (click)="makePayment()">
+          Make Payment
+        </button>
+      </div>
+    </div>
+
+
+    <!-- REMOVED ITEMS -->
+    <div class="content-card side-panel" *ngIf="showRemovedItems">
+      <div class="panel-heading">
+        <h3>Removed Items</h3>
+        <button type="button" (click)="showRemovedItemsPanel()">Close</button>
+      </div>
+
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Item</th>
+              <th>Quantity</th>
+              <th>Subtotal</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            <tr *ngFor="let item of visibleRemovedItems">
+              <td>{{ item.itemName }}</td>
+              <td>{{ item.dispenseQty }}</td>
+              <td>{{ formatCurrency(item.subtotal) }}</td>
+              <td>
+                <button type="button" class="small-action" (click)="restoreRemovedItem(item)">
+                  Restore
+                </button>
+              </td>
+            </tr>
+
+            <tr *ngIf="removedItems.length === 0">
+              <td colspan="4" class="empty-state">
+                No removed items.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- REMOVED ITEMS PAGINATION -->
+      <div class="pagination" *ngIf="removedItems.length > 0">
+        <span class="pagination-info">
+          Showing
+          {{ (removedItemsPage - 1) * pageSize + 1 }}
+          -
+          {{ Math.min(removedItemsPage * pageSize, removedItems.length) }}
+          of {{ removedItems.length }} items
+        </span>
+
+        <div class="pagination-controls">
+          <button
+            type="button"
+            class="page-btn"
+            (click)="changePage('removed', removedItemsPage - 1)"
+            [disabled]="removedItemsPage <= 1"
+          >
+            Previous
+          </button>
+
+          <span class="page-number active">
+            {{ removedItemsPage }} / {{ removedItemsPageCount }}
+          </span>
+
+          <button
+            type="button"
+            class="page-btn"
+            (click)="changePage('removed', removedItemsPage + 1)"
+            [disabled]="removedItemsPage >= removedItemsPageCount"
+          >
+            Next
+          </button>
+        </div>
+      </div>
+    </div>
+
+
+    <!-- MEDICATION HISTORY -->
+    <div class="content-card side-panel" *ngIf="showMedicationHistory">
+      <div class="panel-heading">
+        <h3>Medication History</h3>
+        <button type="button" (click)="showMedicationHistoryPanel()">Close</button>
+      </div>
+
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Item</th>
+              <th>Quantity</th>
+              <th>Date</th>
+              <th>Order By</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            <tr *ngFor="let item of visibleMedicationHistory">
+              <td>{{ item.itemName }}</td>
+              <td>{{ item.previousQty }}</td>
+              <td>{{ item.dateSent }}</td>
+              <td>{{ item.orderBy }}</td>
+            </tr>
+
+            <tr *ngIf="medicationHistory.length === 0">
+              <td colspan="4" class="empty-state">
+                No medication history.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- MEDICATION HISTORY PAGINATION -->
+      <div class="pagination" *ngIf="medicationHistory.length > 0">
+        <span class="pagination-info">
+          Showing
+          {{ (historyPage - 1) * pageSize + 1 }}
+          -
+          {{ Math.min(historyPage * pageSize, medicationHistory.length) }}
+          of {{ medicationHistory.length }} records
+        </span>
+
+        <div class="pagination-controls">
+          <button
+            type="button"
+            class="page-btn"
+            (click)="changePage('history', historyPage - 1)"
+            [disabled]="historyPage <= 1"
+          >
+            Previous
+          </button>
+
+          <span class="page-number active">
+            {{ historyPage }} / {{ historyPageCount }}
+          </span>
+
+          <button
+            type="button"
+            class="page-btn"
+            (click)="changePage('history', historyPage + 1)"
+            [disabled]="historyPage >= historyPageCount"
+          >
+            Next
+          </button>
+        </div>
+      </div>
+    </div>
+
+
+    <!-- ADD PHARMACY ITEM MODAL -->
+    <div
+      class="modal-overlay"
+      *ngIf="showAddItemModal"
+      (click)="closeAddItem()"
+    >
+      <div class="item-modal" (click)="$event.stopPropagation()">
+
+        <div class="modal-header">
+          <div>
+            <h2>Add Pharmacy Item</h2>
+            <p>Select medicines to add to customer billing.</p>
+          </div>
+
+          <button type="button" class="modal-close" (click)="closeAddItem()">×</button>
+        </div>
+
+        <div class="modal-filters">
+          <label>
+            Transaction Type
+            <select [(ngModel)]="transactionType">
+              <option>Cash</option>
+              <option>Credit</option>
+            </select>
+          </label>
+
+          <label>
+            Sponsor
+            <select [(ngModel)]="modalSponsorType">
+              <option>CASH</option>
+              <option>NHIF</option>
+              <option>PRIVATE</option>
+              <option>OTHER</option>
+            </select>
+          </label>
+
+          <label>
+            Category
+            <select
+              [(ngModel)]="selectedCategory"
+              (ngModelChange)="pharmacyPage = 1"
+            >
+              <option value="">All Categories</option>
+              <option>Tablet</option>
+              <option>Capsule</option>
+              <option>Sachet</option>
+              <option>Eye Drops</option>
+            </select>
+          </label>
+
+          <label>
+            Location
+            <select
+              [(ngModel)]="selectedLocation"
+              (ngModelChange)="pharmacyPage = 1"
+            >
+              <option value="">All Locations</option>
+              <option>GENERAL DISPENSING</option>
+              <option>EYE PHARMACY</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="search-box modal-search">
+          <span>⌕</span>
+          <input
+            [(ngModel)]="itemSearch"
+            (ngModelChange)="pharmacyPage = 1"
+            placeholder="Search medicine name or barcode..."
+          >
+        </div>
+
+        <div class="table-wrapper modal-table">
+          <table>
+            <thead>
+              <tr>
+                <th>Medicine</th>
+                <th>Barcode</th>
+                <th>Category</th>
+                <th>Location</th>
+                <th>Stock</th>
+                <th>Price</th>
+                <th>Quantity</th>
+                <th>Total</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              <tr *ngFor="let item of visiblePharmacyItems; trackBy: trackByPharmacyItem">
+                <td>{{ item.name }}</td>
+                <td>{{ item.barcode }}</td>
+                <td>{{ item.category }}</td>
+                <td>{{ item.location }}</td>
+                <td>{{ item.stock }}</td>
+                <td>{{ formatCurrency(item.price) }}</td>
+
+                <td>
+                  <div class="quantity-control">
+                    <button type="button" (click)="decreaseItemQuantity(item)">−</button>
+                    <span>{{ item.quantity }}</span>
+                    <button type="button" (click)="increaseItemQuantity(item)">+</button>
+                  </div>
+                </td>
+
+                <td>{{ formatCurrency(item.price * item.quantity) }}</td>
+
+                <td>
+                  <button type="button" class="small-action" (click)="addPharmacyItem(item)">
+                    Add
+                  </button>
+                </td>
+              </tr>
+
+              <tr *ngIf="filteredPharmacyItems.length === 0">
+                <td colspan="9" class="empty-state">
+                  No pharmacy items found.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- PHARMACY ITEMS PAGINATION -->
+        <div class="pagination modal-pagination" *ngIf="filteredPharmacyItems.length > 0">
+          <span class="pagination-info">
+            Showing
+            {{ (pharmacyPage - 1) * pageSize + 1 }}
+            -
+            {{ Math.min(pharmacyPage * pageSize, filteredPharmacyItems.length) }}
+            of {{ filteredPharmacyItems.length }} medicines
+          </span>
+
+          <div class="pagination-controls">
+            <button
+              type="button"
+              class="page-btn"
+              (click)="changePage('pharmacy', pharmacyPage - 1)"
+              [disabled]="pharmacyPage <= 1"
+            >
+              Previous
+            </button>
+
+            <span class="page-number active">
+              {{ pharmacyPage }} / {{ pharmacyPageCount }}
+            </span>
+
+            <button
+              type="button"
+              class="page-btn"
+              (click)="changePage('pharmacy', pharmacyPage + 1)"
+              [disabled]="pharmacyPage >= pharmacyPageCount"
+            >
+              Next
+            </button>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <div class="modal-summary">
+            <span>
+              Selected Quantity:
+              <strong>{{ modalTotalQuantity }}</strong>
+            </span>
+
+            <span>
+              Selected Total:
+              <strong>{{ formatCurrency(modalTotal) }}</strong>
+            </span>
+          </div>
+
+          <div class="modal-footer-actions">
+            <button type="button" class="secondary-btn" (click)="closeAddItem()">
+              Cancel
+            </button>
+
+            <button type="button" class="primary-btn" (click)="addAllSelectedItems()">
+              Add Selected Items
+            </button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+
+    <!-- =====================================================
+         PAYMENT POPUP
+    ====================================================== -->
+    <div
+      class="payment-overlay"
+      *ngIf="showPaymentModal"
+      (click)="closePaymentModal()"
+    >
+
+      <div
+        class="payment-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="payment-modal-title"
+        (click)="$event.stopPropagation()"
+      >
+
+        <!-- PAYMENT HEADER -->
+        <div class="payment-modal-header">
+          <div>
+            <h2 id="payment-modal-title">Customer Payment</h2>
+            <p>Receive and confirm customer payment.</p>
+          </div>
+
+          <button
+            type="button"
+            class="modal-close"
+            aria-label="Close payment popup"
+            (click)="closePaymentModal()"
+          >
+            ×
+          </button>
+        </div>
+
+
+        <!-- CUSTOMER INFORMATION -->
+        <div class="payment-customer-info">
+          <div>
+            <span>Customer Name</span>
+            <strong>{{ customer.name }}</strong>
+          </div>
+
+          <div>
+            <span>Patient Number</span>
+            <strong>{{ customer.patientNumber }}</strong>
+          </div>
+
+          <div>
+            <span>Billing Type</span>
+            <strong>{{ billingType }}</strong>
+          </div>
+        </div>
+
+
+        <!-- AMOUNT DUE -->
+        <div class="payment-amount-section">
+          <span>Total Amount Due</span>
+
+          <h1>
+            {{ formatCurrency(paymentAmountDue) }}
+          </h1>
+
+          <small>Amount payable for items sent to cashier.</small>
+        </div>
+
+
+        <!-- AMOUNT RECEIVED INPUT -->
+        <div class="payment-input-section">
+          <label for="paymentReceived">
+            Amount Received <span>*</span>
+          </label>
+
+          <div class="payment-input-wrapper">
+            <span>TZS</span>
+
+            <input
+              id="paymentReceived"
+              type="number"
+              min="0"
+              step="1"
+              [(ngModel)]="paymentReceived"
+              placeholder="Enter amount received"
+              autocomplete="off"
+            >
+          </div>
+
+          <small>Enter the amount of money received from the customer.</small>
+        </div>
+
+
+        <!-- PAYMENT CALCULATION -->
+        <div class="payment-calculation">
+
+          <div class="calculation-row">
+            <span>Total Amount Due</span>
+            <strong>{{ formatCurrency(paymentAmountDue) }}</strong>
+          </div>
+
+          <div class="calculation-row">
+            <span>Amount Received</span>
+            <strong>{{ formatCurrency(paymentReceived || 0) }}</strong>
+          </div>
+
+          <div class="calculation-row">
+            <span>Remaining Balance</span>
+            <strong>
+              {{ formatCurrency(paymentBalance) }}
+            </strong>
+          </div>
+
+          <div class="calculation-row calculation-result">
+            <span>Customer Change</span>
+            <strong>
+              {{ formatCurrency(paymentChange) }}
+            </strong>
+          </div>
+
+        </div>
+
+
+        <!-- PAYMENT STATUS -->
+        <div
+          class="payment-status"
+          [class.payment-success]="paymentReceived >= paymentAmountDue && paymentAmountDue > 0"
+          [class.payment-warning]="paymentReceived < paymentAmountDue"
+        >
+
+          <ng-container *ngIf="paymentReceived >= paymentAmountDue && paymentAmountDue > 0">
+            <strong>Payment Amount Sufficient</strong>
+            <span>Ready to confirm payment.</span>
+          </ng-container>
+
+          <ng-container *ngIf="paymentReceived < paymentAmountDue">
+            <strong>Insufficient Payment</strong>
+            <span>
+              Remaining balance:
+              {{ formatCurrency(paymentBalance) }}
+            </span>
+          </ng-container>
+
+        </div>
+
+
+        <!-- PAYMENT FOOTER -->
+        <div class="payment-modal-footer">
+
+          <button
+            type="button"
+            class="secondary-btn"
+            (click)="closePaymentModal()"
+          >
+            Cancel
+          </button>
+
+          <button
+            type="button"
+            class="confirm-payment-btn"
+            (click)="confirmPayment()"
+          >
+            Confirm Payment
+          </button>
+
+        </div>
+
+      </div>
+    </div>
+
+  </section>
+</div>

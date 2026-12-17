@@ -1,104 +1,154 @@
+
 import {
   Injectable,
   signal,
-  computed
+  computed,
+  inject,
+  PLATFORM_ID
 } from '@angular/core';
 
+import { isPlatformBrowser } from '@angular/common';
 import { User } from '../models/user';
+import { RoleService } from './role.service';
+import { PermissionService } from './permission.service';
+
+interface DemoAccount {
+  username: string;
+  password: string;
+  role: 'Admin' | 'Manager' | 'Dispenser';
+}
 
 @Injectable({
   providedIn: 'root'
 })
 export class AuthService {
 
-  // =========================================================
-  // TEMPORARY FRONTEND USER
-  // =========================================================
+  private readonly platformId = inject(PLATFORM_ID);
+  private readonly roleService = inject(RoleService);
+  private readonly permissionService = inject(PermissionService);
 
-  private readonly currentUser =
-    signal<User | null>({
+  private readonly storageKey = 'medics_user';
 
-      id: 1,
+  private readonly demoUsers: DemoAccount[] = [
+    { username: 'admin', password: 'admin123', role: 'Admin' },
+    { username: 'manager', password: 'manager123', role: 'Manager' },
+    { username: 'dispenser', password: 'dispense123', role: 'Dispenser' }
+  ];
 
-      firstName:
-        'System',
+  private readonly currentUser = signal<User | null>(null);
 
-      lastName:
-        'Administrator',
+  readonly user = computed(() => this.currentUser());
 
-      email:
-        'admin@medics.com',
+  constructor() {
+    this.restoreSession();
+  }
 
-      role: {
-
-        id: 1,
-
-        name: 'Admin',
-
-        description:
-          'Full system administrator.',
-
-        permissions: []
-
-      },
-
-      permissions: [],
-
-      isActive: true
-
-    });
-
-
-  readonly user =
-    computed(
-      () => this.currentUser()
+  login(username: string, password: string): boolean {
+    const account = this.demoUsers.find(
+      item =>
+        item.username === username.trim().toLowerCase() &&
+        item.password === password
     );
 
+    if (!account) {
+      return false;
+    }
 
-  // =========================================================
-  // GET CURRENT USER
-  // =========================================================
+    const role = this.roleService.getRoleByName(account.role);
 
-  getCurrentUser():
-    User | null {
+    if (!role) {
+      return false;
+    }
 
-    return this.currentUser();
+    const user: User = {
+      id: role.id,
+      firstName: account.username.charAt(0).toUpperCase() + account.username.slice(1),
+      lastName: 'User',
+      email: `${account.username}@medics.com`,
+      role,
+      permissions: [],
+      isActive: true
+    };
 
+    this.setUser(user);
+    return true;
   }
 
-
-  // =========================================================
-  // AUTHENTICATED
-  // =========================================================
-
-  isAuthenticated(): boolean {
-
-    return this.currentUser() !== null;
-
-  }
-
-
-  // =========================================================
-  // SET USER
-  // =========================================================
-
-  setUser(
-    user: User
-  ): void {
-
+  setUser(user: User): void {
     this.currentUser.set(user);
 
+    this.permissionService.setCurrentRole(user.role.name);
+    this.permissionService.setCurrentUserPermissions(
+      user.permissions ?? []
+    );
+
+    if (isPlatformBrowser(this.platformId)) {
+      localStorage.setItem(
+        this.storageKey,
+        JSON.stringify({
+          username: user.firstName.toLowerCase(),
+          role: user.role.name
+        })
+      );
+    }
   }
 
+  getCurrentUser(): User | null {
+    return this.currentUser();
+  }
 
-  // =========================================================
-  // LOGOUT
-  // =========================================================
+  isAuthenticated(): boolean {
+    return this.currentUser() !== null;
+  }
 
   logout(): void {
-
     this.currentUser.set(null);
+    this.permissionService.clearCurrentUser();
 
+    if (isPlatformBrowser(this.platformId)) {
+      localStorage.removeItem(this.storageKey);
+    }
   }
 
+  private restoreSession(): void {
+    if (!isPlatformBrowser(this.platformId)) {
+      return;
+    }
+
+    const savedSession = localStorage.getItem(this.storageKey);
+
+    if (!savedSession) {
+      return;
+    }
+
+    try {
+      const session = JSON.parse(savedSession) as {
+        username: string;
+        role: 'Admin' | 'Manager' | 'Dispenser';
+      };
+
+      const role = this.roleService.getRoleByName(session.role);
+
+      if (!role || !session.username) {
+        this.logout();
+        return;
+      }
+
+      const user: User = {
+        id: role.id,
+        firstName: session.username.charAt(0).toUpperCase() + session.username.slice(1),
+        lastName: 'User',
+        email: `${session.username}@medics.com`,
+        role,
+        permissions: [],
+        isActive: true
+      };
+
+      this.currentUser.set(user);
+      this.permissionService.setCurrentRole(role.name);
+      this.permissionService.setCurrentUserPermissions([]);
+    } catch {
+      this.logout();
+    }
+  }
 }

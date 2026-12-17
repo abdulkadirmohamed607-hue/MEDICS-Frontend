@@ -1,0 +1,1641 @@
+
+/* =========================================================
+   MEDICS PHARMACY MANAGEMENT SYSTEM
+   CUSTOMERS MODULE
+   CUSTOMERS | ADD CUSTOMER | BILLING | PAYMENT
+========================================================= */
+
+/* =========================================================
+   GLOBAL MODULE SETTINGS
+========================================================= */
+
+:host {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 100%;
+  box-sizing: border-box;
+  font-family: "Inter", "Segoe UI", Arial, sans-serif;
+  color: #26364a;
+  font-size: 13px;
+}
+
+.customers-module,
+.customers-module * {
+  box-sizing: border-box;
+}
+
+.customers-module {
+  width: 100%;
+  min-width: 0;
+  min-height: 100%;
+  padding: 22px;
+  background: #f5f7fb;
+  color: #26364a;
+}
+
+.customers-module button,
+.customers-module input,
+.customers-module select,
+.customers-module textarea {
+  font: inherit;
+}
+
+.customers-module button {
+  cursor: pointer;
+}
+
+.customers-module button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.customers-module input,
+.customers-module select {
+  outline: none;
+}
+
+/* =========================================================
+   PAGE BREADCRUMB
+========================================================= */
+
+.customers-module .page-breadcrumb {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin-bottom: 20px;
+  color: #8793a5;
+  font-size: 12px;
+}
+
+.customers-module .page-breadcrumb span {
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.customers-module .page-breadcrumb span:hover {
+  color: #174783;
+}
+
+.customers-module .page-breadcrumb .arrow {
+  color: #b5bfcc;
+  font-size: 16px;
+  cursor: default;
+}
+
+.customers-module .page-breadcrumb strong {
+  color: #173d73;
+  font-weight: 700;
+}
+
+/* =========================================================
+   PAGE HEADING
+========================================================= */
+
+.customers-module .page-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  margin-bottom: 22px;
+}
+
+.customers-module .page-heading h2 {
+  margin: 0 0 6px;
+  color: #173d73;
+  font-size: 23px;
+  font-weight: 750;
+  letter-spacing: -0.4px;
+}
+
+.customers-module .page-heading p {
+  margin: 0;
+  color: #8290a3;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+/* =========================================================
+   BUTTONS
+========================================================= */
+
+.customers-module .primary-btn,
+.customers-module .secondary-btn {
+  min-height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 9px 16px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 650;
+  white-space: nowrap;
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    transform 0.2s ease;
+}
+
+.customers-module .primary-btn {
+  border: 1px solid #174783;
+  background: #174783;
+  color: #ffffff;
+}
+
+.customers-module .primary-btn:hover:not(:disabled) {
+  background: #103765;
+  border-color: #103765;
+  box-shadow: 0 4px 10px rgba(23, 71, 131, 0.16);
+}
+
+.customers-module .secondary-btn {
+  border: 1px solid #d6deea;
+  background: #ffffff;
+  color: #34465e;
+}
+
+.customers-module .secondary-btn:hover:not(:disabled) {
+  background: #f0f5fb;
+  border-color: #9eb5d2;
+  color: #174783;
+}
+
+.customers-module button:focus-visible,
+.customers-module input:focus-visible,
+.customers-module select:focus-visible {
+  outline: 2px solid rgba(38, 111, 190, 0.35);
+  outline-offset: 2px;
+}
+
+/* =========================================================
+   CONTENT CARD
+========================================================= */
+
+.customers-module .content-card {
+  width: 100%;
+  min-width: 0;
+  padding: 19px;
+  margin-bottom: 20px;
+  background: #ffffff;
+  border: 1px solid #e6ebf2;
+  border-radius: 9px;
+  box-shadow: 0 2px 8px rgba(25, 47, 77, 0.035);
+}
+
+/* =========================================================
+   TOOLBAR AND SEARCH
+========================================================= */
+
+.customers-module .toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-bottom: 17px;
+}
+
+.customers-module .search-box {
+  width: min(100%, 390px);
+  min-height: 39px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 0 12px;
+  background: #ffffff;
+  border: 1px solid #dce3ed;
+  border-radius: 6px;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.customers-module .search-box:focus-within {
+  border-color: #3979bd;
+  box-shadow: 0 0 0 3px rgba(57, 121, 189, 0.08);
+}
+
+.customers-module .search-box > span {
+  color: #8292a8;
+  font-size: 19px;
+  line-height: 1;
+}
+
+.customers-module .search-box input {
+  width: 100%;
+  min-width: 0;
+  height: 36px;
+  padding: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: #34465e;
+  font-size: 12px;
+}
+
+.customers-module .search-box input::placeholder {
+  color: #a0aaba;
+}
+
+.customers-module .record-count {
+  color: #61738b;
+  font-size: 12px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+/* =========================================================
+   TABLE WRAPPER
+========================================================= */
+
+.customers-module .table-wrapper {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  border: 1px solid #e7ecf2;
+  border-radius: 7px;
+  scrollbar-width: thin;
+  scrollbar-color: #bdc9d8 #f2f5f8;
+}
+
+.customers-module .table-wrapper::-webkit-scrollbar {
+  height: 7px;
+}
+
+.customers-module .table-wrapper::-webkit-scrollbar-track {
+  background: #f2f5f8;
+}
+
+.customers-module .table-wrapper::-webkit-scrollbar-thumb {
+  background: #bdc9d8;
+  border-radius: 10px;
+}
+
+.customers-module .table-wrapper::-webkit-scrollbar-thumb:hover {
+  background: #91a4bb;
+}
+
+/* =========================================================
+   GENERAL TABLE STYLING
+========================================================= */
+
+.customers-module table {
+  width: 100%;
+  border-collapse: collapse;
+  border-spacing: 0;
+  color: #35465d;
+  font-size: 12px;
+}
+
+.customers-module table th {
+  padding: 13px 12px;
+  background: #f1f5fa;
+  color: #41536b;
+  border-bottom: 1px solid #dfe6ef;
+  text-align: left;
+  font-size: 11px;
+  font-weight: 750;
+  white-space: nowrap;
+}
+
+.customers-module table td {
+  padding: 12px;
+  border-bottom: 1px solid #edf0f4;
+  text-align: left;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.customers-module table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.customers-module table tbody tr:hover {
+  background: #f8fafd;
+}
+
+/* =========================================================
+   CUSTOMERS TABLE
+========================================================= */
+
+.customers-module .customers-table {
+  min-width: 900px;
+}
+
+.customers-module .customers-table th:first-child,
+.customers-module .customers-table td:first-child {
+  width: 55px;
+  text-align: center;
+}
+
+.customers-module .customers-table .customer-row {
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.customers-module .customers-table .customer-row:hover {
+  background: #edf5ff;
+}
+
+.customers-module .customers-table .customer-row:focus-visible {
+  outline: 2px solid #3979bd;
+  outline-offset: -2px;
+}
+
+.customers-module .patient-number {
+  color: #174783;
+  font-weight: 700;
+}
+
+.customers-module .customer-name {
+  color: #283b55;
+  font-weight: 650;
+}
+
+.customers-module .billing-type-label {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 9px;
+  border: 1px solid #d9e6f5;
+  border-radius: 20px;
+  background: #eff5fc;
+  color: #28598d;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.customers-module .empty-state {
+  padding: 28px 15px !important;
+  color: #8996a7;
+  text-align: center !important;
+  font-size: 12px;
+}
+
+/* =========================================================
+   TABLE HINT
+========================================================= */
+
+.customers-module .table-hint {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+  color: #8492a4;
+  font-size: 11px;
+}
+
+.customers-module .table-hint span {
+  color: #3979bd;
+  font-size: 15px;
+}
+
+/* =========================================================
+   PAGINATION
+========================================================= */
+
+.customers-module .pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 15px 2px 3px;
+}
+
+.customers-module .pagination-info {
+  color: #8290a2;
+  font-size: 11px;
+}
+
+.customers-module .pagination-controls {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.customers-module .page-btn {
+  min-width: 70px;
+  min-height: 30px;
+  padding: 6px 11px;
+  border: 1px solid #dce3ed;
+  border-radius: 5px;
+  background: #ffffff;
+  color: #465a74;
+  font-size: 11px;
+  font-weight: 600;
+  transition: all 0.2s ease;
+}
+
+.customers-module .page-btn:hover:not(:disabled) {
+  background: #edf4fc;
+  border-color: #9cb6d5;
+  color: #174783;
+}
+
+.customers-module .page-number {
+  min-width: 60px;
+  color: #60728a;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.customers-module .page-number.active {
+  color: #174783;
+}
+
+/* =========================================================
+   ADD CUSTOMER FORM
+========================================================= */
+
+.customers-module .form-card {
+  max-width: 100%;
+  padding: 24px;
+}
+
+.customers-module .form-card h3 {
+  margin: 0 0 22px;
+  padding-bottom: 13px;
+  border-bottom: 1px solid #e9edf3;
+  color: #263d5b;
+  font-size: 15px;
+  font-weight: 750;
+}
+
+.customers-module .form-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 19px 20px;
+}
+
+.customers-module .form-grid label,
+.customers-module .modal-filters label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  color: #4a5b71;
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.customers-module .form-grid label > span,
+.customers-module .payment-input-section label > span {
+  color: #d34b4b;
+}
+
+.customers-module .form-grid input,
+.customers-module .form-grid select,
+.customers-module .modal-filters select {
+  width: 100%;
+  min-width: 0;
+  height: 39px;
+  padding: 0 11px;
+  border: 1px solid #dce3ed;
+  border-radius: 5px;
+  background: #ffffff;
+  color: #35465d;
+  font-size: 12px;
+  font-weight: 450;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.customers-module .form-grid input:focus,
+.customers-module .form-grid select:focus,
+.customers-module .modal-filters select:focus {
+  border-color: #3979bd;
+  box-shadow: 0 0 0 3px rgba(57, 121, 189, 0.08);
+}
+
+.customers-module .form-grid input::placeholder {
+  color: #a0aaba;
+}
+
+.customers-module .form-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 27px;
+  padding-top: 18px;
+  border-top: 1px solid #edf0f4;
+}
+
+/* =========================================================
+   BILLING INFORMATION
+========================================================= */
+
+.customers-module .billing-information {
+  padding: 21px;
+}
+
+.customers-module .section-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+
+.customers-module .section-title h3 {
+  margin: 0;
+  color: #263d5b;
+  font-size: 15px;
+  font-weight: 750;
+}
+
+.customers-module .billing-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.customers-module .input-with-action {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+}
+
+.customers-module .input-with-action input {
+  flex: 1;
+  min-width: 0;
+}
+
+.customers-module .input-with-action button {
+  height: 39px;
+  padding: 0 12px;
+  border: 1px solid #cbd9e9;
+  border-radius: 5px;
+  background: #edf4fc;
+  color: #174783;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.customers-module .input-with-action button:hover {
+  background: #dfeafa;
+}
+
+/* =========================================================
+   BILLING TOOLBAR
+========================================================= */
+
+.customers-module .billing-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 15px;
+  margin: 25px 0 16px;
+}
+
+.customers-module .billing-toolbar h3 {
+  margin: 0 0 5px;
+  color: #263d5b;
+  font-size: 16px;
+  font-weight: 750;
+}
+
+.customers-module .billing-toolbar p {
+  margin: 0;
+  color: #8793a4;
+  font-size: 11px;
+}
+
+/* =========================================================
+   BILLING TABS
+========================================================= */
+
+.customers-module .billing-tabs {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  margin-bottom: 13px;
+  padding: 5px;
+  overflow-x: auto;
+  border: 1px solid #e4eaf2;
+  border-radius: 7px;
+  background: #ffffff;
+  scrollbar-width: thin;
+}
+
+.customers-module .billing-tabs button {
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex: 0 0 auto;
+  padding: 7px 13px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: transparent;
+  color: #64758b;
+  font-size: 11px;
+  font-weight: 650;
+  white-space: nowrap;
+  transition: all 0.2s ease;
+}
+
+.customers-module .billing-tabs button:hover {
+  background: #f0f5fb;
+  color: #174783;
+}
+
+.customers-module .billing-tabs button.active {
+  border-color: #d8e6f6;
+  background: #eaf2fc;
+  color: #174783;
+}
+
+.customers-module .billing-tabs button span {
+  min-width: 20px;
+  height: 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 5px;
+  border-radius: 12px;
+  background: #e4eaf2;
+  color: #586b83;
+  font-size: 10px;
+  font-weight: 750;
+}
+
+.customers-module .billing-tabs button.active span {
+  background: #174783;
+  color: #ffffff;
+}
+
+/* =========================================================
+   BILLING ITEMS TABLE
+========================================================= */
+
+.customers-module .billing-items-card {
+  padding: 15px;
+}
+
+.customers-module .billing-table {
+  min-width: 1550px;
+}
+
+.customers-module .billing-table th,
+.customers-module .billing-table td {
+  padding: 11px 10px;
+}
+
+.customers-module .billing-table th {
+  font-size: 10px;
+}
+
+.customers-module .billing-table td {
+  font-size: 11px;
+}
+
+.customers-module .billing-table th:first-child,
+.customers-module .billing-table td:first-child {
+  text-align: center;
+}
+
+.customers-module .billing-table td:nth-child(2) {
+  color: #304966;
+  font-weight: 650;
+}
+
+.customers-module .table-input {
+  width: 100%;
+  min-width: 75px;
+  height: 30px;
+  padding: 5px 7px;
+  border: 1px solid #dce3ed;
+  border-radius: 4px;
+  background: #ffffff;
+  color: #35465d;
+  font-size: 11px;
+}
+
+.customers-module .table-input:focus {
+  border-color: #3979bd;
+  background: #fbfdff;
+}
+
+.customers-module .action-cell {
+  display: table-cell;
+  white-space: nowrap;
+}
+
+.customers-module .small-action {
+  min-height: 27px;
+  padding: 5px 10px;
+  border: 1px solid #c8d9ed;
+  border-radius: 4px;
+  background: #edf4fc;
+  color: #174783;
+  font-size: 10px;
+  font-weight: 700;
+  transition: all 0.2s ease;
+}
+
+.customers-module .small-action:hover {
+  border-color: #174783;
+  background: #174783;
+  color: #ffffff;
+}
+
+.customers-module .danger-icon {
+  width: 27px;
+  height: 27px;
+  margin-left: 5px;
+  border: 1px solid #f0d2d2;
+  border-radius: 4px;
+  background: #fff5f5;
+  color: #c34242;
+  font-size: 18px;
+  line-height: 1;
+  transition: all 0.2s ease;
+}
+
+.customers-module .danger-icon:hover {
+  border-color: #c34242;
+  background: #c34242;
+  color: #ffffff;
+}
+
+/* =========================================================
+   BILLING TOTALS
+========================================================= */
+
+.customers-module .totals-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 25px;
+  margin-top: 17px;
+  padding: 14px 4px 2px;
+  border-top: 1px solid #e9edf3;
+}
+
+.customers-module .totals-row span {
+  color: #718197;
+  font-size: 11px;
+}
+
+.customers-module .totals-row strong {
+  margin-left: 5px;
+  color: #174783;
+  font-size: 12px;
+  font-weight: 750;
+}
+
+/* =========================================================
+   BILLING BOTTOM ACTIONS
+========================================================= */
+
+.customers-module .billing-bottom-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 15px;
+  margin: 20px 0 25px;
+}
+
+.customers-module .utility-actions,
+.customers-module .main-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.customers-module .main-actions .primary-btn {
+  background: #174783;
+}
+
+/* =========================================================
+   SIDE PANELS
+========================================================= */
+
+.customers-module .side-panel {
+  margin-top: 17px;
+  padding: 18px;
+}
+
+.customers-module .panel-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 15px;
+}
+
+.customers-module .panel-heading h3 {
+  margin: 0;
+  color: #263d5b;
+  font-size: 14px;
+  font-weight: 750;
+}
+
+.customers-module .panel-heading > button {
+  min-height: 29px;
+  padding: 5px 12px;
+  border: 1px solid #e2caca;
+  border-radius: 5px;
+  background: #fff5f5;
+  color: #b84646;
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.customers-module .panel-heading > button:hover {
+  background: #b84646;
+  color: #ffffff;
+}
+
+.customers-module .side-panel table {
+  min-width: 550px;
+}
+
+/* =========================================================
+   ADD PHARMACY ITEM MODAL
+========================================================= */
+
+.customers-module .modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  overflow-y: auto;
+  background: rgba(12, 27, 47, 0.58);
+  backdrop-filter: blur(3px);
+}
+
+.customers-module .item-modal {
+  width: 100%;
+  max-width: 1120px;
+  max-height: calc(100vh - 40px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid #e0e7f0;
+  border-radius: 10px;
+  background: #ffffff;
+  box-shadow: 0 18px 55px rgba(0, 0, 0, 0.2);
+}
+
+.customers-module .modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 19px 22px;
+  border-bottom: 1px solid #e8edf3;
+  background: #ffffff;
+}
+
+.customers-module .modal-header h2 {
+  margin: 0 0 5px;
+  color: #173d73;
+  font-size: 17px;
+  font-weight: 750;
+}
+
+.customers-module .modal-header p {
+  margin: 0;
+  color: #8592a4;
+  font-size: 11px;
+}
+
+.customers-module .modal-close {
+  width: 32px;
+  height: 32px;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #e5eaf0;
+  border-radius: 5px;
+  background: #f7f9fc;
+  color: #66768a;
+  font-size: 21px;
+  line-height: 1;
+  transition: all 0.2s ease;
+}
+
+.customers-module .modal-close:hover {
+  border-color: #e4bebe;
+  background: #fff0f0;
+  color: #c34242;
+}
+
+/* =========================================================
+   PHARMACY MODAL FILTERS
+========================================================= */
+
+.customers-module .modal-filters {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 13px;
+  padding: 18px 22px 12px;
+}
+
+.customers-module .modal-search {
+  width: auto;
+  margin: 0 22px 15px;
+}
+
+.customers-module .modal-table {
+  margin: 0 22px;
+  width: calc(100% - 44px);
+  max-height: 340px;
+  overflow: auto;
+}
+
+.customers-module .modal-table table {
+  min-width: 850px;
+}
+
+.customers-module .modal-table th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: #edf3fa;
+}
+
+.customers-module .quantity-control {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.customers-module .quantity-control button {
+  width: 25px;
+  height: 25px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #d4dfec;
+  border-radius: 4px;
+  background: #f1f6fc;
+  color: #174783;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.customers-module .quantity-control button:hover {
+  background: #174783;
+  color: #ffffff;
+}
+
+.customers-module .quantity-control span {
+  min-width: 18px;
+  color: #34465e;
+  text-align: center;
+  font-weight: 700;
+}
+
+.customers-module .modal-pagination {
+  padding: 12px 22px;
+}
+
+/* =========================================================
+   PHARMACY MODAL FOOTER
+========================================================= */
+
+.customers-module .modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 15px;
+  margin-top: 12px;
+  padding: 15px 22px;
+  border-top: 1px solid #e8edf3;
+  background: #f9fbfd;
+}
+
+.customers-module .modal-summary {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 20px;
+}
+
+.customers-module .modal-summary span {
+  color: #75849a;
+  font-size: 11px;
+}
+
+.customers-module .modal-summary strong {
+  margin-left: 4px;
+  color: #174783;
+  font-size: 12px;
+  font-weight: 750;
+}
+
+.customers-module .modal-footer-actions {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+/* =========================================================
+   PAYMENT POPUP OVERLAY
+========================================================= */
+
+.customers-module .payment-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  overflow-y: auto;
+  background: rgba(10, 25, 45, 0.66);
+  backdrop-filter: blur(4px);
+}
+
+/* =========================================================
+   PAYMENT MODAL
+========================================================= */
+
+.customers-module .payment-modal {
+  width: 100%;
+  max-width: 570px;
+  max-height: calc(100vh - 40px);
+  overflow-y: auto;
+  border: 1px solid #e0e7f0;
+  border-radius: 11px;
+  background: #ffffff;
+  box-shadow: 0 20px 65px rgba(0, 0, 0, 0.24);
+  animation: paymentModalOpen 0.22s ease-out;
+}
+
+@keyframes paymentModalOpen {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.985);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* =========================================================
+   PAYMENT HEADER
+========================================================= */
+
+.customers-module .payment-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 20px 23px;
+  border-bottom: 1px solid #e9edf3;
+}
+
+.customers-module .payment-modal-header h2 {
+  margin: 0 0 5px;
+  color: #173d73;
+  font-size: 18px;
+  font-weight: 750;
+}
+
+.customers-module .payment-modal-header p {
+  margin: 0;
+  color: #8995a6;
+  font-size: 11px;
+}
+
+/* =========================================================
+   PAYMENT CUSTOMER INFORMATION
+========================================================= */
+
+.customers-module .payment-customer-info {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 15px;
+  padding: 19px 23px;
+  background: #f8fafd;
+  border-bottom: 1px solid #edf0f4;
+}
+
+.customers-module .payment-customer-info > div {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.customers-module .payment-customer-info > div span {
+  color: #8a96a7;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.customers-module .payment-customer-info > div strong {
+  overflow-wrap: anywhere;
+  color: #344a65;
+  font-size: 12px;
+  font-weight: 750;
+}
+
+/* =========================================================
+   PAYMENT AMOUNT DUE
+========================================================= */
+
+.customers-module .payment-amount-section {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 23px 20px;
+  background: #eff5fc;
+  text-align: center;
+}
+
+.customers-module .payment-amount-section > span {
+  color: #62768f;
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.customers-module .payment-amount-section h1 {
+  margin: 9px 0 6px;
+  color: #174783;
+  font-size: 29px;
+  font-weight: 800;
+  letter-spacing: -0.7px;
+  overflow-wrap: anywhere;
+}
+
+.customers-module .payment-amount-section small {
+  color: #8292a7;
+  font-size: 10px;
+}
+
+/* =========================================================
+   PAYMENT INPUT
+========================================================= */
+
+.customers-module .payment-input-section {
+  padding: 19px 23px 10px;
+}
+
+.customers-module .payment-input-section label {
+  display: block;
+  margin-bottom: 9px;
+  color: #40536b;
+  font-size: 11px;
+  font-weight: 750;
+}
+
+.customers-module .payment-input-wrapper {
+  display: flex;
+  align-items: center;
+  height: 46px;
+  overflow: hidden;
+  border: 1px solid #cbd8e8;
+  border-radius: 6px;
+  background: #ffffff;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.customers-module .payment-input-wrapper:focus-within {
+  border-color: #3979bd;
+  box-shadow: 0 0 0 3px rgba(57, 121, 189, 0.09);
+}
+
+.customers-module .payment-input-wrapper > span {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  padding: 0 13px;
+  border-right: 1px solid #e3e9f1;
+  background: #f5f8fc;
+  color: #174783;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.customers-module .payment-input-wrapper input {
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  padding: 0 13px;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: #263d5b;
+  font-size: 16px;
+  font-weight: 750;
+}
+
+.customers-module .payment-input-wrapper input::placeholder {
+  color: #a5afbd;
+  font-size: 12px;
+  font-weight: 450;
+}
+
+.customers-module .payment-input-section > small {
+  display: block;
+  margin-top: 7px;
+  color: #97a2b1;
+  font-size: 10px;
+}
+
+/* =========================================================
+   PAYMENT CALCULATION
+========================================================= */
+
+.customers-module .payment-calculation {
+  margin: 13px 23px 0;
+  padding: 14px 15px;
+  border: 1px solid #e5eaf1;
+  border-radius: 7px;
+  background: #fbfcfe;
+}
+
+.customers-module .calculation-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 8px 0;
+  border-bottom: 1px solid #edf0f4;
+}
+
+.customers-module .calculation-row:last-child {
+  border-bottom: none;
+}
+
+.customers-module .calculation-row span {
+  color: #718198;
+  font-size: 11px;
+}
+
+.customers-module .calculation-row strong {
+  color: #344a65;
+  font-size: 12px;
+  font-weight: 750;
+  text-align: right;
+}
+
+.customers-module .calculation-result {
+  margin-top: 3px;
+  padding-top: 12px;
+}
+
+.customers-module .calculation-result span,
+.customers-module .calculation-result strong {
+  color: #174783;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+/* =========================================================
+   PAYMENT STATUS
+========================================================= */
+
+.customers-module .payment-status {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin: 14px 23px 0;
+  padding: 12px 14px;
+  border: 1px solid #f0d9b3;
+  border-radius: 6px;
+  background: #fff9ed;
+}
+
+.customers-module .payment-status strong {
+  color: #a66a16;
+  font-size: 11px;
+  font-weight: 750;
+}
+
+.customers-module .payment-status span {
+  color: #987d55;
+  font-size: 10px;
+}
+
+.customers-module .payment-status.payment-success {
+  border-color: #c7e5d4;
+  background: #f0faf4;
+}
+
+.customers-module .payment-status.payment-success strong {
+  color: #287b4c;
+}
+
+.customers-module .payment-status.payment-success span {
+  color: #56846a;
+}
+
+.customers-module .payment-status.payment-warning {
+  border-color: #f0d9b3;
+  background: #fff9ed;
+}
+
+/* =========================================================
+   PAYMENT FOOTER
+========================================================= */
+
+.customers-module .payment-modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 19px;
+  padding: 16px 23px;
+  border-top: 1px solid #e9edf3;
+  background: #fafbfd;
+}
+
+.customers-module .confirm-payment-btn {
+  min-height: 39px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 9px 17px;
+  border: 1px solid #174783;
+  border-radius: 6px;
+  background: #174783;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 750;
+  transition: all 0.2s ease;
+}
+
+.customers-module .confirm-payment-btn:hover:not(:disabled) {
+  border-color: #103765;
+  background: #103765;
+  box-shadow: 0 4px 10px rgba(23, 71, 131, 0.17);
+}
+
+.customers-module .confirm-payment-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* =========================================================
+   RESPONSIVE: TABLETS
+========================================================= */
+
+@media (max-width: 1100px) {
+  .customers-module {
+    padding: 18px;
+  }
+
+  .customers-module .form-grid,
+  .customers-module .billing-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .customers-module .modal-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .customers-module .billing-bottom-actions {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .customers-module .main-actions,
+  .customers-module .utility-actions {
+    width: 100%;
+  }
+}
+
+/* =========================================================
+   RESPONSIVE: SMALL TABLETS
+========================================================= */
+
+@media (max-width: 768px) {
+  .customers-module {
+    padding: 14px;
+  }
+
+  .customers-module .page-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .customers-module .page-heading > button {
+    align-self: flex-start;
+  }
+
+  .customers-module .content-card {
+    padding: 14px;
+  }
+
+  .customers-module .form-card {
+    padding: 17px;
+  }
+
+  .customers-module .form-grid,
+  .customers-module .billing-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 15px;
+  }
+
+  .customers-module .toolbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .customers-module .search-box {
+    width: 100%;
+  }
+
+  .customers-module .record-count {
+    align-self: flex-start;
+  }
+
+  .customers-module .billing-toolbar {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .customers-module .billing-toolbar > button {
+    width: 100%;
+  }
+
+  .customers-module .totals-row {
+    justify-content: flex-start;
+    gap: 12px 20px;
+  }
+
+  .customers-module .pagination {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .customers-module .pagination-controls {
+    width: 100%;
+    justify-content: flex-end;
+  }
+
+  .customers-module .item-modal {
+    max-height: calc(100vh - 24px);
+  }
+
+  .customers-module .modal-overlay {
+    padding: 12px;
+  }
+
+  .customers-module .modal-header,
+  .customers-module .modal-filters {
+    padding-left: 15px;
+    padding-right: 15px;
+  }
+
+  .customers-module .modal-search {
+    margin-left: 15px;
+    margin-right: 15px;
+  }
+
+  .customers-module .modal-table {
+    width: calc(100% - 30px);
+    margin-left: 15px;
+    margin-right: 15px;
+  }
+
+  .customers-module .modal-footer {
+    align-items: flex-start;
+    flex-direction: column;
+    padding: 14px 15px;
+  }
+
+  .customers-module .modal-footer-actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+}
+
+/* =========================================================
+   RESPONSIVE: MOBILE
+========================================================= */
+
+@media (max-width: 520px) {
+  .customers-module {
+    padding: 11px;
+  }
+
+  .customers-module .page-heading h2 {
+    font-size: 20px;
+  }
+
+  .customers-module .form-grid,
+  .customers-module .billing-grid,
+  .customers-module .modal-filters {
+    grid-template-columns: 1fr;
+  }
+
+  .customers-module .form-actions {
+    flex-direction: column-reverse;
+  }
+
+  .customers-module .form-actions button {
+    width: 100%;
+  }
+
+  .customers-module .utility-actions,
+  .customers-module .main-actions {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+
+  .customers-module .utility-actions button,
+  .customers-module .main-actions button {
+    width: 100%;
+  }
+
+  .customers-module .totals-row {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .customers-module .modal-footer-actions {
+    flex-direction: column-reverse;
+  }
+
+  .customers-module .modal-footer-actions button {
+    width: 100%;
+  }
+
+  .customers-module .payment-overlay {
+    align-items: center;
+    padding: 10px;
+  }
+
+  .customers-module .payment-modal {
+    max-height: calc(100vh - 20px);
+  }
+
+  .customers-module .payment-modal-header {
+    padding: 16px;
+  }
+
+  .customers-module .payment-customer-info {
+    padding: 15px;
+    gap: 12px;
+  }
+
+  .customers-module .payment-amount-section {
+    padding: 20px 12px;
+  }
+
+  .customers-module .payment-amount-section h1 {
+    font-size: 24px;
+  }
+
+  .customers-module .payment-input-section {
+    padding: 17px 15px 8px;
+  }
+
+  .customers-module .payment-calculation {
+    margin-left: 15px;
+    margin-right: 15px;
+  }
+
+  .customers-module .payment-status {
+    margin-left: 15px;
+    margin-right: 15px;
+  }
+
+  .customers-module .payment-modal-footer {
+    padding: 14px 15px;
+  }
+
+  .customers-module .payment-modal-footer button {
+    flex: 1;
+  }
+}
+
+/* =========================================================
+   REDUCED MOTION
+========================================================= */
+
+@media (prefers-reduced-motion: reduce) {
+  .customers-module *,
+  .customers-module *::before,
+  .customers-module *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

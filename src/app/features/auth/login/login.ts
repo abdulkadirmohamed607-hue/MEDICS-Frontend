@@ -1,6 +1,8 @@
+
 import { Component } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
+import { AuthService } from '../../../core/services/auth.service';
 
 interface DemoUser {
   username: string;
@@ -10,6 +12,7 @@ interface DemoUser {
 
 @Component({
   selector: 'app-login',
+  standalone: true,
   imports: [FormsModule],
   templateUrl: './login.html',
   styleUrl: './login.css'
@@ -21,7 +24,6 @@ export class Login {
 
   showPassword = false;
   isLoading = false;
-
   errorMessage = '';
 
   demoUsers: DemoUser[] = [
@@ -42,7 +44,10 @@ export class Login {
     }
   ];
 
-  constructor(private router: Router) {}
+  constructor(
+    private readonly router: Router,
+    private readonly authService: AuthService
+  ) {}
 
   login(): void {
 
@@ -60,37 +65,29 @@ export class Login {
 
     setTimeout(() => {
 
-      const user = this.demoUsers.find(
+      const demoUser = this.demoUsers.find(
         account =>
           account.username === username &&
           account.password === password
       );
 
-      if (!user) {
-
+      if (!demoUser) {
         this.isLoading = false;
-
-        this.errorMessage =
-          'Invalid username or password.';
-
+        this.errorMessage = 'Invalid username or password.';
         return;
       }
 
-      /*
-       * DEMO SESSION
-       * This will later be replaced by
-       * real backend authentication.
-       */
-
-      localStorage.setItem(
-        'medics_user',
-        JSON.stringify({
-          username: user.username,
-          role: user.role
-        })
+      const success = this.authService.login(
+        demoUser.username,
+        demoUser.password
       );
 
       this.isLoading = false;
+
+      if (!success) {
+        this.errorMessage = 'Unable to create user session.';
+        return;
+      }
 
       this.router.navigate(['/dashboard']);
 

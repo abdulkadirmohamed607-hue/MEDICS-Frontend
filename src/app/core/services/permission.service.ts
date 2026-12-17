@@ -1,3 +1,4 @@
+
 import {
   Injectable,
   signal
@@ -8,6 +9,7 @@ import { User } from '../models/user';
 
 import { RoleService } from './role.service';
 
+type UserRole = 'Admin' | 'Manager' | 'Dispenser';
 
 @Injectable({
   providedIn: 'root'
@@ -16,14 +18,11 @@ export class PermissionService {
 
   // =========================================================
   // CURRENT ROLE
+  // Null means no authenticated user.
   // =========================================================
 
   private readonly currentRole =
-    signal<
-      'Admin'
-      | 'Manager'
-      | 'Dispenser'
-    >('Admin');
+    signal<UserRole | null>(null);
 
 
   // =========================================================
@@ -40,13 +39,10 @@ export class PermissionService {
 
 
   // =========================================================
-  // CURRENT ROLE
+  // GET CURRENT ROLE
   // =========================================================
 
-  getCurrentRole():
-    'Admin'
-    | 'Manager'
-    | 'Dispenser' {
+  getCurrentRole(): UserRole | null {
 
     return this.currentRole();
 
@@ -58,10 +54,7 @@ export class PermissionService {
   // =========================================================
 
   setCurrentRole(
-    role:
-      'Admin'
-      | 'Manager'
-      | 'Dispenser'
+    role: UserRole
   ): void {
 
     this.currentRole.set(role);
@@ -88,10 +81,23 @@ export class PermissionService {
   // GET CURRENT USER PERMISSIONS
   // =========================================================
 
-  getCurrentUserPermissions():
-    Permission[] {
+  getCurrentUserPermissions(): Permission[] {
 
     return this.currentUserPermissions();
+
+  }
+
+
+  // =========================================================
+  // CLEAR CURRENT USER
+  // LOGOUT / RESET SESSION
+  // =========================================================
+
+  clearCurrentUser(): void {
+
+    this.currentRole.set(null);
+
+    this.currentUserPermissions.set([]);
 
   }
 
@@ -104,11 +110,24 @@ export class PermissionService {
     permissionCode: string
   ): boolean {
 
+    const role = this.currentRole();
+
+    // -------------------------------------------------------
+    // NO AUTHENTICATED USER
+    // -------------------------------------------------------
+
+    if (!role) {
+
+      return false;
+
+    }
+
+
     // -------------------------------------------------------
     // ADMIN ALWAYS HAS EVERYTHING
     // -------------------------------------------------------
 
-    if (this.isAdmin()) {
+    if (role === 'Admin') {
 
       return true;
 
@@ -139,7 +158,7 @@ export class PermissionService {
     // -------------------------------------------------------
 
     return this.roleService.roleHasPermission(
-      this.currentRole(),
+      role,
       permissionCode
     );
 
@@ -147,13 +166,24 @@ export class PermissionService {
 
 
   // =========================================================
-  // CHECK USER PERMISSION
+  // CHECK SPECIFIC USER PERMISSION
   // =========================================================
 
   userHasPermission(
     user: User,
     permissionCode: string
   ): boolean {
+
+    // -------------------------------------------------------
+    // INACTIVE USER
+    // -------------------------------------------------------
+
+    if (!user.isActive) {
+
+      return false;
+
+    }
+
 
     // -------------------------------------------------------
     // ADMIN
@@ -167,7 +197,7 @@ export class PermissionService {
 
 
     // -------------------------------------------------------
-    // MANUAL USER PERMISSION
+    // MANUALLY ASSIGNED PERMISSION
     // -------------------------------------------------------
 
     const manualPermission =
@@ -197,7 +227,7 @@ export class PermissionService {
 
 
   // =========================================================
-  // CHECK ANY
+  // CHECK ANY PERMISSION
   // =========================================================
 
   hasAnyPermission(
@@ -213,7 +243,7 @@ export class PermissionService {
 
 
   // =========================================================
-  // CHECK ALL
+  // CHECK ALL PERMISSIONS
   // =========================================================
 
   hasAllPermissions(
@@ -262,59 +292,47 @@ export class PermissionService {
 
 
   // =========================================================
-  // USERS
+  // USERS PERMISSIONS
   // =========================================================
 
   canViewUsers(): boolean {
 
-    return this.hasPermission(
-      'users.view'
-    );
+    return this.hasPermission('users.view');
 
   }
 
 
   canCreateUsers(): boolean {
 
-    return this.hasPermission(
-      'users.create'
-    );
+    return this.hasPermission('users.create');
 
   }
 
 
   canEditUsers(): boolean {
 
-    return this.hasPermission(
-      'users.edit'
-    );
+    return this.hasPermission('users.edit');
 
   }
 
 
   canAssignRoles(): boolean {
 
-    return this.hasPermission(
-      'users.assign-role'
-    );
+    return this.hasPermission('users.assign-role');
 
   }
 
 
   canChangeUserStatus(): boolean {
 
-    return this.hasPermission(
-      'users.change-status'
-    );
+    return this.hasPermission('users.change-status');
 
   }
 
 
   canDeleteUsers(): boolean {
 
-    return this.hasPermission(
-      'users.delete'
-    );
+    return this.hasPermission('users.delete');
 
   }
 

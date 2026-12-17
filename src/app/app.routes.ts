@@ -1,21 +1,13 @@
-import { Routes } from '@angular/router';
 
+import { Routes } from '@angular/router';
 import { permissionGuard } from './core/guards/permission.guard';
+import { authGuard } from './core/guards/auth.guard';
 
 export const routes: Routes = [
 
-  // =========================================================
-  // DEFAULT ROUTE
-  // =========================================================
-  {
-    path: '',
-    redirectTo: 'login',
-    pathMatch: 'full'
-  },
-
-  // =========================================================
+  // ==========================================
   // LOGIN
-  // =========================================================
+  // ==========================================
   {
     path: 'login',
     loadComponent: () =>
@@ -23,144 +15,139 @@ export const routes: Routes = [
         .then(m => m.Login)
   },
 
-  // =========================================================
-  // DASHBOARD
-  // =========================================================
+  // ==========================================
+  // MAIN DASHBOARD
+  // ==========================================
+  {
+    path: '',
+    pathMatch: 'full',
+    redirectTo: 'login'
+  },
+
   {
     path: 'dashboard',
+    canActivate: [authGuard, permissionGuard],
+    data: { permission: 'dashboard.view' },
     loadComponent: () =>
       import('./features/dashboard/dashboard')
         .then(m => m.Dashboard)
   },
 
-  // =========================================================
+  // ==========================================
   // STORAGE
-  // Required permission: storage.view
-  // =========================================================
+  // ==========================================
   {
     path: 'storage',
-    canActivate: [permissionGuard],
-    data: {
-      permission: 'storage.view'
-    },
+    canActivate: [authGuard, permissionGuard],
+    data: { permission: 'storage.view' },
     loadComponent: () =>
       import('./features/storage/storage')
         .then(m => m.Storage)
   },
 
-  // =========================================================
-  // RECEIVING
-  // Required permission: receiving.view
-  // =========================================================
-  {
-  path: 'receiving',
-  canActivate: [permissionGuard],
-  data: {
-    permission: 'receiving.view'
-  },
-  loadComponent: () =>
-    import('./features/receiving/receiving')
-      .then(m => m.Receiving)
-},
-
-  // =========================================================
+  // ==========================================
   // POS
-  // Required permission: pos.view
-  // =========================================================
- {
-  path: 'pos',
-
-  canActivate: [permissionGuard],
-
-  data: {
-    permission: 'pos.view'
-  },
-
-  loadComponent: () =>
-    import('./features/pos/pos')
-      .then(m => m.Pos)
-},
-
-  // =========================================================
-  // STOCK TAKING
-  // Required permission: stock-taking.view
-  // =========================================================
+  // ==========================================
   {
-  path: 'stock-taking',
-
-  canActivate: [permissionGuard],
-
-  data: {
-    permission: 'stock-taking.view'
-  },
-
-  loadComponent: () =>
-    import('./features/stock-taking/stock-taking')
-      .then(m => m.StockTaking)
-},
-
-  // =========================================================
-  // REVENUE
-  // Required permission: revenue.view
-  // =========================================================
-  {
-    path: 'revenue',
-    canActivate: [permissionGuard],
-    data: {
-      permission: 'revenue.view'
-    },
+    path: 'pos',
+    canActivate: [authGuard, permissionGuard],
+    data: { permission: 'pos.view' },
     loadComponent: () =>
-      import('./features/revenue/revenue')
-        .then(m => m.Revenue)
+      import('./features/pos/pos')
+        .then(m => m.Pos),
+
+    children: [
+      {
+        path: '',
+        pathMatch: 'full',
+        redirectTo: 'customers'
+      },
+      {
+        path: 'dashboard',
+        loadComponent: () =>
+          import('./features/pos/dashboard/dashboard')
+            .then(m => m.Dashboard)
+      },
+      {
+        path: 'customers',
+        loadComponent: () =>
+          import('./features/pos/customers/customers')
+            .then(m => m.Customers)
+      }
+    ]
   },
 
-  // =========================================================
+  // ==========================================
   // REPORTS
-  // Required permission: reports.view
-  // =========================================================
+  // ==========================================
   {
     path: 'reports',
-    canActivate: [permissionGuard],
-    data: {
-      permission: 'reports.view'
-    },
+    canActivate: [authGuard],
     loadComponent: () =>
       import('./features/reports/reports')
         .then(m => m.Reports)
   },
 
-  // =========================================================
-  // USERS
-  // Required permission: users.view
-  // =========================================================
+  // ==========================================
+  // USER MANAGEMENT
+  // ==========================================
   {
-    path: 'users',
-    canActivate: [permissionGuard],
-    data: {
-      permission: 'users.view'
-    },
+    path: 'user-management',
+    canActivate: [authGuard, permissionGuard],
+    data: { permission: 'users.view' },
+
     loadComponent: () =>
-      import('./features/users/users')
-        .then(m => m.Users)
+      import('./features/user-management/user-management')
+        .then(m => m.UserManagement),
+
+    children: [
+      {
+        path: '',
+        pathMatch: 'full',
+        redirectTo: 'users'
+      },
+      {
+        path: 'users',
+        loadComponent: () =>
+          import('./features/users/users')
+            .then(m => m.Users)
+      },
+      {
+        path: 'roles-permissions',
+        loadComponent: () =>
+          import('./features/roles-permissions/roles-permissions')
+            .then(m => m.RolesPermissions)
+      }
+    ]
   },
 
-  //==========================================================
-  //Administration
-  //==========================================================
+  // ==========================================
+  // ADMINISTRATION
+  // ==========================================
   {
-  path: 'administration',
-  canActivate: [permissionGuard],
-  data: {
-    permission: 'administration.view'
+    path: 'administration',
+    canActivate: [authGuard, permissionGuard],
+    data: { permission: 'administration.view' },
+    loadComponent: () =>
+      import('./features/administration/administration')
+        .then(m => m.Administration)
   },
-  loadComponent: () =>
-    import('./features/administration/administration')
-      .then(m => m.Administration)
-},
 
-  // =========================================================
-  // UNKNOWN ROUTE
-  // =========================================================
+  // ==========================================
+  // SYSTEM SETTINGS
+  // ==========================================
+  {
+    path: 'administration/system-settings',
+    canActivate: [authGuard, permissionGuard],
+    data: { permission: 'administration.view' },
+    loadComponent: () =>
+      import('./features/administration/system-settings/system-settings')
+        .then(m => m.SystemSettings)
+  },
+
+  // ==========================================
+  // PAGE NOT FOUND
+  // ==========================================
   {
     path: '**',
     redirectTo: 'login'

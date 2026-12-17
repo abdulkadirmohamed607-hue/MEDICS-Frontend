@@ -1,366 +1,879 @@
 
-<div class="administration-page">
+<div class="administration-layout">
 
-  <!-- =====================================================
-       BACK TO DASHBOARD
-       ===================================================== -->
-
-  <div class="back-dashboard-wrapper">
-
-    <a
-      routerLink="/dashboard"
-      class="back-dashboard-btn"
-      title="Return to Dashboard">
-
-      <i class="bi bi-arrow-left"></i>
-
-      <span>Dashboard</span>
-
-    </a>
-
-  </div>
-
-
-  <!-- =====================================================
-       PAGE HEADER
-       ===================================================== -->
-
-  <header class="page-header">
-
-    <div class="page-title">
-
-      <div class="title-icon">
-
-        <i class="bi bi-shield-lock"></i>
-
+  <!-- TOP BAR -->
+  <header class="storage-topbar">
+    <div class="topbar-brand">
+      <div class="topbar-logo">
+        <i class="bi bi-capsule-pill"></i>
       </div>
-
-      <div>
-
-        <h1>Administration</h1>
-
-        <p>
-          Manage users, permissions and system configuration
-        </p>
-
+      <div class="topbar-brand-text">
+        <strong>MEDICS</strong>
+        <span>Pharmacy Management System</span>
       </div>
-
     </div>
 
+    <div class="topbar-actions">
+      <button type="button" class="topbar-notification" title="Notifications">
+        <i class="bi bi-bell"></i>
+        <span class="notification-dot"></span>
+      </button>
+
+      <div class="topbar-user">
+        <div class="user-avatar">
+          <i class="bi bi-person-fill"></i>
+        </div>
+        <div class="topbar-user-info">
+          <strong>{{ username }}</strong>
+          <span>{{ role }}</span>
+        </div>
+        <i class="bi bi-chevron-down user-dropdown-icon"></i>
+      </div>
+    </div>
   </header>
 
+  <!-- SIDEBAR -->
+  <aside class="storage-sidebar">
 
-  <!-- =====================================================
-       SUMMARY
-       ===================================================== -->
-
-  <section class="summary-grid">
-
-    <!-- USERS -->
-
-    <div class="summary-card">
-
-      <div class="summary-icon blue">
-
-        <i class="bi bi-people"></i>
-
+    <div class="sidebar-brand">
+      <div class="sidebar-icon">
+        <i class="bi bi-shield-lock"></i>
       </div>
-
-      <div>
-
-        <span>System Users</span>
-
-        <strong>
-          {{ userCount }}
-        </strong>
-
-        <small>
-          Active accounts
-        </small>
-
+      <div class="sidebar-brand-text">
+        <strong>Administration</strong>
+        <span>System Management</span>
       </div>
-
     </div>
 
+    <nav class="sidebar-navigation">
 
-    <!-- ROLES -->
+      <div class="sidebar-section-label">ADMINISTRATION</div>
 
-    <div class="summary-card">
+      <button
+        type="button"
+        class="sidebar-link"
+        [class.active]="activeModule === 'dashboard'"
+        (click)="backToAdministration()">
+        <i class="bi bi-speedometer2"></i>
+        <span>Administration Home</span>
+      </button>
 
-      <div class="summary-icon purple">
+      <!-- PHARMACY SETTINGS -->
+      <button
+        type="button"
+        class="sidebar-link"
+        [class.active]="activeModule === 'pharmacy'"
+        (click)="openModule('pharmacy')">
+        <i class="bi bi-capsule"></i>
+        <span>Pharmacy Settings</span>
+      </button>
 
+      <!-- AUDIT LOGS -->
+      <button
+        type="button"
+        class="sidebar-link"
+        [class.active]="activeModule === 'audit'"
+        (click)="openModule('audit')">
+        <i class="bi bi-journal-text"></i>
+        <span>Audit Logs</span>
+      </button>
+
+      <!-- SYSTEM SETTINGS DROPDOWN -->
+      <button
+        type="button"
+        class="sidebar-link sidebar-settings-toggle"
+        [class.active]="activeModule === 'system'"
+        [attr.aria-expanded]="settingsMenuOpen"
+        (click)="toggleSettingsMenu()">
+
+        <i class="bi bi-sliders"></i>
+        <span>System Settings</span>
+
+        <i
+          class="bi bi-chevron-down sidebar-link-chevron"
+          [class.rotated]="settingsMenuOpen">
+        </i>
+      </button>
+
+      @if (settingsMenuOpen) {
+        <div class="sidebar-settings-submenu">
+          @for (category of categories; track category.key) {
+            <button
+              type="button"
+              class="sidebar-submenu-link"
+              [class.active]="
+                activeModule === 'system' &&
+                selectedCategory === category.key
+              "
+              (click)="selectCategory(category.key)">
+              <i class="bi" [ngClass]="category.icon"></i>
+              <span>{{ category.label }}</span>
+            </button>
+          }
+        </div>
+      }
+
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="sidebar-footer-icon">
         <i class="bi bi-shield-check"></i>
-
       </div>
-
       <div>
-
-        <span>Roles</span>
-
-        <strong>
-          {{ roleCount }}
-        </strong>
-
-        <small>
-          Configured roles
-        </small>
-
+        <strong>System Protected</strong>
+        <span>Authorized access only</span>
       </div>
-
     </div>
 
+  </aside>
 
-    <!-- MODULES -->
+  <!-- MAIN CONTENT -->
+  <main class="administration-main">
+    <div class="administration-page">
 
-    <div class="summary-card">
+      <!-- DASHBOARD -->
+      @if (activeModule === 'dashboard') {
 
-      <div class="summary-icon green">
+        <div class="back-dashboard-wrapper">
+          <a routerLink="/dashboard" class="back-dashboard-btn">
+            <i class="bi bi-arrow-left"></i>
+            <span>Dashboard</span>
+          </a>
+        </div>
 
-        <i class="bi bi-grid"></i>
-
-      </div>
-
-      <div>
-
-        <span>Admin Modules</span>
-
-        <strong>
-          {{ totalModules }}
-        </strong>
-
-        <small>
-          Available controls
-        </small>
-
-      </div>
-
-    </div>
-
-
-    <!-- TASKS -->
-
-    <div class="summary-card">
-
-      <div class="summary-icon orange">
-
-        <i class="bi bi-exclamation-circle"></i>
-
-      </div>
-
-      <div>
-
-        <span>Pending Tasks</span>
-
-        <strong>
-          {{ pendingTasks }}
-        </strong>
-
-        <small>
-          Require attention
-        </small>
-
-      </div>
-
-    </div>
-
-  </section>
-
-
-  <!-- =====================================================
-       ADMINISTRATION CARD
-       ===================================================== -->
-
-  <section class="administration-card">
-
-    <!-- SECTION HEADER -->
-
-    <div class="section-header">
-
-      <div>
-
-        <h2>
-          Administration Center
-        </h2>
-
-        <p>
-          Select an administration function to continue
-        </p>
-
-      </div>
-
-    </div>
-
-
-    <!-- =================================================
-         MODULE GRID
-         ================================================= -->
-
-    <div class="admin-grid">
-
-      @for (
-        module of adminModules;
-        track module.title
-      ) {
-
-        <a
-          [routerLink]="module.route"
-          class="admin-module-card">
-
-          <!-- ICON -->
-
-          <div
-            class="module-icon"
-            [ngClass]="module.color">
-
-            <i
-              class="bi"
-              [ngClass]="module.icon">
-            </i>
-
-          </div>
-
-
-          <!-- CONTENT -->
-
-          <div class="module-content">
-
-            <div class="module-title-row">
-
-              <h3>
-                {{ module.title }}
-              </h3>
-
-              @if (module.count !== undefined) {
-
-                <span class="module-count">
-                  {{ module.count }}
-                </span>
-
-              }
-
+        <header class="page-header">
+          <div class="page-title">
+            <div class="title-icon">
+              <i class="bi bi-shield-lock"></i>
             </div>
+            <div>
+              <h1>Administration</h1>
+              <p>Manage users, permissions and system configuration</p>
+            </div>
+          </div>
+        </header>
 
+        <section class="summary-grid">
+
+          <div class="summary-card">
+            <div class="summary-icon blue">
+              <i class="bi bi-people"></i>
+            </div>
+            <div>
+              <span>System Users</span>
+              <strong>{{ userCount }}</strong>
+              <small>Active accounts</small>
+            </div>
+          </div>
+
+          <div class="summary-card">
+            <div class="summary-icon purple">
+              <i class="bi bi-shield-check"></i>
+            </div>
+            <div>
+              <span>Roles</span>
+              <strong>{{ roleCount }}</strong>
+              <small>Configured roles</small>
+            </div>
+          </div>
+
+          <div class="summary-card">
+            <div class="summary-icon green">
+              <i class="bi bi-grid"></i>
+            </div>
+            <div>
+              <span>Admin Modules</span>
+              <strong>{{ totalModules }}</strong>
+              <small>Available controls</small>
+            </div>
+          </div>
+
+          <div class="summary-card">
+            <div class="summary-icon orange">
+              <i class="bi bi-exclamation-circle"></i>
+            </div>
+            <div>
+              <span>Pending Tasks</span>
+              <strong>{{ pendingTasks }}</strong>
+              <small>Require attention</small>
+            </div>
+          </div>
+
+        </section>
+
+        <section class="administration-card">
+          <div class="section-header">
+            <div>
+              <h2>Administration Center</h2>
+              <p>Select an administration function to continue</p>
+            </div>
+          </div>
+
+          <div class="admin-grid">
+            @for (module of adminModules; track module.title) {
+              <button
+                type="button"
+                class="admin-module-card"
+                (click)="
+                  module.title === 'Pharmacy Settings'
+                    ? openModule('pharmacy')
+                    : module.title === 'Audit Logs'
+                      ? openModule('audit')
+                      : openModule('system')
+                ">
+
+                <div class="module-icon" [ngClass]="module.color">
+                  <i class="bi" [ngClass]="module.icon"></i>
+                </div>
+
+                <div class="module-content">
+                  <div class="module-title-row">
+                    <h3>{{ module.title }}</h3>
+                  </div>
+                  <p>{{ module.description }}</p>
+                </div>
+
+                <div class="module-arrow">
+                  <i class="bi bi-chevron-right"></i>
+                </div>
+              </button>
+            }
+          </div>
+        </section>
+
+        <section class="quick-actions-card">
+          <div class="quick-header">
+            <div>
+              <h2>Quick Actions</h2>
+              <p>Frequently used administration functions</p>
+            </div>
+          </div>
+
+          <div class="quick-actions">
+            <button type="button" class="quick-action blue"
+              (click)="quickAction('user')">
+              <i class="bi bi-person-plus"></i>
+              <span>Add User</span>
+            </button>
+
+            <button type="button" class="quick-action purple"
+              (click)="quickAction('roles')">
+              <i class="bi bi-shield-plus"></i>
+              <span>Manage Roles</span>
+            </button>
+
+            <button type="button" class="quick-action orange"
+              (click)="quickAction('settings')">
+              <i class="bi bi-sliders"></i>
+              <span>System Settings</span>
+            </button>
+          </div>
+        </section>
+
+        <section class="security-notice">
+          <div class="security-icon">
+            <i class="bi bi-shield-check"></i>
+          </div>
+          <div>
+            <h3>System Security</h3>
             <p>
-              {{ module.description }}
+              Administration functions should only be accessed by
+              authorized users. Review user permissions regularly
+              to maintain system security.
             </p>
-
           </div>
-
-
-          <!-- ARROW -->
-
-          <div class="module-arrow">
-
-            <i class="bi bi-chevron-right"></i>
-
-          </div>
-
-        </a>
+        </section>
 
       }
 
+      <!-- SYSTEM SETTINGS -->
+      @if (activeModule === 'system') {
+
+        <div class="settings-page">
+
+          <div class="settings-breadcrumb">
+            <button type="button" (click)="backToAdministration()">
+              Administration
+            </button>
+            <i class="bi bi-chevron-right"></i>
+            <span>System Settings</span>
+            <i class="bi bi-chevron-right"></i>
+            <strong>{{ currentCategory.label }}</strong>
+          </div>
+
+          <header class="settings-page-header">
+            <div class="settings-title-area">
+              <div class="settings-title-icon">
+                <i class="bi bi-sliders"></i>
+              </div>
+              <div>
+                <h1>{{ currentCategory.label }}</h1>
+                <p>{{ currentCategory.description }}</p>
+              </div>
+            </div>
+
+            <button type="button" class="settings-add-btn"
+              (click)="openAddForm()">
+              <i class="bi bi-plus-lg"></i>
+              Add {{ currentCategory.singular }}
+            </button>
+          </header>
+
+          <section class="settings-summary">
+            <div class="settings-summary-card">
+              <div class="settings-summary-icon blue">
+                <i class="bi bi-database"></i>
+              </div>
+              <div>
+                <span>Total Configurations</span>
+                <strong>{{ totalRecords }}</strong>
+              </div>
+            </div>
+
+            <div class="settings-summary-card">
+              <div class="settings-summary-icon purple">
+                <i class="bi bi-grid"></i>
+              </div>
+              <div>
+                <span>Categories</span>
+                <strong>{{ categoryCount }}</strong>
+              </div>
+            </div>
+
+            <div class="settings-summary-card">
+              <div class="settings-summary-icon green">
+                <i class="bi bi-check-circle"></i>
+              </div>
+              <div>
+                <span>Active Records</span>
+                <strong>{{ activeCount }}</strong>
+              </div>
+            </div>
+
+            <div class="settings-summary-card">
+              <div class="settings-summary-icon orange">
+                <i class="bi bi-pause-circle"></i>
+              </div>
+              <div>
+                <span>Inactive Records</span>
+                <strong>{{ inactiveCount }}</strong>
+              </div>
+            </div>
+          </section>
+
+          @if (successMessage) {
+            <div class="settings-alert success-alert">
+              <i class="bi bi-check-circle-fill"></i>
+              <span>{{ successMessage }}</span>
+              <button type="button" (click)="successMessage = ''">
+                <i class="bi bi-x-lg"></i>
+              </button>
+            </div>
+          }
+
+          <section class="settings-records-panel">
+            <div class="settings-records-heading">
+              <div>
+                <h2>{{ currentCategory.label }}</h2>
+                <p>Manage {{ currentCategory.label.toLowerCase() }} records</p>
+              </div>
+
+              <div class="settings-search">
+                <i class="bi bi-search"></i>
+                <input type="search"
+                  placeholder="Search records..."
+                  [(ngModel)]="searchTerm"
+                  name="settingsSearch">
+              </div>
+            </div>
+
+            <div class="settings-table-wrapper">
+              <table class="settings-table">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>Name</th>
+                    <th>Description</th>
+                    <th>Status</th>
+                    <th>Date Created</th>
+                    <th class="actions-column">Actions</th>
+                  </tr>
+                </thead>
+
+                <tbody>
+                  @for (record of filteredRecords; track record.id; let i = $index) {
+                    <tr>
+                      <td>{{ i + 1 }}</td>
+                      <td>
+                        <div class="record-name">
+                          <span class="record-icon">
+                            <i class="bi" [ngClass]="currentCategory.icon"></i>
+                          </span>
+                          <strong>{{ record.name }}</strong>
+                        </div>
+                      </td>
+                      <td>{{ record.description || '—' }}</td>
+                      <td>
+                        <span class="record-status"
+                          [class.status-active]="record.active"
+                          [class.status-inactive]="!record.active">
+                          {{ record.active ? 'Active' : 'Inactive' }}
+                        </span>
+                      </td>
+                      <td>{{ record.createdAt | date:'dd MMM yyyy' }}</td>
+                      <td>
+                        <div class="record-actions">
+                          <button type="button" class="record-action edit"
+                            title="Edit" (click)="openEditForm(record)">
+                            <i class="bi bi-pencil-square"></i>
+                          </button>
+                          <button type="button" class="record-action status"
+                            [title]="record.active ? 'Deactivate' : 'Activate'"
+                            (click)="toggleStatus(record)">
+                            <i class="bi"
+                              [ngClass]="record.active ? 'bi-toggle-on' : 'bi-toggle-off'">
+                            </i>
+                          </button>
+                          <button type="button" class="record-action delete"
+                            title="Delete" (click)="deleteRecord(record)">
+                            <i class="bi bi-trash3"></i>
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  } @empty {
+                    <tr>
+                      <td colspan="6" class="empty-records">
+                        <i class="bi bi-inbox"></i>
+                        <strong>No records found</strong>
+                        <span>Add a record or change your search.</span>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+
+            <div class="settings-table-footer">
+              Showing {{ filteredRecords.length }} of
+              {{ currentRecords.length }} records
+            </div>
+          </section>
+        </div>
+      }
+
+      <!-- PHARMACY SETTINGS -->
+      @if (activeModule === 'pharmacy') {
+
+        <div class="settings-page">
+
+          <div class="settings-breadcrumb">
+            <button type="button" (click)="backToAdministration()">
+              Administration
+            </button>
+            <i class="bi bi-chevron-right"></i>
+            <strong>Pharmacy Settings</strong>
+          </div>
+
+          <header class="settings-page-header">
+            <div class="settings-title-area">
+              <div class="settings-title-icon">
+                <i class="bi bi-capsule"></i>
+              </div>
+              <div>
+                <h1>Pharmacy Settings</h1>
+                <p>Manage pharmacy profile, contact information and operational preferences.</p>
+              </div>
+            </div>
+          </header>
+
+          @if (successMessage) {
+            <div class="settings-alert success-alert">
+              <i class="bi bi-check-circle-fill"></i>
+              <span>{{ successMessage }}</span>
+              <button type="button" (click)="successMessage = ''">
+                <i class="bi bi-x-lg"></i>
+              </button>
+            </div>
+          }
+
+          @if (formError) {
+            <div class="settings-form-error pharmacy-error">
+              <i class="bi bi-exclamation-circle"></i>
+              {{ formError }}
+            </div>
+          }
+
+          <form class="pharmacy-settings-form"
+            (ngSubmit)="savePharmacySettings()">
+
+            <section class="pharmacy-settings-card">
+
+              <div class="pharmacy-section-heading">
+                <div class="pharmacy-section-icon">
+                  <i class="bi bi-building"></i>
+                </div>
+                <div>
+                  <h2>Pharmacy Information</h2>
+                  <p>Basic details identifying this pharmacy.</p>
+                </div>
+              </div>
+
+              <div class="pharmacy-form-grid">
+
+                <div class="form-field">
+                  <label for="pharmacyName">Pharmacy Name <span>*</span></label>
+                  <input id="pharmacyName" name="pharmacyName"
+                    [(ngModel)]="pharmacySettings.pharmacyName"
+                    placeholder="Enter pharmacy name" required>
+                </div>
+
+                <div class="form-field">
+                  <label for="facilityName">Facility / Hospital Name</label>
+                  <input id="facilityName" name="facilityName"
+                    [(ngModel)]="pharmacySettings.facilityName"
+                    placeholder="Enter facility name">
+                </div>
+
+                <div class="form-field">
+                  <label for="registrationNumber">Registration Number</label>
+                  <input id="registrationNumber" name="registrationNumber"
+                    [(ngModel)]="pharmacySettings.registrationNumber"
+                    placeholder="Enter registration number">
+                </div>
+
+                <div class="form-field">
+                  <label for="pharmacyPhone">Phone Number</label>
+                  <input id="pharmacyPhone" name="phone"
+                    [(ngModel)]="pharmacySettings.phone"
+                    placeholder="Enter phone number">
+                </div>
+
+                <div class="form-field">
+                  <label for="pharmacyEmail">Email Address</label>
+                  <input id="pharmacyEmail" type="email" name="email"
+                    [(ngModel)]="pharmacySettings.email"
+                    placeholder="Enter email address">
+                </div>
+
+                <div class="form-field full-width">
+                  <label for="pharmacyAddress">Physical Address</label>
+                  <textarea id="pharmacyAddress" name="address"
+                    [(ngModel)]="pharmacySettings.address"
+                    placeholder="Enter pharmacy address" rows="3">
+                  </textarea>
+                </div>
+
+              </div>
+            </section>
+
+            <section class="pharmacy-settings-card">
+
+              <div class="pharmacy-section-heading">
+                <div class="pharmacy-section-icon">
+                  <i class="bi bi-gear"></i>
+                </div>
+                <div>
+                  <h2>Operational Preferences</h2>
+                  <p>Configure pharmacy transaction and stock preferences.</p>
+                </div>
+              </div>
+
+              <div class="pharmacy-form-grid">
+
+                <div class="form-field">
+                  <label for="currency">Default Currency</label>
+                  <select id="currency" name="currency"
+                    [(ngModel)]="pharmacySettings.currency">
+                    <option value="TZS">Tanzanian Shilling (TZS)</option>
+                    <option value="USD">US Dollar (USD)</option>
+                    <option value="KES">Kenyan Shilling (KES)</option>
+                  </select>
+                </div>
+
+                <div class="form-field">
+                  <label for="taxRate">Tax Rate (%)</label>
+                  <input id="taxRate" type="number" name="taxRate"
+                    [(ngModel)]="pharmacySettings.taxRate"
+                    min="0" max="100" step="0.01">
+                </div>
+
+                <div class="form-field">
+                  <label for="lowStockThreshold">Low Stock Alert Threshold</label>
+                  <input id="lowStockThreshold" type="number"
+                    name="lowStockThreshold"
+                    [(ngModel)]="pharmacySettings.lowStockThreshold"
+                    min="0">
+                </div>
+
+              </div>
+
+              <div class="pharmacy-toggle-list">
+
+                <label class="pharmacy-toggle-row">
+                  <span>
+                    <strong>Allow Negative Stock</strong>
+                    <small>Allow dispensing when recorded stock is insufficient.</small>
+                  </span>
+                  <input type="checkbox" name="allowNegativeStock"
+                    [(ngModel)]="pharmacySettings.allowNegativeStock">
+                  <span class="toggle-track"></span>
+                </label>
+
+                <label class="pharmacy-toggle-row">
+                  <span>
+                    <strong>Require Prescription</strong>
+                    <small>Require prescription verification for applicable medicines.</small>
+                  </span>
+                  <input type="checkbox" name="requirePrescription"
+                    [(ngModel)]="pharmacySettings.requirePrescription">
+                  <span class="toggle-track"></span>
+                </label>
+
+              </div>
+
+            </section>
+
+            <div class="pharmacy-form-actions">
+              <button type="submit" class="settings-add-btn">
+                <i class="bi bi-check-lg"></i>
+                Save Pharmacy Settings
+              </button>
+            </div>
+
+          </form>
+        </div>
+      }
+
+      <!-- AUDIT LOGS -->
+      @if (activeModule === 'audit') {
+
+        <div class="settings-page">
+
+          <div class="settings-breadcrumb">
+            <button type="button" (click)="backToAdministration()">
+              Administration
+            </button>
+            <i class="bi bi-chevron-right"></i>
+            <strong>Audit Logs</strong>
+          </div>
+
+          <header class="settings-page-header">
+            <div class="settings-title-area">
+              <div class="settings-title-icon">
+                <i class="bi bi-journal-text"></i>
+              </div>
+              <div>
+                <h1>Audit Logs</h1>
+                <p>Track and review important activities performed in the system.</p>
+              </div>
+            </div>
+
+            <button type="button" class="audit-clear-btn"
+              (click)="clearAuditLogs()"
+              [disabled]="auditLogs.length === 0">
+              <i class="bi bi-trash3"></i>
+              Clear Logs
+            </button>
+          </header>
+
+          @if (successMessage) {
+            <div class="settings-alert success-alert">
+              <i class="bi bi-check-circle-fill"></i>
+              <span>{{ successMessage }}</span>
+              <button type="button" (click)="successMessage = ''">
+                <i class="bi bi-x-lg"></i>
+              </button>
+            </div>
+          }
+
+          <section class="audit-summary-grid">
+
+            <div class="settings-summary-card">
+              <div class="settings-summary-icon blue">
+                <i class="bi bi-journal-text"></i>
+              </div>
+              <div>
+                <span>Total Activities</span>
+                <strong>{{ totalAuditLogs }}</strong>
+              </div>
+            </div>
+
+            <div class="settings-summary-card">
+              <div class="settings-summary-icon purple">
+                <i class="bi bi-calendar-check"></i>
+              </div>
+              <div>
+                <span>Today's Activities</span>
+                <strong>{{ todayAuditLogs }}</strong>
+              </div>
+            </div>
+
+            <div class="settings-summary-card">
+              <div class="settings-summary-icon green">
+                <i class="bi bi-plus-circle"></i>
+              </div>
+              <div>
+                <span>Created Records</span>
+                <strong>{{ createAuditLogs }}</strong>
+              </div>
+            </div>
+
+            <div class="settings-summary-card">
+              <div class="settings-summary-icon orange">
+                <i class="bi bi-pencil-square"></i>
+              </div>
+              <div>
+                <span>Updated Records</span>
+                <strong>{{ updateAuditLogs }}</strong>
+              </div>
+            </div>
+
+          </section>
+
+          <section class="settings-records-panel">
+
+            <div class="settings-records-heading">
+              <div>
+                <h2>Activity History</h2>
+                <p>System activity records and administrative actions.</p>
+              </div>
+
+              <div class="settings-search">
+                <i class="bi bi-search"></i>
+                <input type="search"
+                  placeholder="Search activity..."
+                  [(ngModel)]="auditSearchTerm"
+                  name="auditSearch">
+              </div>
+            </div>
+
+            <div class="settings-table-wrapper">
+              <table class="settings-table audit-table">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>Action</th>
+                    <th>Module</th>
+                    <th>Description</th>
+                    <th>Performed By</th>
+                    <th>Date & Time</th>
+                  </tr>
+                </thead>
+
+                <tbody>
+                  @for (log of filteredAuditLogs; track log.id; let i = $index) {
+                    <tr>
+                      <td>{{ i + 1 }}</td>
+
+                      <td>
+                        <span class="audit-action"
+                          [ngClass]="'audit-' + log.type">
+                          {{ log.action }}
+                        </span>
+                      </td>
+
+                      <td>{{ log.module }}</td>
+                      <td>{{ log.description }}</td>
+                      <td>
+                        <div class="audit-user">
+                          <i class="bi bi-person-circle"></i>
+                          {{ log.performedBy }}
+                        </div>
+                      </td>
+                      <td>{{ log.date | date:'dd MMM yyyy, HH:mm:ss' }}</td>
+                    </tr>
+                  } @empty {
+                    <tr>
+                      <td colspan="6" class="empty-records">
+                        <i class="bi bi-journal-x"></i>
+                        <strong>No audit activities found</strong>
+                        <span>Activities will appear here when system actions are performed.</span>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+
+            <div class="settings-table-footer">
+              Showing {{ filteredAuditLogs.length }} of
+              {{ totalAuditLogs }} activities
+            </div>
+
+          </section>
+        </div>
+      }
+
     </div>
-
-  </section>
-
-
-  <!-- =====================================================
-       QUICK ACTIONS
-       ===================================================== -->
-
-  <section class="quick-actions-card">
-
-    <div class="quick-header">
-
-      <div>
-
-        <h2>
-          Quick Actions
-        </h2>
-
-        <p>
-          Frequently used administration functions
-        </p>
-
-      </div>
-
-    </div>
-
-
-    <div class="quick-actions">
-
-      <button
-        type="button"
-        class="quick-action blue"
-        (click)="quickAction('user')">
-
-        <i class="bi bi-person-plus"></i>
-
-        <span>
-          Add User
-        </span>
-
-      </button>
-
-
-      <button
-        type="button"
-        class="quick-action purple"
-        (click)="quickAction('roles')">
-
-        <i class="bi bi-shield-plus"></i>
-
-        <span>
-          Manage Roles
-        </span>
-
-      </button>
-
-
-      <button
-        type="button"
-        class="quick-action orange"
-        (click)="quickAction('settings')">
-
-        <i class="bi bi-sliders"></i>
-
-        <span>
-          System Settings
-        </span>
-
-      </button>
-
-    </div>
-
-  </section>
-
-
-  <!-- =====================================================
-       SECURITY NOTICE
-       ===================================================== -->
-
-  <section class="security-notice">
-
-    <div class="security-icon">
-
-      <i class="bi bi-shield-check"></i>
-
-    </div>
-
-    <div>
-
-      <h3>
-        System Security
-      </h3>
-
-      <p>
-        Administration functions should only be accessed by
-        authorized users. Review user permissions regularly
-        to maintain system security.
-      </p>
-
-    </div>
-
-  </section>
-
+  </main>
 </div>
+
+<!-- SYSTEM SETTINGS ADD / EDIT MODAL -->
+@if (showForm && activeModule === 'system') {
+  <div class="settings-modal-overlay" (click)="closeForm()">
+
+    <section class="settings-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="settingsModalTitle"
+      (click)="$event.stopPropagation()">
+
+      <header class="settings-modal-header">
+        <div>
+          <h2 id="settingsModalTitle">
+            {{ isEditing ? 'Edit' : 'Add' }} {{ currentCategory.singular }}
+          </h2>
+          <p>
+            Enter the details below to
+            {{ isEditing ? 'update' : 'create' }} this record.
+          </p>
+        </div>
+
+        <button type="button" class="modal-close-btn"
+          aria-label="Close modal" (click)="closeForm()">
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </header>
+
+      <form class="settings-form" (ngSubmit)="saveRecord()">
+
+        @if (formError) {
+          <div class="settings-form-error">
+            <i class="bi bi-exclamation-circle"></i>
+            {{ formError }}
+          </div>
+        }
+
+        <div class="form-field">
+          <label for="settingName">
+            {{ currentCategory.singular }} Name <span>*</span>
+          </label>
+          <input id="settingName" type="text" name="formName"
+            [(ngModel)]="formName"
+            placeholder="Enter name"
+            maxlength="100" required autofocus>
+        </div>
+
+        <div class="form-field">
+          <label for="settingDescription">Description</label>
+          <textarea id="settingDescription" name="formDescription"
+            [(ngModel)]="formDescription"
+            placeholder="Enter description (optional)"
+            rows="4" maxlength="250"></textarea>
+        </div>
+
+        <footer class="settings-modal-footer">
+          <button type="button" class="modal-cancel-btn"
+            (click)="closeForm()">Cancel</button>
+
+          <button type="submit" class="modal-save-btn">
+            <i class="bi" [ngClass]="isEditing ? 'bi-check-lg' : 'bi-plus-lg'"></i>
+            {{ isEditing ? 'Update Record' : 'Save Record' }}
+          </button>
+        </footer>
+
+      </form>
+    </section>
+  </div>
+}

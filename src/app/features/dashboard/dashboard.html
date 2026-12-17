@@ -1,3 +1,4 @@
+
 <div class="dashboard-page">
 
   <!-- =========================================
@@ -84,19 +85,19 @@
 
       <div>
 
-        <h2>
+        <!-- <h2>
           Welcome to Medics
         </h2>
 
         <p>
           Manage your pharmacy operations from one place.
-        </p>
+        </p> -->
 
       </div>
 
 
       <!-- DATE -->
-      <div class="current-date">
+      <!-- <div class="current-date">
 
         <i class="bi bi-calendar3"></i>
 
@@ -110,7 +111,7 @@
 
         </div>
 
-      </div>
+      </div> -->
 
     </section>
 
@@ -239,14 +240,14 @@
       <div class="section-heading">
 
         <div>
-
+<!-- 
           <h2>
             System Modules
           </h2>
 
           <p>
             Choose a module to continue
-          </p>
+          </p> -->
 
         </div>
 
@@ -349,7 +350,7 @@
         <!-- =====================================
              STOCK TAKING
              ===================================== -->
-        <div
+        <!-- <div
           class="module-card"
           [class.locked]="!canAccess('Stock Taking')"
           (click)="openModule('Stock Taking', '/stock-taking')"
@@ -386,14 +387,14 @@
 
           }
 
-        </div>
+        </div> -->
 
 
 
         <!-- =====================================
              GOODS RECEIVING
              ===================================== -->
-        <div
+        <!-- <div
           class="module-card"
           [class.locked]="!canAccess('Receiving')"
           (click)="openModule('Receiving', '/receiving')"
@@ -431,13 +432,13 @@
           }
 
         </div>
-
+ -->
 
 
         <!-- =====================================
              REVENUE
              ===================================== -->
-        <div
+        <!-- <div
           class="module-card"
           [class.locked]="!canAccess('Revenue')"
           (click)="openModule('Revenue', '/revenue')"
@@ -474,7 +475,7 @@
 
           }
 
-        </div>
+        </div> -->
 
 
 
@@ -528,7 +529,7 @@
         <div
           class="module-card"
           [class.locked]="!canAccess('Users')"
-          (click)="openModule('Users', '/users')"
+          (click)="openModule('Users', '/user-management')"
         >
 
           <div class="module-card-icon">

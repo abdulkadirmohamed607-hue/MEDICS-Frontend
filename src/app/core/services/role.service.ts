@@ -471,5 +471,45 @@ export class RoleService {
     );
 
   }
+    // =========================================================
+  // UPDATE ROLE PERMISSIONS
+  // =========================================================
+
+  updateRolePermissions(
+    roleId: number,
+    permissionCodes: string[]
+  ): boolean {
+
+    // Admin must always retain all permissions.
+    if (roleId === 1) {
+      return false;
+    }
+
+    const roleExists = this.rolesSignal().some(
+      role => role.id === roleId
+    );
+
+    if (!roleExists) {
+      return false;
+    }
+
+    // Keep only valid permission codes.
+    const validPermissions = this.allPermissions.filter(
+      permission => permissionCodes.includes(permission.code)
+    );
+
+    this.rolesSignal.update(roles =>
+      roles.map(role =>
+        role.id === roleId
+          ? {
+              ...role,
+              permissions: validPermissions
+            }
+          : role
+      )
+    );
+
+    return true;
+  }
 
 }

@@ -1,3 +1,4 @@
+
 import {
   Component,
   computed,
@@ -9,38 +10,25 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 
-import { User }
-  from '../../core/models/user';
+import { User } from '../../core/models/user';
+import { Role } from '../../core/models/role';
 
-import { Role }
-  from '../../core/models/role';
+import { PermissionService } from '../../core/services/permission.service';
+import { RoleService } from '../../core/services/role.service';
+import { UserManagementService } from '../../core/services/user-management.service';
 
-import { Permission }
-  from '../../core/models/permission';
-
-import { PermissionService }
-  from '../../core/services/permission.service';
-
-import { RoleService }
-  from '../../core/services/role.service';
-
+type UserRoleName = 'Admin' | 'Manager' | 'Dispenser';
 
 @Component({
-
   selector: 'app-users',
-
   standalone: true,
-
   imports: [
-  CommonModule,
-  FormsModule,
-  RouterLink
-],
-
+    CommonModule,
+    FormsModule,
+    RouterLink
+  ],
   templateUrl: './users.html',
-
   styleUrl: './users.css'
-
 })
 export class Users {
 
@@ -48,1356 +36,426 @@ export class Users {
   // SERVICES
   // =========================================================
 
-  private readonly permissionService =
-    inject(PermissionService);
-
-  private readonly roleService =
-    inject(RoleService);
-
+  private readonly permissionService = inject(PermissionService);
+  private readonly roleService = inject(RoleService);
+  private readonly userStore = inject(UserManagementService);
 
   // =========================================================
-  // SEARCH
+  // TOP BAR DETAILS
   // =========================================================
 
-  searchTerm =
-    signal('');
+  username = 'System Administrator';
+  role = 'Admin';
 
+  // =========================================================
+  // SHARED USERS
+  // =========================================================
+
+  users = this.userStore.users;
+
+  // =========================================================
+  // SEARCH AND FILTER
+  // =========================================================
+
+  searchTerm = signal('');
+
+  filteredUsers = computed(() => {
+    const search = this.searchTerm().trim().toLowerCase();
+
+    if (!search) {
+      return this.users();
+    }
+
+    return this.users().filter(user => {
+      const fullName =
+        `${user.firstName} ${user.lastName}`.toLowerCase();
+
+      const email = (user.email ?? '').toLowerCase();
+      const roleName = (user.role?.name ?? '').toLowerCase();
+
+      return (
+        fullName.includes(search) ||
+        email.includes(search) ||
+        roleName.includes(search)
+      );
+    });
+  });
 
   // =========================================================
   // USER MODAL
   // =========================================================
 
-  showUserModal =
-    signal(false);
-
-
-  // =========================================================
-  // PERMISSION MODAL
-  // =========================================================
-
-  showPermissionModal =
-    signal(false);
-
+  showUserModal = signal(false);
+  isEditMode = signal(false);
+  selectedUserId = signal<number | null>(null);
 
   // =========================================================
-  // EDIT MODE
-  // =========================================================
-
-  isEditMode =
-    signal(false);
-
-
-  // =========================================================
-  // SELECTED USER
-  // =========================================================
-
-  selectedUserId =
-    signal<number | null>(null);
-
-
-  // =========================================================
-  // SELECTED PERMISSION USER
-  // =========================================================
-
-  selectedPermissionUser =
-    signal<User | null>(null);
-
-
-  // =========================================================
-  // SELECTED PERMISSIONS
-  // =========================================================
-
-  selectedPermissionCodes =
-    signal<Set<string>>(
-      new Set<string>()
-    );
-
-
-  // =========================================================
-  // FORM
+  // USER FORM
   // =========================================================
 
   formFirstName = '';
-
   formLastName = '';
-
   formEmail = '';
-
-  formRole:
-    'Admin'
-    | 'Manager'
-    | 'Dispenser' =
-    'Dispenser';
-
+  formRole: UserRoleName = 'Dispenser';
   formStatus = true;
 
-
   // =========================================================
-  // NEXT USER ID
-  // =========================================================
-
-  private nextUserId = 4;
-
-
-  // =========================================================
-  // USERS
+  // PERMISSION CHECKS
   // =========================================================
 
-  users =
-    signal<User[]>([
-
-      {
-        id: 1,
-
-        firstName:
-          'System',
-
-        lastName:
-          'Administrator',
-
-        email:
-          'admin@medics.com',
-
-        role:
-          this.getRole('Admin'),
-
-        permissions:
-          [],
-
-        isActive:
-          true
-
-      },
-
-      {
-        id: 2,
-
-        firstName:
-          'John',
-
-        lastName:
-          'Manager',
-
-        email:
-          'manager@medics.com',
-
-        role:
-          this.getRole('Manager'),
-
-        permissions:
-          [],
-
-        isActive:
-          true
-
-      },
-
-      {
-        id: 3,
-
-        firstName:
-          'Asha',
-
-        lastName:
-          'Dispenser',
-
-        email:
-          'dispenser@medics.com',
-
-        role:
-          this.getRole('Dispenser'),
-
-        permissions:
-          [],
-
-        isActive:
-          true
-
-      }
-
-    ]);
-
-
-  // =========================================================
-  // FILTERED USERS
-  // =========================================================
-
-  filteredUsers =
-    computed(() => {
-
-      const search =
-        this.searchTerm()
-          .trim()
-          .toLowerCase();
-
-
-      if (!search) {
-
-        return this.users();
-
-      }
-
-
-      return this.users()
-        .filter(user => {
-
-          const fullName =
-            `${user.firstName} ${user.lastName}`
-              .toLowerCase();
-
-
-          return (
-
-            fullName.includes(search)
-
-            ||
-
-            user.email
-              .toLowerCase()
-              .includes(search)
-
-            ||
-
-            user.role.name
-              .toLowerCase()
-              .includes(search)
-
-          );
-
-        });
-
-    });
-
-
-  // =========================================================
-  // PERMISSION CHECK
-  // =========================================================
-
-  hasPermission(
-    permission: string
-  ): boolean {
-
-    return this.permissionService
-      .hasPermission(permission);
-
+  hasPermission(permission: string): boolean {
+    return this.permissionService.hasPermission(permission);
   }
-
-
-  // =========================================================
-  // ROLE CHECK
-  // =========================================================
 
   isAdmin(): boolean {
-
-    return this.permissionService
-      .isAdmin();
-
+    return this.permissionService.isAdmin();
   }
-
 
   isManager(): boolean {
-
-    return this.permissionService
-      .isManager();
-
+    return this.permissionService.isManager();
   }
-
 
   isDispenser(): boolean {
-
-    return this.permissionService
-      .isDispenser();
-
+    return this.permissionService.isDispenser();
   }
-
-
-  // =========================================================
-  // USER PERMISSIONS
-  // =========================================================
 
   canViewUsers(): boolean {
-
-    return this.permissionService
-      .canViewUsers();
-
+    return this.permissionService.canViewUsers();
   }
-
 
   canCreateUsers(): boolean {
-
-    return this.permissionService
-      .canCreateUsers();
-
+    return this.permissionService.canCreateUsers();
   }
-
 
   canEditUsers(): boolean {
-
-    return this.permissionService
-      .canEditUsers();
-
+    return this.permissionService.canEditUsers();
   }
-
 
   canAssignRoles(): boolean {
-
-    return this.permissionService
-      .canAssignRoles();
-
+    return this.permissionService.canAssignRoles();
   }
-
 
   canChangeUserStatus(): boolean {
-
-    return this.permissionService
-      .canChangeUserStatus();
-
+    return this.permissionService.canChangeUserStatus();
   }
-
 
   canDeleteUsers(): boolean {
-
-    return this.permissionService
-      .canDeleteUsers();
-
+    return this.permissionService.canDeleteUsers();
   }
 
-
   // =========================================================
-  // GET ROLES
+  // ROLES
   // =========================================================
 
   getRoles(): Role[] {
-
-    return this.roleService
-      .getRoles();
-
-  }
-
-
-  // =========================================================
-  // GET ALL PERMISSIONS
-  // =========================================================
-
-  getAllPermissions():
-    Permission[] {
-
-    return this.roleService
-      .getAllPermissions();
-
-  }
-
-
-  // =========================================================
-  // GROUP PERMISSIONS BY MODULE
-  // =========================================================
-
-  getPermissionsByModule(
-    module: string
-  ): Permission[] {
-
-    return this.getAllPermissions()
-      .filter(
-        permission =>
-          permission.module === module
-      );
-
-  }
-
-
-  // =========================================================
-  // GET MODULES
-  // =========================================================
-
-  getPermissionModules():
-    string[] {
-
-    const modules =
-      this.getAllPermissions()
-        .map(
-          permission =>
-            permission.module
-        );
-
-
-    return [
-      ...new Set(modules)
+    const allowedRoles: UserRoleName[] = [
+      'Admin',
+      'Manager',
+      'Dispenser'
     ];
 
+    return this.roleService.getRoles().filter(role =>
+      allowedRoles.includes(role.name as UserRoleName)
+    );
   }
 
-
-  // =========================================================
-  // GET ROLE
-  // =========================================================
-
-  getRole(
-    roleName:
-      'Admin'
-      | 'Manager'
-      | 'Dispenser'
-  ): Role {
-
-    const role =
-      this.roleService
-        .getRoleByName(roleName);
-
+  getRole(roleName: UserRoleName): Role {
+    const role = this.roleService.getRoleByName(roleName);
 
     if (!role) {
-
-      throw new Error(
-        `Role "${roleName}" was not found.`
-      );
-
+      throw new Error(`Role "${roleName}" was not found.`);
     }
 
-
     return role;
-
   }
-
 
   // =========================================================
   // OPEN ADD USER
   // =========================================================
 
   openAddUser(): void {
-
     if (!this.canCreateUsers()) {
-
-      alert(
-        'You do not have permission to create users.'
-      );
-
+      alert('You do not have permission to create users.');
       return;
-
     }
 
-
-    this.isEditMode
-      .set(false);
-
-
-    this.selectedUserId
-      .set(null);
-
+    this.isEditMode.set(false);
+    this.selectedUserId.set(null);
 
     this.resetForm();
-
-
-    this.showUserModal
-      .set(true);
-
+    this.showUserModal.set(true);
   }
-
 
   // =========================================================
   // OPEN EDIT USER
   // =========================================================
 
-  openEditUser(
-    user: User
-  ): void {
-
+  openEditUser(user: User): void {
     if (!this.canEditUsers()) {
-
-      alert(
-        'You do not have permission to edit users.'
-      );
-
+      alert('You do not have permission to edit users.');
       return;
-
     }
 
+    this.isEditMode.set(true);
+    this.selectedUserId.set(user.id);
 
-    this.isEditMode
-      .set(true);
+    this.formFirstName = user.firstName;
+    this.formLastName = user.lastName;
+    this.formEmail = user.email;
+    this.formRole = this.normalizeRole(user.role.name);
+    this.formStatus = user.isActive;
 
-
-    this.selectedUserId
-      .set(user.id);
-
-
-    this.formFirstName =
-      user.firstName;
-
-
-    this.formLastName =
-      user.lastName;
-
-
-    this.formEmail =
-      user.email;
-
-
-    this.formRole =
-      user.role.name;
-
-
-    this.formStatus =
-      user.isActive;
-
-
-    this.showUserModal
-      .set(true);
-
+    this.showUserModal.set(true);
   }
 
+  // =========================================================
+  // NORMALIZE ROLE
+  // =========================================================
+
+  private normalizeRole(roleName: string): UserRoleName {
+    const normalized = roleName.trim().toLowerCase();
+
+    if (
+      normalized === 'admin' ||
+      normalized === 'administrator'
+    ) {
+      return 'Admin';
+    }
+
+    if (normalized === 'manager') {
+      return 'Manager';
+    }
+
+    return 'Dispenser';
+  }
 
   // =========================================================
-  // CLOSE USER MODAL
+  // CLOSE MODAL
   // =========================================================
 
   closeModal(): void {
-
-    this.showUserModal
-      .set(false);
-
-
+    this.showUserModal.set(false);
     this.resetForm();
 
+    this.selectedUserId.set(null);
+    this.isEditMode.set(false);
   }
-
 
   // =========================================================
   // RESET FORM
   // =========================================================
 
   resetForm(): void {
-
-    this.formFirstName =
-      '';
-
-    this.formLastName =
-      '';
-
-    this.formEmail =
-      '';
-
-    this.formRole =
-      'Dispenser';
-
-    this.formStatus =
-      true;
-
+    this.formFirstName = '';
+    this.formLastName = '';
+    this.formEmail = '';
+    this.formRole = 'Dispenser';
+    this.formStatus = true;
   }
 
+  // =========================================================
+  // VALIDATE USER FORM
+  // =========================================================
+
+  private validateUserForm(): boolean {
+    const firstName = this.formFirstName.trim();
+    const lastName = this.formLastName.trim();
+    const email = this.formEmail.trim().toLowerCase();
+
+    if (!firstName) {
+      alert('Please enter first name.');
+      return false;
+    }
+
+    if (!lastName) {
+      alert('Please enter last name.');
+      return false;
+    }
+
+    if (!email) {
+      alert('Please enter email.');
+      return false;
+    }
+
+    const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    if (!emailPattern.test(email)) {
+      alert('Please enter a valid email address.');
+      return false;
+    }
+
+    const duplicateEmail = this.users().some(user =>
+      user.email.toLowerCase() === email &&
+      user.id !== this.selectedUserId()
+    );
+
+    if (duplicateEmail) {
+      alert('A user with this email address already exists.');
+      return false;
+    }
+
+    return true;
+  }
 
   // =========================================================
   // SAVE USER
   // =========================================================
 
   saveUser(): void {
-
-    if (!this.formFirstName.trim()) {
-
-      alert(
-        'Please enter first name.'
-      );
-
+    if (!this.validateUserForm()) {
       return;
-
     }
 
+    const selectedRole: UserRoleName = this.canAssignRoles()
+      ? this.formRole
+      : 'Dispenser';
 
-    if (!this.formLastName.trim()) {
-
-      alert(
-        'Please enter last name.'
-      );
-
-      return;
-
-    }
-
-
-    if (!this.formEmail.trim()) {
-
-      alert(
-        'Please enter email.'
-      );
-
-      return;
-
-    }
-
-
-    // =======================================================
+    // -------------------------------------------------------
     // EDIT USER
-    // =======================================================
+    // -------------------------------------------------------
 
     if (this.isEditMode()) {
-
-      const id =
-        this.selectedUserId();
-
+      const id = this.selectedUserId();
 
       if (id === null) {
-
+        alert('No user was selected.');
         return;
-
       }
 
-
-      const existingUser =
-        this.users()
-          .find(
-            user =>
-              user.id === id
-          );
-
+      const existingUser = this.userStore.getUserById(id);
 
       if (!existingUser) {
-
+        alert('The selected user could not be found.');
         return;
-
       }
 
+      if (
+        existingUser.id === 1 &&
+        selectedRole !== 'Admin'
+      ) {
+        alert('The main administrator must remain Admin.');
+        return;
+      }
 
       const roleChanged =
-        existingUser.role.name !==
-        this.formRole;
+        existingUser.role.name !== selectedRole;
 
-
-      if (roleChanged) {
-
-        if (!this.canAssignRoles()) {
-
-          alert(
-            'Only authorized users can change roles.'
-          );
-
-          return;
-
-        }
-
-
-        if (
-          existingUser.id === 1
-          &&
-          this.formRole !== 'Admin'
-        ) {
-
-          alert(
-            'The main system administrator must remain Admin.'
-          );
-
-          return;
-
-        }
-
-
-        const confirmed =
-          confirm(
-            `Change ${existingUser.firstName} ${existingUser.lastName}'s role from ${existingUser.role.name} to ${this.formRole}?`
-          );
-
-
-        if (!confirmed) {
-
-          return;
-
-        }
-
-      }
-
-
-      this.users.update(
-        users =>
-
-          users.map(user => {
-
-            if (
-              user.id !== id
-            ) {
-
-              return user;
-
-            }
-
-
-            return {
-
-              ...user,
-
-              firstName:
-                this.formFirstName.trim(),
-
-              lastName:
-                this.formLastName.trim(),
-
-              email:
-                this.formEmail.trim(),
-
-              isActive:
-                this.formStatus,
-
-              role:
-                this.getRole(
-                  this.formRole
-                )
-
-            };
-
-          })
-
-      );
-
-    }
-
-
-    // =======================================================
-    // CREATE USER
-    // =======================================================
-
-    else {
-
-      if (!this.canCreateUsers()) {
-
-        alert(
-          'You do not have permission to create users.'
-        );
-
+      if (roleChanged && !this.canAssignRoles()) {
+        alert('You cannot change this user role.');
         return;
-
       }
 
-
-      if (!this.canAssignRoles()) {
-
-        this.formRole =
-          'Dispenser';
-
+      if (roleChanged && !confirm(
+        `Change ${existingUser.firstName}'s role to ${selectedRole}?`
+      )) {
+        return;
       }
 
+      this.userStore.updateUser({
+        ...existingUser,
+        firstName: this.formFirstName.trim(),
+        lastName: this.formLastName.trim(),
+        email: this.formEmail.trim().toLowerCase(),
+        role: this.getRole(selectedRole),
+        isActive: existingUser.id === 1
+          ? true
+          : this.formStatus
+      });
 
-      const newUser: User = {
-
-        id:
-          this.nextUserId++,
-
-        firstName:
-          this.formFirstName.trim(),
-
-        lastName:
-          this.formLastName.trim(),
-
-        email:
-          this.formEmail.trim(),
-
-        role:
-          this.getRole(
-            this.formRole
-          ),
-
-        permissions:
-          [],
-
-        isActive:
-          this.formStatus
-
-      };
-
-
-      this.users.update(
-        users => [
-          ...users,
-          newUser
-        ]
-      );
-
-    }
-
-
-    this.closeModal();
-
-  }
-
-
-  // =========================================================
-  // OPEN PERMISSION MODAL
-  // =========================================================
-
-  openPermissionModal(
-    user: User
-  ): void {
-
-    // -------------------------------------------------------
-    // ONLY ADMIN
-    // -------------------------------------------------------
-
-    if (!this.isAdmin()) {
-
-      alert(
-        'Only the Administrator can manage user permissions.'
-      );
-
+      this.closeModal();
       return;
-
     }
 
-
     // -------------------------------------------------------
-    // MAIN ADMIN
+    // CREATE USER
     // -------------------------------------------------------
 
-    if (user.id === 1) {
-
-      alert(
-        'The main system administrator already has all permissions.'
-      );
-
+    if (!this.canCreateUsers()) {
+      alert('You do not have permission to create users.');
       return;
-
     }
 
-
-    this.selectedPermissionUser
-      .set(user);
-
-
-    // -------------------------------------------------------
-    // START WITH ROLE PERMISSIONS
-    // + MANUAL PERMISSIONS
-    // -------------------------------------------------------
-
-    const rolePermissionCodes =
-      user.role.permissions
-        .map(
-          permission =>
-            permission.code
-        );
-
-
-    const manualPermissionCodes =
-      user.permissions?.map(
-        permission =>
-          permission.code
-      ) ?? [];
-
-
-    const combinedCodes =
-      new Set<string>([
-        ...rolePermissionCodes,
-        ...manualPermissionCodes
-      ]);
-
-
-    this.selectedPermissionCodes
-      .set(combinedCodes);
-
-
-    this.showPermissionModal
-      .set(true);
-
-  }
-
-
-  // =========================================================
-  // CLOSE PERMISSION MODAL
-  // =========================================================
-
-  closePermissionModal(): void {
-
-    this.showPermissionModal
-      .set(false);
-
-
-    this.selectedPermissionUser
-      .set(null);
-
-
-    this.selectedPermissionCodes
-      .set(
-        new Set<string>()
-      );
-
-  }
-
-
-  // =========================================================
-  // CHECK PERMISSION
-  // =========================================================
-
-  isPermissionSelected(
-    permissionCode: string
-  ): boolean {
-
-    return this.selectedPermissionCodes()
-      .has(permissionCode);
-
-  }
-
-
-  // =========================================================
-  // TOGGLE PERMISSION
-  // =========================================================
-
-  togglePermission(
-    permission: Permission
-  ): void {
-
-    if (!this.isAdmin()) {
-
+    if (!this.canAssignRoles() && this.formRole !== 'Dispenser') {
+      alert('You can only create Dispenser accounts.');
       return;
-
     }
 
-
-    const codes =
-      new Set(
-        this.selectedPermissionCodes()
-      );
-
-
-    if (
-      codes.has(
-        permission.code
-      )
-    ) {
-
-      codes.delete(
-        permission.code
-      );
-
-    } else {
-
-      codes.add(
-        permission.code
-      );
-
-    }
-
-
-    this.selectedPermissionCodes
-      .set(codes);
-
-  }
-
-
-  // =========================================================
-  // SELECT ALL MODULE PERMISSIONS
-  // =========================================================
-
-  selectModulePermissions(
-    module: string
-  ): void {
-
-    const codes =
-      new Set(
-        this.selectedPermissionCodes()
-      );
-
-
-    const permissions =
-      this.getPermissionsByModule(
-        module
-      );
-
-
-    permissions.forEach(
-      permission =>
-        codes.add(
-          permission.code
-        )
-    );
-
-
-    this.selectedPermissionCodes
-      .set(codes);
-
-  }
-
-
-  // =========================================================
-  // CLEAR MODULE PERMISSIONS
-  // =========================================================
-
-  clearModulePermissions(
-    module: string
-  ): void {
-
-    const codes =
-      new Set(
-        this.selectedPermissionCodes()
-      );
-
-
-    const permissions =
-      this.getPermissionsByModule(
-        module
-      );
-
-
-    permissions.forEach(
-      permission =>
-        codes.delete(
-          permission.code
-        )
-    );
-
-
-    this.selectedPermissionCodes
-      .set(codes);
-
-  }
-
-
-  // =========================================================
-  // SAVE MANUAL PERMISSIONS
-  // =========================================================
-
-  savePermissions(): void {
-
-    if (!this.isAdmin()) {
-
-      alert(
-        'Only the Administrator can change user permissions.'
-      );
-
-      return;
-
-    }
-
-
-    const user =
-      this.selectedPermissionUser();
-
-
-    if (!user) {
-
-      return;
-
-    }
-
-
-    if (user.id === 1) {
-
-      alert(
-        'The main system administrator cannot be modified.'
-      );
-
-      return;
-
-    }
-
-
-    const selectedCodes =
-      this.selectedPermissionCodes();
-
-
-    const permissions =
-      this.getAllPermissions()
-        .filter(
-          permission =>
-            selectedCodes.has(
-              permission.code
-            )
-        );
-
-
-    // -------------------------------------------------------
-    // SAVE ONLY MANUAL PERMISSIONS
-    //
-    // Role permissions are inherited automatically.
-    // Therefore we only store permissions that are NOT
-    // already provided by the user's role.
-    // -------------------------------------------------------
-
-    const roleCodes =
-      new Set(
-        user.role.permissions.map(
-          permission =>
-            permission.code
-        )
-      );
-
-
-    const manualPermissions =
-      permissions.filter(
-        permission =>
-          !roleCodes.has(
-            permission.code
-          )
-      );
-
-
-    this.users.update(
-      users =>
-
-        users.map(item => {
-
-          if (
-            item.id !== user.id
-          ) {
-
-            return item;
-
-          }
-
-
-          return {
-
-            ...item,
-
-            permissions:
-              manualPermissions
-
-          };
-
-        })
-
-    );
-
-
-    // -------------------------------------------------------
-    // UPDATE SELECTED USER
-    // -------------------------------------------------------
-
-    const updatedUser: User = {
-
-      ...user,
-
-      permissions:
-        manualPermissions
-
+    const newUser: User = {
+      id: this.userStore.getNextUserId(),
+      firstName: this.formFirstName.trim(),
+      lastName: this.formLastName.trim(),
+      email: this.formEmail.trim().toLowerCase(),
+      role: this.getRole(selectedRole),
+      permissions: [],
+      isActive: this.formStatus
     };
 
+    this.userStore.addUser(newUser);
 
-    this.selectedPermissionUser
-      .set(updatedUser);
-
-
-    alert(
-      `Permissions for ${user.firstName} ${user.lastName} have been updated successfully.`
-    );
-
-
-    this.closePermissionModal();
-
+    this.closeModal();
   }
-
-
-  // =========================================================
-  // GET EFFECTIVE PERMISSIONS FOR USER
-  // =========================================================
-
-  getUserPermissions(
-    user: User
-  ): Permission[] {
-
-    const rolePermissions =
-      user.role.permissions;
-
-
-    const manualPermissions =
-      user.permissions ?? [];
-
-
-    const all =
-      new Map<string, Permission>();
-
-
-    rolePermissions.forEach(
-      permission =>
-        all.set(
-          permission.code,
-          permission
-        )
-    );
-
-
-    manualPermissions.forEach(
-      permission =>
-        all.set(
-          permission.code,
-          permission
-        )
-    );
-
-
-    return Array.from(
-      all.values()
-    );
-
-  }
-
-
-  // =========================================================
-  // CHECK USER HAS PERMISSION
-  // =========================================================
-
-  userHasPermission(
-    user: User,
-    permissionCode: string
-  ): boolean {
-
-    return this.permissionService
-      .userHasPermission(
-        user,
-        permissionCode
-      );
-
-  }
-
 
   // =========================================================
   // TOGGLE USER STATUS
   // =========================================================
 
-  toggleUserStatus(
-    user: User
-  ): void {
-
+  toggleUserStatus(user: User): void {
     if (!this.canChangeUserStatus()) {
-
-      alert(
-        'You do not have permission to change user status.'
-      );
-
+      alert('You do not have permission to change user status.');
       return;
-
     }
-
 
     if (user.id === 1) {
-
-      alert(
-        'The main system administrator cannot be deactivated.'
-      );
-
+      alert('The main administrator cannot be deactivated.');
       return;
-
     }
 
+    const action = user.isActive ? 'deactivate' : 'activate';
 
-    const action =
-      user.isActive
-        ? 'deactivate'
-        : 'activate';
-
-
-    const confirmed =
-      confirm(
-        `Are you sure you want to ${action} ${user.firstName} ${user.lastName}?`
-      );
-
-
-    if (!confirmed) {
-
+    if (!confirm(
+      `Are you sure you want to ${action} ${user.firstName} ${user.lastName}?`
+    )) {
       return;
-
     }
 
-
-    this.users.update(
-      users =>
-
-        users.map(item => {
-
-          if (
-            item.id !== user.id
-          ) {
-
-            return item;
-
-          }
-
-
-          return {
-
-            ...item,
-
-            isActive:
-              !item.isActive
-
-          };
-
-        })
-
-    );
-
+    this.userStore.updateUser({
+      ...user,
+      isActive: !user.isActive
+    });
   }
-
 
   // =========================================================
   // DELETE USER
   // =========================================================
 
-  deleteUser(
-    user: User
-  ): void {
-
+  deleteUser(user: User): void {
     if (!this.canDeleteUsers()) {
-
-      alert(
-        'You do not have permission to delete users.'
-      );
-
+      alert('You do not have permission to delete users.');
       return;
-
     }
-
 
     if (user.id === 1) {
-
-      alert(
-        'The main system administrator cannot be deleted.'
-      );
-
+      alert('The main administrator cannot be deleted.');
       return;
-
     }
 
-
-    const confirmed =
-      confirm(
-        `Are you sure you want to delete ${user.firstName} ${user.lastName}?`
-      );
-
-
-    if (!confirmed) {
-
+    if (!confirm(
+      `Are you sure you want to delete ${user.firstName} ${user.lastName}?`
+    )) {
       return;
-
     }
 
-
-    this.users.update(
-      users =>
-
-        users.filter(
-          item =>
-            item.id !== user.id
-        )
-
-    );
-
+    this.userStore.deleteUser(user.id);
   }
 
-
   // =========================================================
-  // INITIALS
+  // USER INITIALS
   // =========================================================
 
-  getInitials(
-    user: User
-  ): string {
-
-    const first =
-      user.firstName
-        ?.charAt(0)
-        .toUpperCase() ?? '';
-
-
-    const last =
-      user.lastName
-        ?.charAt(0)
-        .toUpperCase() ?? '';
-
+  getInitials(user: User): string {
+    const first = user.firstName?.charAt(0).toUpperCase() ?? '';
+    const last = user.lastName?.charAt(0).toUpperCase() ?? '';
 
     return `${first}${last}`;
-
   }
-
 }
