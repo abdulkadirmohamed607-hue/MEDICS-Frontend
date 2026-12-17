@@ -3,6 +3,7 @@
    MEDICS PHARMACY MANAGEMENT SYSTEM
    CUSTOMERS MODULE
    CUSTOMERS | ADD CUSTOMER | BILLING | PAYMENT
+   PRIMARY COLOR: #123263
 ========================================================= */
 
 /* =========================================================
@@ -75,7 +76,7 @@
 }
 
 .customers-module .page-breadcrumb span:hover {
-  color: #174783;
+  color: #123263;
 }
 
 .customers-module .page-breadcrumb .arrow {
@@ -85,7 +86,7 @@
 }
 
 .customers-module .page-breadcrumb strong {
-  color: #173d73;
+  color: #123263;
   font-weight: 700;
 }
 
@@ -103,7 +104,7 @@
 
 .customers-module .page-heading h2 {
   margin: 0 0 6px;
-  color: #173d73;
+  color: #123263;
   font-size: 23px;
   font-weight: 750;
   letter-spacing: -0.4px;
@@ -140,15 +141,15 @@
 }
 
 .customers-module .primary-btn {
-  border: 1px solid #174783;
-  background: #174783;
+  border: 1px solid #123263;
+  background: #123263;
   color: #ffffff;
 }
 
 .customers-module .primary-btn:hover:not(:disabled) {
-  background: #103765;
-  border-color: #103765;
-  box-shadow: 0 4px 10px rgba(23, 71, 131, 0.16);
+  background: #0d274f;
+  border-color: #0d274f;
+  box-shadow: 0 4px 10px rgba(18, 50, 99, 0.16);
 }
 
 .customers-module .secondary-btn {
@@ -160,13 +161,13 @@
 .customers-module .secondary-btn:hover:not(:disabled) {
   background: #f0f5fb;
   border-color: #9eb5d2;
-  color: #174783;
+  color: #123263;
 }
 
 .customers-module button:focus-visible,
 .customers-module input:focus-visible,
 .customers-module select:focus-visible {
-  outline: 2px solid rgba(38, 111, 190, 0.35);
+  outline: 2px solid rgba(18, 50, 99, 0.3);
   outline-offset: 2px;
 }
 
@@ -212,8 +213,8 @@
 }
 
 .customers-module .search-box:focus-within {
-  border-color: #3979bd;
-  box-shadow: 0 0 0 3px rgba(57, 121, 189, 0.08);
+  border-color: #426b9f;
+  box-shadow: 0 0 0 3px rgba(18, 50, 99, 0.08);
 }
 
 .customers-module .search-box > span {
@@ -340,12 +341,12 @@
 }
 
 .customers-module .customers-table .customer-row:focus-visible {
-  outline: 2px solid #3979bd;
+  outline: 2px solid #426b9f;
   outline-offset: -2px;
 }
 
 .customers-module .patient-number {
-  color: #174783;
+  color: #123263;
   font-weight: 700;
 }
 
@@ -387,7 +388,7 @@
 }
 
 .customers-module .table-hint span {
-  color: #3979bd;
+  color: #426b9f;
   font-size: 15px;
 }
 
@@ -431,7 +432,7 @@
 .customers-module .page-btn:hover:not(:disabled) {
   background: #edf4fc;
   border-color: #9cb6d5;
-  color: #174783;
+  color: #123263;
 }
 
 .customers-module .page-number {
@@ -443,7 +444,7 @@
 }
 
 .customers-module .page-number.active {
-  color: #174783;
+  color: #123263;
 }
 
 /* =========================================================
@@ -505,8 +506,8 @@
 .customers-module .form-grid input:focus,
 .customers-module .form-grid select:focus,
 .customers-module .modal-filters select:focus {
-  border-color: #3979bd;
-  box-shadow: 0 0 0 3px rgba(57, 121, 189, 0.08);
+  border-color: #426b9f;
+  box-shadow: 0 0 0 3px rgba(18, 50, 99, 0.08);
 }
 
 .customers-module .form-grid input::placeholder {
@@ -568,7 +569,7 @@
   border: 1px solid #cbd9e9;
   border-radius: 5px;
   background: #edf4fc;
-  color: #174783;
+  color: #123263;
   font-size: 11px;
   font-weight: 700;
 }
@@ -641,13 +642,13 @@
 
 .customers-module .billing-tabs button:hover {
   background: #f0f5fb;
-  color: #174783;
+  color: #123263;
 }
 
 .customers-module .billing-tabs button.active {
   border-color: #d8e6f6;
   background: #eaf2fc;
-  color: #174783;
+  color: #123263;
 }
 
 .customers-module .billing-tabs button span {
@@ -665,7 +666,7 @@
 }
 
 .customers-module .billing-tabs button.active span {
-  background: #174783;
+  background: #123263;
   color: #ffffff;
 }
 
@@ -717,7 +718,7 @@
 }
 
 .customers-module .table-input:focus {
-  border-color: #3979bd;
+  border-color: #426b9f;
   background: #fbfdff;
 }
 
@@ -732,15 +733,15 @@
   border: 1px solid #c8d9ed;
   border-radius: 4px;
   background: #edf4fc;
-  color: #174783;
+  color: #123263;
   font-size: 10px;
   font-weight: 700;
   transition: all 0.2s ease;
 }
 
 .customers-module .small-action:hover {
-  border-color: #174783;
-  background: #174783;
+  border-color: #123263;
+  background: #123263;
   color: #ffffff;
 }
 
@@ -785,7 +786,7 @@
 
 .customers-module .totals-row strong {
   margin-left: 5px;
-  color: #174783;
+  color: #123263;
   font-size: 12px;
   font-weight: 750;
 }
@@ -812,7 +813,7 @@
 }
 
 .customers-module .main-actions .primary-btn {
-  background: #174783;
+  background: #123263;
 }
 
 /* =========================================================
@@ -896,19 +897,19 @@
   gap: 15px;
   padding: 19px 22px;
   border-bottom: 1px solid #e8edf3;
-  background: #ffffff;
+  background: #123263;
 }
 
 .customers-module .modal-header h2 {
   margin: 0 0 5px;
-  color: #173d73;
+  color: #ffffff;
   font-size: 17px;
   font-weight: 750;
 }
 
 .customers-module .modal-header p {
   margin: 0;
-  color: #8592a4;
+  color: rgba(255, 255, 255, 0.75);
   font-size: 11px;
 }
 
@@ -984,13 +985,13 @@
   border: 1px solid #d4dfec;
   border-radius: 4px;
   background: #f1f6fc;
-  color: #174783;
+  color: #123263;
   font-size: 16px;
   font-weight: 700;
 }
 
 .customers-module .quantity-control button:hover {
-  background: #174783;
+  background: #123263;
   color: #ffffff;
 }
 
@@ -1035,7 +1036,7 @@
 
 .customers-module .modal-summary strong {
   margin-left: 4px;
-  color: #174783;
+  color: #123263;
   font-size: 12px;
   font-weight: 750;
 }
@@ -1057,36 +1058,46 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 18px;
+  padding: 12px;
   overflow-y: auto;
   background: rgba(10, 25, 45, 0.68);
-  backdrop-filter: blur(5px);
+  backdrop-filter: blur(4px);
 }
 
 /* =========================================================
-   PAYMENT MODAL - WIDE LANDSCAPE DESIGN
+   PAYMENT MODAL
+   COMPACT LANDSCAPE DESIGN
+   REDUCED HEIGHT
 ========================================================= */
 
 .customers-module .payment-modal {
   position: relative;
-  width: min(100%, 900px);
-  max-width: 900px;
-  max-height: calc(100vh - 36px);
+  width: min(100%, 820px);
+  max-width: 820px;
+
+  /* PUNGUZA HEIGHT YA POPUP */
+  max-height: min(580px, calc(100vh - 24px));
+  min-height: 0;
+
   display: flex;
   flex-direction: column;
-  overflow-y: auto;
+
   overflow-x: hidden;
+  overflow-y: auto;
+
   border: 1px solid #dfe7f1;
-  border-radius: 13px;
+  border-radius: 10px;
   background: #ffffff;
-  box-shadow: 0 24px 75px rgba(5, 23, 48, 0.28);
-  animation: paymentModalOpen 0.22s ease-out;
+
+  box-shadow: 0 20px 60px rgba(5, 23, 48, 0.25);
+
+  animation: paymentModalOpen 0.2s ease-out;
 }
 
 @keyframes paymentModalOpen {
   from {
     opacity: 0;
-    transform: translateY(12px) scale(0.985);
+    transform: translateY(8px) scale(0.99);
   }
 
   to {
@@ -1096,37 +1107,41 @@
 }
 
 /* =========================================================
-   PAYMENT HEADER
+   PAYMENT HEADER - COMPACT
 ========================================================= */
 
 .customers-module .payment-modal-header {
-  min-height: 68px;
+  min-height: 55px;
+  flex: 0 0 auto;
+
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 15px;
-  padding: 13px 23px;
+  gap: 12px;
+
+  padding: 9px 18px;
+
   border-bottom: 1px solid #e7edf5;
   background: #123263;
 }
 
 .customers-module .payment-modal-header h2 {
-  margin: 0 0 4px;
+  margin: 0 0 2px;
   color: #ffffff;
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 750;
-  letter-spacing: -0.3px;
+  letter-spacing: -0.2px;
 }
 
 .customers-module .payment-modal-header p {
   margin: 0;
   color: rgba(255, 255, 255, 0.75);
-  font-size: 11px;
+  font-size: 10px;
 }
 
 .customers-module .payment-modal-header .modal-close {
-  width: 33px;
-  height: 33px;
+  width: 29px;
+  height: 29px;
   border: 1px solid rgba(255, 255, 255, 0.25);
   background: rgba(255, 255, 255, 0.12);
   color: #ffffff;
@@ -1139,56 +1154,65 @@
 }
 
 /* =========================================================
-   PAYMENT CUSTOMER INFORMATION
+   PAYMENT CUSTOMER INFORMATION - COMPACT
 ========================================================= */
 
 .customers-module .payment-customer-info {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-  padding: 15px 23px;
+  gap: 8px;
+
+  padding: 9px 18px;
+
   background: #f7f9fc;
   border-bottom: 1px solid #e9eef5;
 }
 
 .customers-module .payment-customer-info > div {
   min-width: 0;
+
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 5px;
-  padding: 9px 12px;
+  gap: 3px;
+
+  padding: 6px 10px;
+
   border: 1px solid #e7edf5;
-  border-radius: 7px;
+  border-radius: 6px;
   background: #ffffff;
 }
 
 .customers-module .payment-customer-info > div span {
   color: #8593a6;
-  font-size: 10px;
+  font-size: 9px;
   font-weight: 650;
   text-transform: uppercase;
-  letter-spacing: 0.35px;
+  letter-spacing: 0.3px;
 }
 
 .customers-module .payment-customer-info > div strong {
   overflow-wrap: anywhere;
   color: #263f60;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 750;
 }
 
 /* =========================================================
-   PAYMENT MAIN CONTENT
+   PAYMENT AMOUNT SECTION - REDUCED HEIGHT
 ========================================================= */
 
 .customers-module .payment-amount-section {
-  min-height: 120px;
+  min-height: 88px;
+  flex: 0 0 auto;
+
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 15px 20px;
+
+  padding: 9px 15px;
+
   background: linear-gradient(135deg, #edf4fc 0%, #f6f9fe 100%);
   border-bottom: 1px solid #e5edf7;
   text-align: center;
@@ -1196,68 +1220,75 @@
 
 .customers-module .payment-amount-section > span {
   color: #657b96;
-  font-size: 11px;
+  font-size: 9px;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.7px;
+  letter-spacing: 0.6px;
 }
 
 .customers-module .payment-amount-section h1 {
-  margin: 5px 0 3px;
+  margin: 3px 0 2px;
   color: #123263;
-  font-size: clamp(25px, 3vw, 34px);
+  font-size: clamp(23px, 2.5vw, 29px);
   font-weight: 850;
-  line-height: 1.15;
-  letter-spacing: -0.8px;
+  line-height: 1.1;
+  letter-spacing: -0.6px;
   overflow-wrap: anywhere;
 }
 
 .customers-module .payment-amount-section small {
   color: #8796aa;
-  font-size: 10px;
+  font-size: 9px;
 }
 
 /* =========================================================
-   PAYMENT DETAILS - TWO COLUMN LAYOUT
+   PAYMENT INPUT - COMPACT
 ========================================================= */
 
 .customers-module .payment-input-section {
-  padding: 16px 20px 12px;
+  padding: 10px 18px 7px;
 }
 
 .customers-module .payment-input-section label {
   display: block;
-  margin-bottom: 8px;
+  margin-bottom: 5px;
   color: #40536b;
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 750;
 }
 
 .customers-module .payment-input-wrapper {
   display: flex;
   align-items: center;
-  height: 45px;
+  height: 38px;
+
   overflow: hidden;
+
   border: 1px solid #cbd8e8;
-  border-radius: 7px;
+  border-radius: 6px;
   background: #ffffff;
+
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .customers-module .payment-input-wrapper:focus-within {
-  border-color: #3979bd;
-  box-shadow: 0 0 0 3px rgba(57, 121, 189, 0.10);
+  border-color: #426b9f;
+  box-shadow: 0 0 0 3px rgba(18, 50, 99, 0.08);
 }
 
 .customers-module .payment-input-wrapper > span {
   height: 100%;
+
   display: flex;
   align-items: center;
-  padding: 0 15px;
+
+  padding: 0 12px;
+
   border-right: 1px solid #e3e9f1;
   background: #f1f5fa;
   color: #123263;
-  font-size: 12px;
+
+  font-size: 11px;
   font-weight: 800;
 }
 
@@ -1265,47 +1296,55 @@
   width: 100%;
   min-width: 0;
   height: 100%;
-  padding: 0 13px;
+
+  padding: 0 11px;
+
   border: none;
   outline: none;
+
   background: transparent;
   color: #263d5b;
-  font-size: 17px;
+
+  font-size: 15px;
   font-weight: 750;
 }
 
 .customers-module .payment-input-wrapper input::placeholder {
   color: #a5afbd;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 450;
 }
 
 .customers-module .payment-input-section > small {
   display: block;
-  margin-top: 6px;
+  margin-top: 4px;
   color: #97a2b1;
-  font-size: 10px;
+  font-size: 9px;
 }
 
 /* =========================================================
-   PAYMENT CALCULATION
+   PAYMENT CALCULATION - COMPACT
 ========================================================= */
 
 .customers-module .payment-calculation {
-  margin: 15px 20px 0;
-  padding: 10px 15px;
+  margin: 8px 18px 0;
+  padding: 7px 12px;
+
   border: 1px solid #e4eaf2;
-  border-radius: 8px;
+  border-radius: 7px;
   background: #fbfcfe;
 }
 
 .customers-module .calculation-row {
-  min-height: 32px;
+  min-height: 25px;
+
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 15px;
-  padding: 6px 0;
+  gap: 12px;
+
+  padding: 4px 0;
+
   border-bottom: 1px solid #edf0f4;
 }
 
@@ -1315,54 +1354,57 @@
 
 .customers-module .calculation-row span {
   color: #718198;
-  font-size: 11px;
+  font-size: 10px;
 }
 
 .customers-module .calculation-row strong {
   color: #344a65;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 750;
   text-align: right;
 }
 
 .customers-module .calculation-result {
-  margin-top: 2px;
-  padding-top: 9px;
+  margin-top: 1px;
+  padding-top: 6px;
 }
 
 .customers-module .calculation-result span,
 .customers-module .calculation-result strong {
   color: #123263;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 800;
 }
 
 /* =========================================================
-   PAYMENT STATUS
+   PAYMENT STATUS - COMPACT
 ========================================================= */
 
 .customers-module .payment-status {
-  min-height: 48px;
+  min-height: 37px;
+
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 3px;
-  margin: 13px 20px 0;
-  padding: 9px 13px;
+  gap: 2px;
+
+  margin: 8px 18px 0;
+  padding: 6px 10px;
+
   border: 1px solid #f0d9b3;
-  border-radius: 7px;
+  border-radius: 6px;
   background: #fff9ed;
 }
 
 .customers-module .payment-status strong {
   color: #a66a16;
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 750;
 }
 
 .customers-module .payment-status span {
   color: #987d55;
-  font-size: 10px;
+  font-size: 9px;
 }
 
 .customers-module .payment-status.payment-success {
@@ -1384,40 +1426,52 @@
 }
 
 /* =========================================================
-   PAYMENT FOOTER
+   PAYMENT FOOTER - COMPACT
 ========================================================= */
 
 .customers-module .payment-modal-footer {
-  min-height: 62px;
+  min-height: 48px;
+  flex: 0 0 auto;
+
   display: flex;
   align-items: center;
   justify-content: flex-end;
   flex-wrap: wrap;
-  gap: 10px;
-  margin-top: 15px;
-  padding: 11px 22px;
+  gap: 8px;
+
+  margin-top: 9px;
+  padding: 8px 18px;
+
   border-top: 1px solid #e7edf5;
   background: #f8fafd;
 }
 
 .customers-module .payment-modal-footer .secondary-btn {
-  min-width: 105px;
-  min-height: 36px;
+  min-width: 95px;
+  min-height: 32px;
+  padding: 6px 13px;
+  font-size: 10px;
 }
 
 .customers-module .confirm-payment-btn {
-  min-width: 155px;
-  min-height: 38px;
+  min-width: 140px;
+  min-height: 33px;
+
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 9px 18px;
+
+  padding: 7px 15px;
+
   border: 1px solid #123263;
   border-radius: 6px;
+
   background: #123263;
   color: #ffffff;
-  font-size: 11px;
+
+  font-size: 10px;
   font-weight: 750;
+
   transition: all 0.2s ease;
 }
 
@@ -1461,7 +1515,7 @@
   }
 
   .customers-module .payment-modal {
-    max-width: 820px;
+    max-width: 760px;
   }
 }
 
@@ -1570,29 +1624,30 @@
     justify-content: flex-end;
   }
 
-  /* Payment popup tablet layout */
+  /* PAYMENT TABLET */
 
   .customers-module .payment-modal {
-    max-width: 680px;
+    width: min(100%, 650px);
+    max-height: min(540px, calc(100vh - 20px));
   }
 
   .customers-module .payment-customer-info {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    padding: 12px 16px;
-    gap: 8px;
+    padding: 8px 13px;
+    gap: 7px;
   }
 
   .customers-module .payment-customer-info > div {
-    padding: 8px;
+    padding: 6px 7px;
   }
 
   .customers-module .payment-amount-section {
-    min-height: 105px;
+    min-height: 78px;
   }
 
   .customers-module .payment-modal-footer {
-    padding-left: 16px;
-    padding-right: 16px;
+    padding-left: 13px;
+    padding-right: 13px;
   }
 }
 
@@ -1648,10 +1703,10 @@
     width: 100%;
   }
 
-  /* Payment popup mobile layout */
+  /* PAYMENT MOBILE */
 
   .customers-module .payment-overlay {
-    align-items: center;
+    align-items: flex-start;
     padding: 10px;
   }
 
@@ -1659,80 +1714,82 @@
     width: 100%;
     max-width: 100%;
     max-height: calc(100vh - 20px);
-    border-radius: 10px;
+    border-radius: 8px;
   }
 
   .customers-module .payment-modal-header {
-    min-height: 60px;
-    padding: 12px 14px;
+    min-height: 50px;
+    padding: 8px 12px;
   }
 
   .customers-module .payment-modal-header h2 {
-    font-size: 16px;
+    font-size: 14px;
   }
 
   .customers-module .payment-customer-info {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    padding: 11px;
-    gap: 8px;
+    padding: 8px;
+    gap: 6px;
   }
 
   .customers-module .payment-customer-info > div {
-    padding: 8px;
+    padding: 6px;
   }
 
   .customers-module .payment-customer-info > div strong {
-    font-size: 11px;
+    font-size: 10px;
   }
 
   .customers-module .payment-amount-section {
-    min-height: 100px;
-    padding: 13px 10px;
+    min-height: 75px;
+    padding: 8px;
   }
 
   .customers-module .payment-amount-section h1 {
-    font-size: 25px;
+    font-size: 23px;
   }
 
   .customers-module .payment-input-section {
-    padding: 13px 13px 8px;
+    padding: 9px 11px 6px;
   }
 
   .customers-module .payment-input-wrapper {
-    height: 42px;
+    height: 36px;
   }
 
   .customers-module .payment-input-wrapper input {
-    font-size: 15px;
+    font-size: 14px;
   }
 
   .customers-module .payment-calculation {
-    margin: 11px 13px 0;
-    padding: 8px 12px;
+    margin: 7px 11px 0;
+    padding: 6px 10px;
   }
 
   .customers-module .calculation-row {
-    min-height: 29px;
-    padding: 5px 0;
+    min-height: 24px;
+    padding: 4px 0;
   }
 
   .customers-module .payment-status {
-    margin: 11px 13px 0;
-    padding: 9px 11px;
+    margin: 7px 11px 0;
+    padding: 6px 9px;
   }
 
   .customers-module .payment-modal-footer {
     min-height: auto;
-    margin-top: 12px;
-    padding: 11px 13px;
-    gap: 8px;
+    margin-top: 8px;
+    padding: 8px 11px;
+    gap: 7px;
   }
 
   .customers-module .payment-modal-footer button {
     flex: 1;
     min-width: 0;
-    padding-left: 10px;
-    padding-right: 10px;
+    min-height: 32px;
+    padding-left: 8px;
+    padding-right: 8px;
+    font-size: 10px;
   }
 }
 
@@ -1756,7 +1813,7 @@
   }
 
   .customers-module .payment-amount-section h1 {
-    font-size: 22px;
+    font-size: 21px;
   }
 }
 
