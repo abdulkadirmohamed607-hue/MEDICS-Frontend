@@ -10,7 +10,9 @@ type StorageSubModule =
   | 'stock-taking'
   | 'bin-card'
   | 'expiry'
-  | 'pricing';
+  | 'pricing'
+  | 'dda-box'
+  | 'receiving';
 
 type MedicineStatus =
   | 'In Stock'
@@ -43,6 +45,25 @@ interface Medicine {
   expiryDate: string;
   supplier: string;
   status: MedicineStatus;
+  classification?: 'Ordinary' | 'DDA';
+}
+
+interface GoodsReceivedBatch {
+  id: number;
+  medicineId: number;
+  medicineName: string;
+  medicineCode: string;
+  batchNumber: string;
+  quantity: number;
+  expiryDate: string;
+  supplier: string;
+  deliveryReference: string;
+  receivedBy: string;
+  receivedAt: string;
+  status: 'Pending Approval' | 'Approved' | 'Rejected';
+  approvedBy?: string;
+  approvedAt?: string;
+  rejectionReason?: string;
 }
 
 interface StockMovement {
@@ -96,6 +117,13 @@ export class Storage {
 
   activeSubModule: StorageSubModule = 'inventory';
 
+  // Goods receiving and DDA controls
+  receivingSearch = '';
+  approvalCredentials: Record<number, { username: string; password: string }> = {};
+  receivingForm = { medicineId: 1, batchNumber: '', quantity: 0, expiryDate: '', supplier: '', deliveryReference: '' };
+  goodsReceivedBatches: GoodsReceivedBatch[] = [];
+
+
   setSubModule(module: StorageSubModule): void {
     this.activeSubModule = module;
   }
@@ -111,7 +139,8 @@ export class Storage {
     | 'All'
     | 'In Stock'
     | 'Low Stock'
-    | 'Out of Stock' = 'All';
+    | 'Out of Stock'
+    | 'Expired' = 'All';
 
   expiryFilter:
     | 'All'
@@ -146,7 +175,8 @@ export class Storage {
     margin: 20,
     sellingPrice: 0,
     expiryDate: '',
-    supplier: ''
+    supplier: '',
+    classification: 'Ordinary' as 'Ordinary' | 'DDA'
   };
 
   // =========================================================
@@ -167,7 +197,8 @@ export class Storage {
       sellingPrice: 6000,
       expiryDate: '2027-08-20',
       supplier: 'MedSupply Ltd',
-      status: 'In Stock'
+      status: 'In Stock',
+      classification: 'Ordinary'
     },
     {
       id: 2,
@@ -182,7 +213,8 @@ export class Storage {
       sellingPrice: 10000,
       expiryDate: '2027-05-15',
       supplier: 'Pharma Tanzania',
-      status: 'In Stock'
+      status: 'In Stock',
+      classification: 'Ordinary'
     },
     {
       id: 3,
@@ -197,7 +229,8 @@ export class Storage {
       sellingPrice: 7200,
       expiryDate: '2026-12-10',
       supplier: 'MedSupply Ltd',
-      status: 'Low Stock'
+      status: 'Low Stock',
+      classification: 'Ordinary'
     },
     {
       id: 4,
@@ -212,7 +245,8 @@ export class Storage {
       sellingPrice: 650,
       expiryDate: '2027-10-01',
       supplier: 'HealthCare Supplies',
-      status: 'Out of Stock'
+      status: 'Out of Stock',
+      classification: 'Ordinary'
     }
   ];
 
@@ -774,7 +808,7 @@ export class Storage {
         return true;
       }
 
-      return medicine.status === this.stockFilter;
+      return this.getEffectiveStockStatus(medicine) === this.stockFilter;
     });
   }
 
@@ -853,7 +887,8 @@ export class Storage {
       margin: 20,
       sellingPrice: 0,
       expiryDate: '',
-      supplier: ''
+      supplier: '',
+      classification: 'Ordinary'
     };
 
     this.calculateSellingPrice();
@@ -878,7 +913,8 @@ export class Storage {
       margin: medicine.margin,
       sellingPrice: medicine.sellingPrice,
       expiryDate: medicine.expiryDate,
-      supplier: medicine.supplier
+      supplier: medicine.supplier,
+      classification: medicine.classification || 'Ordinary'
     };
 
     this.calculateSellingPrice();
@@ -975,7 +1011,8 @@ export class Storage {
         sellingPrice,
         expiryDate,
         supplier,
-        status
+        status,
+        classification: this.medicineForm.classification
       };
     } else {
       const newMedicine: Medicine = {
@@ -991,7 +1028,8 @@ export class Storage {
         sellingPrice,
         expiryDate,
         supplier,
-        status
+        status,
+        classification: this.medicineForm.classification
       };
 
       this.medicines.unshift(newMedicine);
@@ -1071,6 +1109,7 @@ export class Storage {
         return 'status-warning';
 
       case 'Out of Stock':
+      case 'Expired':
         return 'status-danger';
 
       default:
@@ -1265,7 +1304,7 @@ export class Storage {
 
   get totalStock(): number {
     return this.medicines.reduce(
-      (total, medicine) => total + medicine.quantity,
+      (total, medicine) => total + this.getAvailableQuantity(medicine),
       0
     );
   }
@@ -1336,6 +1375,127 @@ export class Storage {
 
   formatNumber(value: number): string {
     return new Intl.NumberFormat('en-TZ').format(value);
+  }
+
+
+  // =========================================================
+  // DDA BOX
+  // =========================================================
+
+  get ddaMedicines(): Medicine[] {
+    return this.medicines.filter(medicine => medicine.classification === 'DDA');
+  }
+
+  get ordinaryMedicines(): Medicine[] {
+    return this.medicines.filter(medicine => medicine.classification !== 'DDA');
+  }
+
+  get ddaTotalUnits(): number {
+    return this.ddaMedicines.reduce((sum, medicine) => sum + this.getAvailableQuantity(medicine), 0);
+  }
+
+  get expiredDdaCount(): number {
+    return this.ddaMedicines.filter(medicine => this.getExpiryStatus(medicine.expiryDate) === 'Expired').length;
+  }
+
+  // =========================================================
+  // GOODS RECEIVING AND APPROVAL
+  // =========================================================
+
+  get pendingGoodsReceipts(): GoodsReceivedBatch[] {
+    return this.goodsReceivedBatches.filter(item => item.status === 'Pending Approval');
+  }
+
+  get filteredGoodsReceipts(): GoodsReceivedBatch[] {
+    const term = this.receivingSearch.trim().toLowerCase();
+    return this.goodsReceivedBatches.filter(item =>
+      !term || item.medicineName.toLowerCase().includes(term) ||
+      item.medicineCode.toLowerCase().includes(term) ||
+      item.batchNumber.toLowerCase().includes(term) ||
+      item.supplier.toLowerCase().includes(term) ||
+      item.deliveryReference.toLowerCase().includes(term)
+    );
+  }
+
+  submitGoodsReceipt(): void {
+    const medicine = this.medicines.find(item => item.id === Number(this.receivingForm.medicineId));
+    const quantity = Math.floor(Number(this.receivingForm.quantity));
+    if (!medicine || !this.receivingForm.batchNumber.trim() || quantity <= 0 ||
+        !this.receivingForm.expiryDate || !this.receivingForm.supplier.trim()) {
+      alert('Please complete medicine, batch number, quantity, expiry date and supplier.');
+      return;
+    }
+    if (this.getExpiryStatus(this.receivingForm.expiryDate) === 'Expired') {
+      alert('Expired stock cannot be received into inventory.');
+      return;
+    }
+    const receipt: GoodsReceivedBatch = {
+      id: Date.now(), medicineId: medicine.id, medicineName: medicine.name,
+      medicineCode: medicine.code, batchNumber: this.receivingForm.batchNumber.trim(),
+      quantity, expiryDate: this.receivingForm.expiryDate,
+      supplier: this.receivingForm.supplier.trim(),
+      deliveryReference: this.receivingForm.deliveryReference.trim(),
+      receivedBy: this.username, receivedAt: new Date().toISOString(),
+      status: 'Pending Approval'
+    };
+    this.goodsReceivedBatches.unshift(receipt);
+    this.approvalCredentials[receipt.id] = { username: '', password: '' };
+    this.receivingForm = { medicineId: medicine.id, batchNumber: '', quantity: 0, expiryDate: '', supplier: medicine.supplier, deliveryReference: '' };
+    alert('Goods received record saved as Pending Approval. Stock has not been added to available inventory.');
+  }
+
+  approveGoodsReceipt(receipt: GoodsReceivedBatch): void {
+    const credentials = this.approvalCredentials[receipt.id];
+    if (!credentials?.username?.trim() || !credentials?.password) {
+      alert('Enter the approver username and password.');
+      return;
+    }
+    // UI demonstration only: real credential verification must be performed by the backend.
+    const medicine = this.medicines.find(item => item.id === receipt.medicineId);
+    if (!medicine) {
+      alert('Medicine record was not found.');
+      return;
+    }
+    if (this.getExpiryStatus(receipt.expiryDate) === 'Expired') {
+      alert('This batch has expired and cannot be approved into available stock.');
+      return;
+    }
+    receipt.status = 'Approved';
+    receipt.approvedBy = credentials.username.trim();
+    receipt.approvedAt = new Date().toISOString();
+    medicine.quantity += receipt.quantity;
+    medicine.expiryDate = medicine.expiryDate && medicine.expiryDate < receipt.expiryDate
+      ? medicine.expiryDate : receipt.expiryDate;
+    medicine.supplier = receipt.supplier;
+    medicine.status = this.getStockStatus(medicine.quantity, medicine.reorderLevel);
+    this.stockMovements.push({
+      id: Date.now(), medicineId: medicine.id, date: this.getToday(),
+      reference: receipt.deliveryReference || `GRN-${receipt.id}`,
+      type: 'Received', quantity: receipt.quantity, balance: medicine.quantity,
+      remarks: `Approved batch ${receipt.batchNumber}`
+    });
+    delete this.approvalCredentials[receipt.id];
+    this.syncStockTakingItems();
+    alert('Receipt approved and quantity added to inventory.');
+  }
+
+  rejectGoodsReceipt(receipt: GoodsReceivedBatch): void {
+    const reason = prompt('Enter reason for rejecting this goods receipt:');
+    if (!reason?.trim()) return;
+    receipt.status = 'Rejected';
+    receipt.rejectionReason = reason.trim();
+  }
+
+  printGoodsReceivedReport(): void {
+    window.print();
+  }
+
+  getAvailableQuantity(medicine: Medicine): number {
+    return this.getExpiryStatus(medicine.expiryDate) === 'Expired' ? 0 : medicine.quantity;
+  }
+
+  getEffectiveStockStatus(medicine: Medicine): string {
+    return this.getExpiryStatus(medicine.expiryDate) === 'Expired' ? 'Expired' : medicine.status;
   }
 
   // =========================================================

@@ -2355,3 +2355,56 @@
     width: 100%;
   }
 }
+
+
+/* =========================================================
+   DDA BOX + GOODS RECEIVING ADDITIONS
+========================================================= */
+.receiving-form { 
+  padding: 20px; 
+}
+.receiving-form .form-grid {
+   margin-bottom: 10px;
+   }
+.approval-fields { 
+  display: grid;
+   grid-template-columns: 145px 145px auto auto;
+    align-items: center;
+     gap: 6px;
+      min-width: 420px;
+     }
+.approval-fields input {
+   width: 100%; 
+   min-width: 0; 
+   height: 30px; 
+   padding: 0 8px;
+    border: 1px solid #dce4ee;
+     border-radius: 5px;
+      font: inherit; 
+      font-size: 10px; 
+    }
+.security-note { 
+  margin: 0;
+   padding: 12px 18px; 
+   color: #87621d; 
+   background: #fff8e9;
+    border-top: 1px solid #f1e4c6; 
+    font-size: 10px;
+   }
+.expiry-danger {
+   color: #d04444 !important;
+    font-weight: 750; 
+  }
+@media (max-width: 900px) { .approval-fields { grid-template-columns: 1fr 1fr; min-width: 300px; } }
+@media print {
+  body * { visibility: hidden !important; }
+  .storage-content, .storage-content * { visibility: visible !important; }
+  .storage-topbar, .storage-sidebar, .page-breadcrumb, .page-heading, .receiving-form-card, .toolbar, button { display: none !important; }
+  .storage-content { position: absolute; inset: 0; width: 100%; padding: 0; overflow: visible; }
+  .storage-card { border: 0; box-shadow: none; }
+  .table-wrapper { overflow: visible; }
+  .table-wrapper table { min-width: 0; }
+}
+
+.signature-cell { min-width: 125px; color: #53657b !important; letter-spacing: 1px; }
+@media print { .signature-cell { min-width: 150px; height: 42px; vertical-align: bottom; } }

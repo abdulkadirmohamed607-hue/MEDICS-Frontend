@@ -882,7 +882,6 @@
         (click)="$event.stopPropagation()"
       >
 
-        <!-- PAYMENT HEADER -->
         <div class="payment-modal-header">
           <div>
             <h2 id="payment-modal-title">Customer Payment</h2>
@@ -899,8 +898,6 @@
           </button>
         </div>
 
-
-        <!-- CUSTOMER INFORMATION -->
         <div class="payment-customer-info">
           <div>
             <span>Customer Name</span>
@@ -918,20 +915,12 @@
           </div>
         </div>
 
-
-        <!-- AMOUNT DUE -->
         <div class="payment-amount-section">
           <span>Total Amount Due</span>
-
-          <h1>
-            {{ formatCurrency(paymentAmountDue) }}
-          </h1>
-
+          <h1>{{ formatCurrency(paymentAmountDue) }}</h1>
           <small>Amount payable for items sent to cashier.</small>
         </div>
 
-
-        <!-- AMOUNT RECEIVED INPUT -->
         <div class="payment-input-section">
           <label for="paymentReceived">
             Amount Received <span>*</span>
@@ -954,10 +943,7 @@
           <small>Enter the amount of money received from the customer.</small>
         </div>
 
-
-        <!-- PAYMENT CALCULATION -->
         <div class="payment-calculation">
-
           <div class="calculation-row">
             <span>Total Amount Due</span>
             <strong>{{ formatCurrency(paymentAmountDue) }}</strong>
@@ -970,28 +956,20 @@
 
           <div class="calculation-row">
             <span>Remaining Balance</span>
-            <strong>
-              {{ formatCurrency(paymentBalance) }}
-            </strong>
+            <strong>{{ formatCurrency(paymentBalance) }}</strong>
           </div>
 
           <div class="calculation-row calculation-result">
             <span>Customer Change</span>
-            <strong>
-              {{ formatCurrency(paymentChange) }}
-            </strong>
+            <strong>{{ formatCurrency(paymentChange) }}</strong>
           </div>
-
         </div>
 
-
-        <!-- PAYMENT STATUS -->
         <div
           class="payment-status"
           [class.payment-success]="paymentReceived >= paymentAmountDue && paymentAmountDue > 0"
           [class.payment-warning]="paymentReceived < paymentAmountDue"
         >
-
           <ng-container *ngIf="paymentReceived >= paymentAmountDue && paymentAmountDue > 0">
             <strong>Payment Amount Sufficient</strong>
             <span>Ready to confirm payment.</span>
@@ -1004,13 +982,9 @@
               {{ formatCurrency(paymentBalance) }}
             </span>
           </ng-container>
-
         </div>
 
-
-        <!-- PAYMENT FOOTER -->
         <div class="payment-modal-footer">
-
           <button
             type="button"
             class="secondary-btn"
@@ -1026,9 +1000,166 @@
           >
             Confirm Payment
           </button>
-
         </div>
 
+      </div>
+    </div>
+
+
+    <!-- =====================================================
+         PAYMENT RECEIPT POPUP
+    ====================================================== -->
+    <div
+      class="receipt-overlay"
+      *ngIf="showReceiptModal && paymentReceipt as receipt"
+      (click)="closeReceiptModal()"
+    >
+      <div
+        class="receipt-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="receipt-title"
+        (click)="$event.stopPropagation()"
+      >
+
+        <!-- RECEIPT ACTIONS -->
+        <div class="receipt-actions no-print">
+          <button
+            type="button"
+            class="secondary-btn"
+            (click)="closeReceiptModal()"
+          >
+            Close
+          </button>
+
+          <button
+            type="button"
+            class="print-receipt-btn"
+            (click)="printReceipt()"
+          >
+            Print Receipt
+          </button>
+        </div>
+
+
+        <!-- RECEIPT PAPER -->
+        <div class="receipt-paper" id="customer-payment-receipt">
+
+          <div class="receipt-brand">
+            <h2>MEDICS</h2>
+            <p>PHARMACY MANAGEMENT SYSTEM</p>
+            <h3 id="receipt-title">PAYMENT RECEIPT</h3>
+          </div>
+
+          <div class="receipt-divider"></div>
+
+          <div class="receipt-number-row">
+            <div>
+              <span>Receipt Number</span>
+              <strong>{{ receipt.receiptNumber }}</strong>
+            </div>
+
+            <div>
+              <span>Date & Time</span>
+              <strong>{{ receipt.date }}</strong>
+            </div>
+          </div>
+
+          <div class="receipt-divider"></div>
+
+          <div class="receipt-customer-details">
+            <h4>CUSTOMER INFORMATION</h4>
+
+            <div class="receipt-detail-grid">
+              <div>
+                <span>Customer Name</span>
+                <strong>{{ receipt.customerName }}</strong>
+              </div>
+
+              <div>
+                <span>Patient Number</span>
+                <strong>{{ receipt.patientNumber }}</strong>
+              </div>
+
+              <div>
+                <span>Billing Type</span>
+                <strong>{{ receipt.billingType }}</strong>
+              </div>
+
+              <div>
+                <span>Sponsor</span>
+                <strong>{{ receipt.sponsor }}</strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="receipt-divider"></div>
+
+          <div class="receipt-items-section">
+            <h4>MEDICINES / ITEMS SUPPLIED</h4>
+
+            <div class="receipt-table-wrapper">
+              <table class="receipt-table">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>Medicine</th>
+                    <th>Barcode</th>
+                    <th>Qty</th>
+                    <th>Unit Price</th>
+                    <th>Subtotal</th>
+                  </tr>
+                </thead>
+
+                <tbody>
+                  <tr *ngFor="let item of receipt.items; let i = index">
+                    <td>{{ i + 1 }}</td>
+                    <td>{{ item.itemName }}</td>
+                    <td>{{ item.barcode }}</td>
+                    <td>{{ item.quantity }}</td>
+                    <td>{{ formatCurrency(item.unitPrice) }}</td>
+                    <td>{{ formatCurrency(item.subtotal) }}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="receipt-divider"></div>
+
+          <div class="receipt-total-section">
+
+            <div class="receipt-total-row">
+              <span>Total Amount</span>
+              <strong>{{ formatCurrency(receipt.totalAmount) }}</strong>
+            </div>
+
+            <div class="receipt-total-row">
+              <span>Amount Received</span>
+              <strong>{{ formatCurrency(receipt.amountReceived) }}</strong>
+            </div>
+
+            <div class="receipt-total-row receipt-change-row">
+              <span>Customer Change</span>
+              <strong>{{ formatCurrency(receipt.change) }}</strong>
+            </div>
+
+            <div class="receipt-payment-status">
+              <strong>PAYMENT CONFIRMED</strong>
+              <span>Thank you for your payment.</span>
+            </div>
+
+          </div>
+
+          <div class="receipt-divider"></div>
+
+          <div class="receipt-footer">
+            <p>Thank you for choosing MEDICS Pharmacy.</p>
+            <p>Keep this receipt for your records.</p>
+            <strong>GET WELL SOON!</strong>
+          </div>
+
+        </div>
       </div>
     </div>
 

@@ -1,4 +1,3 @@
-
 import { CommonModule } from '@angular/common';
 import { Component } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -68,6 +67,27 @@ interface BillingItem {
   dateSent: string;
   orderBy: string;
   status: BillingTab;
+}
+
+interface ReceiptItem {
+  itemName: string;
+  barcode: string;
+  quantity: number;
+  unitPrice: number;
+  subtotal: number;
+}
+
+interface PaymentReceipt {
+  receiptNumber: string;
+  date: string;
+  customerName: string;
+  patientNumber: string;
+  billingType: string;
+  sponsor: string;
+  items: ReceiptItem[];
+  totalAmount: number;
+  amountReceived: number;
+  change: number;
 }
 
 @Component({
@@ -189,10 +209,14 @@ export class Customers {
 
   showAddItemModal = false;
 
-  // PAYMENT MODAL
   showPaymentModal = false;
 
   paymentReceived = 0;
+
+  // RECEIPT
+  showReceiptModal = false;
+
+  paymentReceipt: PaymentReceipt | null = null;
 
   // =========================================================
   // PHARMACY MODAL FILTERS
@@ -603,6 +627,7 @@ export class Customers {
     this.showAddItemModal = false;
 
     this.closePaymentModal();
+    this.closeReceiptModal();
   }
 
   backToCustomers(): void {
@@ -614,6 +639,7 @@ export class Customers {
     this.showAddItemModal = false;
 
     this.closePaymentModal();
+    this.closeReceiptModal();
   }
 
   // =========================================================
@@ -664,7 +690,6 @@ export class Customers {
   // PAYMENT CALCULATIONS
   // =========================================================
 
-  // Only items sent to cashier are included in payment.
   get cashierItems(): BillingItem[] {
 
     return this.billingItems.filter(
@@ -1034,7 +1059,22 @@ export class Customers {
   }
 
   // =========================================================
-  // CONFIRM CUSTOMER PAYMENT
+  // GENERATE UNIQUE RECEIPT NUMBER
+  // =========================================================
+
+  private generateReceiptNumber(): string {
+
+    const now = new Date();
+
+    const year = now.getFullYear();
+
+    const timestamp = now.getTime();
+
+    return `MED-${year}-${timestamp}`;
+  }
+
+  // =========================================================
+  // CONFIRM CUSTOMER PAYMENT AND GENERATE RECEIPT
   // =========================================================
 
   confirmPayment(): void {
@@ -1062,13 +1102,38 @@ export class Customers {
       return;
     }
 
+    if (!this.selectedCustomer) {
+      alert('Customer information is missing.');
+      return;
+    }
+
     const change = amountReceived - amountDue;
 
-    const paidItems = [...this.cashierItems];
+    // Save a snapshot of the items before changing their status.
+    const receiptItems: ReceiptItem[] = this.cashierItems.map(item => ({
+      itemName: item.itemName,
+      barcode: item.barcode,
+      quantity: item.dispenseQty,
+      unitPrice: item.price,
+      subtotal: item.subtotal
+    }));
 
-    // Update the status of the paid items.
-    // The existing system does not yet have a separate Paid tab.
-    paidItems.forEach(item => {
+    // Create receipt data.
+    this.paymentReceipt = {
+      receiptNumber: this.generateReceiptNumber(),
+      date: new Date().toLocaleString('en-GB'),
+      customerName: this.selectedCustomer.name,
+      patientNumber: this.selectedCustomer.patientNumber,
+      billingType: this.billingType,
+      sponsor: this.sponsorType,
+      items: receiptItems,
+      totalAmount: amountDue,
+      amountReceived,
+      change
+    };
+
+    // Update paid items using the original workflow.
+    this.cashierItems.forEach(item => {
       item.status = 'Not Dispensed';
     });
 
@@ -1076,17 +1141,31 @@ export class Customers {
 
     this.activeBillingTab = 'Not Dispensed';
 
-    alert(
-      'PAYMENT CONFIRMED SUCCESSFULLY!\n\n' +
-      'Customer: ' + (this.selectedCustomer?.name || '') + '\n' +
-      'Patient Number: ' +
-      (this.selectedCustomer?.patientNumber || '') + '\n\n' +
-      'Total Bill: ' + this.formatCurrency(amountDue) + '\n' +
-      'Amount Received: ' + this.formatCurrency(amountReceived) + '\n' +
-      'Customer Change: ' + this.formatCurrency(change)
-    );
-
+    // Close payment popup and display receipt.
     this.closePaymentModal();
+
+    this.showReceiptModal = true;
+  }
+
+  // =========================================================
+  // RECEIPT ACTIONS
+  // =========================================================
+
+  closeReceiptModal(): void {
+
+    this.showReceiptModal = false;
+
+    this.paymentReceipt = null;
+  }
+
+  printReceipt(): void {
+
+    if (!this.paymentReceipt) {
+      alert('Receipt information is not available.');
+      return;
+    }
+
+    window.print();
   }
 
   // =========================================================

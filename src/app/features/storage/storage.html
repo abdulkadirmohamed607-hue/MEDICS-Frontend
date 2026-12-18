@@ -77,6 +77,18 @@
         (click)="setSubModule('pricing')">
         <i class="bi bi-tags"></i><span>Pricing & Margins</span>
       </button>
+
+      <button type="button" class="nav-item"
+        [class.active]="activeSubModule === 'receiving'"
+        (click)="setSubModule('receiving')">
+        <i class="bi bi-truck"></i><span>Goods Receiving</span>
+      </button>
+
+      <button type="button" class="nav-item"
+        [class.active]="activeSubModule === 'dda-box'"
+        (click)="setSubModule('dda-box')">
+        <i class="bi bi-shield-lock"></i><span>DDA Box</span>
+      </button>
     </nav>
 
     <div class="sidebar-bottom">
@@ -104,6 +116,8 @@
             activeSubModule === 'stock-taking' ? 'Stock Taking' :
             activeSubModule === 'bin-card' ? 'Bin Card' :
             activeSubModule === 'expiry' ? 'Expiry Management' :
+            activeSubModule === 'receiving' ? 'Goods Receiving' :
+            activeSubModule === 'dda-box' ? 'DDA Box' :
             'Pricing & Margins'
           }}
         </strong>
@@ -119,6 +133,8 @@
                 activeSubModule === 'stock-levels' ? 'Stock Levels' :
                 activeSubModule === 'bin-card' ? 'Bin Card' :
                 activeSubModule === 'expiry' ? 'Expiry Management' :
+                activeSubModule === 'receiving' ? 'Goods Receiving & Approval' :
+                activeSubModule === 'dda-box' ? 'DDA Box – Controlled Medicines' :
                 'Pricing & Margins'
               }}
             </h2>
@@ -128,6 +144,8 @@
                 activeSubModule === 'stock-levels' ? 'Monitor medicine quantities and replenishment requirements.' :
                 activeSubModule === 'bin-card' ? 'Track medicine stock movements and balances.' :
                 activeSubModule === 'expiry' ? 'Monitor expired and soon-to-expire medicines.' :
+                activeSubModule === 'receiving' ? 'Record deliveries and approve received medicine batches before they enter available stock.' :
+                activeSubModule === 'dda-box' ? 'Monitor medicines classified as DDA / Controlled Drugs.' :
                 'Manage medicine cost prices, selling prices and profit margins.'
               }}
             </p>
@@ -227,12 +245,12 @@
                         </div>
                       </td>
                       <td><span class="category-badge">{{ medicine.category }}</span></td>
-                      <td><div class="stock-cell"><strong>{{ formatNumber(medicine.quantity) }}</strong><span>{{ medicine.unit }}</span></div></td>
+                      <td><div class="stock-cell"><strong>{{ formatNumber(getAvailableQuantity(medicine)) }}</strong><span>{{ medicine.unit }}</span></div></td>
                       <td><span class="price">TSh {{ formatCurrency(medicine.costPrice) }}</span></td>
                       <td><strong class="selling-price">TSh {{ formatCurrency(medicine.sellingPrice) }}</strong></td>
                       <td><span class="margin-badge">{{ medicine.margin }}%</span></td>
                       <td><span class="expiry-date">{{ medicine.expiryDate }}</span></td>
-                      <td><span class="status-badge" [class]="getStatusClass(medicine.status)">{{ medicine.status }}</span></td>
+                      <td><span class="status-badge" [class]="getStatusClass(getEffectiveStockStatus(medicine))">{{ getEffectiveStockStatus(medicine) }}</span></td>
                       <td>
                         <div class="actions">
                           <button type="button" class="edit-btn" title="Edit" (click)="editMedicine(medicine)"><i class="bi bi-pencil"></i></button>
@@ -266,27 +284,87 @@
             <button type="button" [class.active]="stockFilter === 'In Stock'" (click)="stockFilter = 'In Stock'">In Stock</button>
             <button type="button" [class.active]="stockFilter === 'Low Stock'" (click)="stockFilter = 'Low Stock'">Low Stock</button>
             <button type="button" [class.active]="stockFilter === 'Out of Stock'" (click)="stockFilter = 'Out of Stock'">Out of Stock</button>
+            <button type="button" [class.active]="stockFilter === 'Expired'" (click)="stockFilter = 'Expired'">Expired</button>
           </div>
 
           <div class="storage-card">
             <div class="section-header"><div><h2>Stock Level Overview</h2><p>Medicines requiring stock attention.</p></div></div>
             <div class="table-wrapper">
               <table class="stock-table">
-                <thead><tr><th>Medicine</th><th>Current Stock</th><th>Reorder Level</th><th>Stock Level</th><th>Status</th><th>Action</th></tr></thead>
+                <thead><tr><th>Medicine</th><th>Current Stock</th><th>Expiry Date</th><th>Reorder Level</th><th>Stock Level</th><th>Status</th><th>Action</th></tr></thead>
                 <tbody>
                   @for (medicine of stockLevelMedicines; track medicine.id) {
                     <tr>
                       <td><div class="medicine-cell"><div class="medicine-icon"><i class="bi bi-box"></i></div><div><strong>{{ medicine.name }}</strong><span>{{ medicine.code }}</span></div></div></td>
-                      <td><strong>{{ formatNumber(medicine.quantity) }}</strong> <span class="unit-text">{{ medicine.unit }}</span></td>
+                      <td><strong>{{ formatNumber(getAvailableQuantity(medicine)) }}</strong> <span class="unit-text">{{ medicine.unit }}</span></td>
+                      <td><span [class.expiry-danger]="getExpiryStatus(medicine.expiryDate) === 'Expired'">{{ medicine.expiryDate }}</span></td>
                       <td>{{ formatNumber(medicine.reorderLevel) }}</td>
                       <td class="level-cell"><div class="level-top"><span>{{ getStockPercentage(medicine) | number:'1.0-0' }}%</span></div><div class="level-bar"><div class="level-fill" [class.low]="medicine.status === 'Low Stock'" [class.empty]="medicine.status === 'Out of Stock'" [style.width.%]="getStockPercentage(medicine)"></div></div></td>
-                      <td><span class="status-badge" [class]="getStatusClass(medicine.status)">{{ medicine.status }}</span></td>
+                      <td><span class="status-badge" [class]="getStatusClass(getEffectiveStockStatus(medicine))">{{ getEffectiveStockStatus(medicine) }}</span></td>
                       <td><button type="button" class="small-action" (click)="selectMedicine(medicine.id); setSubModule('bin-card')"><i class="bi bi-card-list"></i> View Bin Card</button></td>
                     </tr>
                   }
                 </tbody>
               </table>
             </div>
+          </div>
+        </section>
+      }
+
+
+      <!-- DDA BOX -->
+      @if (activeSubModule === 'dda-box') {
+        <section>
+          <div class="stock-summary-grid">
+            <div class="mini-card"><span>DDA Medicines</span><strong>{{ ddaMedicines.length }}</strong></div>
+            <div class="mini-card"><span>Available DDA Units</span><strong>{{ formatNumber(ddaTotalUnits) }}</strong></div>
+            <div class="mini-card"><span>Pending Goods Approval</span><strong>{{ pendingGoodsReceipts.length }}</strong></div>
+            <div class="mini-card"><span>Expired DDA Medicines</span><strong>{{ expiredDdaCount }}</strong></div>
+          </div>
+          <div class="storage-card">
+            <div class="section-header"><div><h2>DDA / Controlled Medicines Register</h2><p>Only medicines explicitly classified as DDA appear in this register.</p></div><span class="record-count">{{ ddaMedicines.length }} records</span></div>
+            <div class="table-wrapper"><table><thead><tr><th>Medicine</th><th>Category</th><th>Available Stock</th><th>Expiry Date</th><th>Supplier</th><th>Status</th></tr></thead>
+              <tbody>
+                @for (medicine of ddaMedicines; track medicine.id) {
+                  <tr><td><div class="medicine-cell"><div class="medicine-icon"><i class="bi bi-shield-lock"></i></div><div><strong>{{ medicine.name }}</strong><span>{{ medicine.code }}</span></div></div></td><td>{{ medicine.category }}</td><td>{{ formatNumber(getAvailableQuantity(medicine)) }} {{ medicine.unit }}</td><td>{{ medicine.expiryDate }}</td><td>{{ medicine.supplier }}</td><td><span class="status-badge" [class]="getExpiryStatus(medicine.expiryDate) === 'Expired' ? 'expired' : getStatusClass(medicine.status)">{{ getEffectiveStockStatus(medicine) }}</span></td></tr>
+                }
+                @if (ddaMedicines.length === 0) { <tr><td colspan="7"><div class="empty-state"><h3>No DDA medicines registered</h3><p>Choose “DDA / Controlled Drug” when registering a medicine.</p></div></td></tr> }
+              </tbody></table></div>
+          </div>
+        </section>
+      }
+
+      <!-- GOODS RECEIVING -->
+      @if (activeSubModule === 'receiving') {
+        <section>
+          <div class="storage-card receiving-form-card">
+            <div class="section-header"><div><h2>Receive Medicine Batch</h2><p>New deliveries remain pending until an authorised officer approves them.</p></div></div>
+            <form class="receiving-form" (ngSubmit)="submitGoodsReceipt()">
+              <div class="form-grid">
+                <div class="form-group"><label>Medicine *</label><select name="medicineId" [(ngModel)]="receivingForm.medicineId" required>@for (medicine of medicines; track medicine.id) {<option [ngValue]="medicine.id">{{ medicine.name }} ({{ medicine.code }})</option>}</select></div>
+                <div class="form-group"><label>Batch Number *</label><input name="batchNumber" [(ngModel)]="receivingForm.batchNumber" required placeholder="e.g. BATCH-2026-001"></div>
+                <div class="form-group"><label>Quantity *</label><input type="number" name="quantity" [(ngModel)]="receivingForm.quantity" min="1" required></div>
+                <div class="form-group"><label>Expiry Date *</label><input type="date" name="expiryDate" [(ngModel)]="receivingForm.expiryDate" required></div>
+                <div class="form-group"><label>Supplier *</label><input name="supplier" [(ngModel)]="receivingForm.supplier" required></div>
+                <div class="form-group"><label>Delivery Note / Invoice</label><input name="deliveryReference" [(ngModel)]="receivingForm.deliveryReference" placeholder="Delivery reference"></div>
+              </div>
+              <div class="modal-actions"><button class="save-btn" type="submit"><i class="bi bi-box-arrow-in-down"></i> Save as Pending Approval</button></div>
+            </form>
+          </div>
+          <div class="storage-card">
+            <div class="section-header"><div><h2>Goods Received Register</h2><p>Pending batches are excluded from available inventory until approval.</p></div><button type="button" class="small-action" (click)="printGoodsReceivedReport()"><i class="bi bi-printer"></i> Print Report</button></div>
+            <div class="toolbar"><div class="search-box"><i class="bi bi-search"></i><input [(ngModel)]="receivingSearch" placeholder="Search medicine, batch, supplier or reference..."></div></div>
+            <div class="table-wrapper"><table><thead><tr><th>Medicine / Batch</th><th>Quantity</th><th>Expiry</th><th>Supplier</th><th>Received By</th><th>Receiving Signature</th><th>Status</th><th>Approved By / At</th><th>Approval Signature</th></tr></thead><tbody>
+              @for (receipt of filteredGoodsReceipts; track receipt.id) {
+                <tr><td><strong>{{ receipt.medicineName }}</strong><br><span>{{ receipt.medicineCode }} · {{ receipt.batchNumber }}</span></td><td>{{ formatNumber(receipt.quantity) }}</td><td>{{ receipt.expiryDate }}</td><td>{{ receipt.supplier }}</td><td>{{ receipt.receivedBy }}<br><small>{{ receipt.receivedAt | date:'medium' }}</small></td><td class="signature-cell">________________</td><td><span class="status-badge" [class]="receipt.status === 'Approved' ? 'good' : receipt.status === 'Rejected' ? 'expired' : 'not-counted'">{{ receipt.status }}</span></td><td>
+                  @if (receipt.status === 'Pending Approval') {
+                    <div class="approval-fields"><input placeholder="Approver username" [(ngModel)]="approvalCredentials[receipt.id].username" [ngModelOptions]="{standalone:true}"><input type="password" placeholder="Password (not stored)" [(ngModel)]="approvalCredentials[receipt.id].password" [ngModelOptions]="{standalone:true}"><button type="button" class="small-action" (click)="approveGoodsReceipt(receipt)">Approve</button><button type="button" class="delete-btn" (click)="rejectGoodsReceipt(receipt)" title="Reject"><i class="bi bi-x-lg"></i></button></div>
+                  } @else { <span>{{ receipt.approvedBy || receipt.rejectionReason || '—' }}</span><br><small>{{ receipt.approvedAt ? (receipt.approvedAt | date:'medium') : '' }}</small> }
+                </td><td class="signature-cell">{{ receipt.status === 'Approved' ? '________________' : '—' }}</td></tr>
+              }
+              @if (filteredGoodsReceipts.length === 0) { <tr><td colspan="9"><div class="empty-state"><h3>No goods received records</h3><p>Received batches will appear here.</p></div></td></tr> }
+            </tbody></table></div>
+            <p class="security-note">Demo UI: approver credentials must be verified by the backend before production use. Passwords are not saved in this page.</p>
           </div>
         </section>
       }
@@ -518,6 +596,14 @@
                 <option [value]="category">{{ category }}</option>
               }
             </select>
+          </div>
+          <div class="form-group">
+            <label>Medicine Classification <span>*</span></label>
+            <select name="classification" [(ngModel)]="medicineForm.classification" required>
+              <option value="Ordinary">Ordinary Medicine</option>
+              <option value="DDA">DDA / Controlled Drug</option>
+            </select>
+            <small>DDA medicines will appear automatically in the DDA Box.</small>
           </div>
           <div class="form-group">
             <label>Unit</label>
