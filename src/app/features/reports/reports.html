@@ -1,48 +1,8 @@
 <div class="reports-layout">
+  <!-- SHARED MEDICS TOPBAR -->
+  <app-topbar></app-topbar>
 
-  <!-- TOP BAR -->
-
-  <header class="reports-topbar">
-
-    <div class="topbar-left">
-
-      <a
-        routerLink="/dashboard"
-        class="back-dashboard-btn"
-        title="Return to Dashboard">
-
-        <i class="bi bi-arrow-left"></i>
-
-      </a>
-
-      <div class="topbar-heading">
-        <h1>Reports & Analytics</h1>
-        <p>MEDICS Pharmacy Management System</p>
-      </div>
-
-    </div>
-
-    <div class="topbar-actions">
-
-      <div class="topbar-user">
-
-        <div class="topbar-user-icon">
-          <i class="bi bi-person"></i>
-        </div>
-
-        <div class="topbar-user-info">
-          <strong>System Administrator</strong>
-          <span>Administrator</span>
-        </div>
-
-      </div>
-
-    </div>
-
-  </header>
-
-
-  <!-- MAIN BODY -->
+<!-- MAIN BODY -->
 
   <div class="reports-body">
 
@@ -94,6 +54,11 @@
         }
 
       </nav>
+
+      <a routerLink="/dashboard" class="reports-dashboard-link" title="Main Dashboard">
+        <i class="bi bi-house"></i>
+        <span>Main Dashboard</span>
+      </a>
 
       <div class="sidebar-bottom">
 

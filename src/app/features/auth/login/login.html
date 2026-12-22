@@ -1,5 +1,17 @@
+
 <div class="login-page">
 
+  <!-- BACKGROUND IMAGE -->
+  <img
+    src="/assets/images/medics-login-bg.png"
+    alt=""
+    class="login-background"
+  />
+
+  <!-- BACKGROUND OVERLAY -->
+  <div class="login-overlay"></div>
+
+  <!-- LOGIN CARD -->
   <div class="login-card">
 
     <!-- BRAND -->
@@ -17,9 +29,7 @@
 
     </div>
 
-
     <!-- LOGIN TITLE -->
-
     <div class="login-heading">
 
       <h2>Welcome Back</h2>
@@ -30,9 +40,7 @@
 
     </div>
 
-
     <!-- ERROR -->
-
     @if (errorMessage) {
 
       <div class="error-message">
@@ -47,13 +55,10 @@
 
     }
 
-
     <!-- LOGIN FORM -->
-
     <form (ngSubmit)="login()">
 
       <!-- USERNAME -->
-
       <div class="form-group">
 
         <label for="username">
@@ -77,9 +82,7 @@
 
       </div>
 
-
       <!-- PASSWORD -->
-
       <div class="form-group">
 
         <label for="password">
@@ -118,9 +121,7 @@
 
       </div>
 
-
       <!-- LOGIN BUTTON -->
-
       <button
         type="submit"
         class="login-button"
@@ -145,9 +146,7 @@
 
     </form>
 
-
     <!-- DEMO ACCOUNTS -->
-
     <div class="demo-section">
 
       <div class="demo-title">
@@ -158,7 +157,7 @@
 
       </div>
 
-
+      <!-- ADMIN -->
       <div class="demo-account">
 
         <div class="demo-role">
@@ -174,7 +173,7 @@
 
       </div>
 
-
+      <!-- MANAGER -->
       <div class="demo-account">
 
         <div class="demo-role">
@@ -190,7 +189,7 @@
 
       </div>
 
-
+      <!-- DISPENSER -->
       <div class="demo-account">
 
         <div class="demo-role">
@@ -208,9 +207,7 @@
 
     </div>
 
-
     <!-- FOOTER -->
-
     <div class="login-footer">
 
       <span>

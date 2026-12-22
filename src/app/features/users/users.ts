@@ -16,6 +16,7 @@ import { Role } from '../../core/models/role';
 import { PermissionService } from '../../core/services/permission.service';
 import { RoleService } from '../../core/services/role.service';
 import { UserManagementService } from '../../core/services/user-management.service';
+import { TopbarComponent } from '../../shared/components/topbar/topbar';
 
 type UserRoleName = 'Admin' | 'Manager' | 'Dispenser';
 
@@ -25,7 +26,8 @@ type UserRoleName = 'Admin' | 'Manager' | 'Dispenser';
   imports: [
     CommonModule,
     FormsModule,
-    RouterLink
+    RouterLink,
+    TopbarComponent
   ],
   templateUrl: './users.html',
   styleUrl: './users.css'
@@ -39,13 +41,6 @@ export class Users {
   private readonly permissionService = inject(PermissionService);
   private readonly roleService = inject(RoleService);
   private readonly userStore = inject(UserManagementService);
-
-  // =========================================================
-  // TOP BAR DETAILS
-  // =========================================================
-
-  username = 'System Administrator';
-  role = 'Admin';
 
   // =========================================================
   // SHARED USERS

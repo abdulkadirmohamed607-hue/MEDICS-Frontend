@@ -1,76 +1,9 @@
 
 <div class="dashboard-page">
 
-  <!-- =========================================
-       HEADER
-       ========================================= -->
-  <header class="dashboard-header">
+  <app-topbar></app-topbar>
 
-    <!-- BRAND -->
-    <div class="brand-section">
-
-      <div class="brand-logo">
-        <i class="bi bi-capsule-pill"></i>
-      </div>
-
-      <div class="brand-text">
-        <h1>Medics</h1>
-      </div>
-
-    </div>
-
-
-    <!-- HEADER ACTIONS -->
-    <div class="header-actions">
-
-      <!-- NOTIFICATIONS -->
-      <button
-        class="header-icon-btn"
-        type="button"
-        title="Notifications"
-      >
-        <i class="bi bi-bell"></i>
-        <span class="notification-dot"></span>
-      </button>
-
-
-      <!-- USER PROFILE -->
-      <div class="user-profile">
-
-        <div class="user-avatar">
-          <i class="bi bi-person"></i>
-        </div>
-
-        <div class="user-info">
-
-          <strong>
-            {{ username }}
-          </strong>
-
-          <span>
-            {{ role }}
-          </span>
-
-        </div>
-
-      </div>
-
-
-      <!-- LOGOUT -->
-      <button
-        type="button"
-        class="btn btn-outline-danger btn-sm d-flex align-items-center gap-2"
-        title="Logout"
-        (click)="logout()"
-      >
-        <i class="bi bi-box-arrow-right"></i>
-        <span>Logout</span>
-      </button>
-
-    </div>
-
-  </header>
-
+  <div class="dashboard-scroll-area">
 
   <!-- =========================================
        MAIN CONTENT
@@ -632,5 +565,7 @@
     </span>
 
   </footer>
+
+  </div>
 
 </div>

@@ -1,17 +1,16 @@
-
 /* =========================================================
-   MEDICS PHARMACY MANAGEMENT SYSTEM
-   STORAGE MODULE - COMPLETE REVISED CSS
+   SHARED MEDICS LAYOUT
+   FIXED TOPBAR + STATIC SIDEBAR + SCROLLABLE MAIN CONTENT
    PRIMARY COLOR: #123263
-   TOPBAR: BLUE
-   SIDEBAR: WHITE
 ========================================================= */
 
 :host {
   display: block;
   width: 100%;
+  height: 100vh;
   min-width: 0;
-  min-height: 100vh;
+  min-height: 0;
+  overflow: hidden;
   color: #243247;
   background: #f5f8fc;
   font-family: "Inter", "Segoe UI", Arial, sans-serif;
@@ -25,152 +24,42 @@
   box-sizing: border-box;
 }
 
-/* =========================================================
-   MAIN LAYOUT
-========================================================= */
-
-.storage-layout {
+.pos-shell {
+  display: flex;
+  flex-direction: column;
   width: 100%;
+  height: 100vh;
   min-width: 0;
-  min-height: 100vh;
-  padding-top: 76px;
-  padding-left: 230px;
+  min-height: 0;
+  overflow: hidden;
   background: #f5f8fc;
 }
 
-/* =========================================================
-   TOP BAR - KEEP BLUE
-========================================================= */
-
-.storage-topbar {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  z-index: 1000;
-  height: 76px;
+.pos-body {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 28px;
-  background: #123263;
-  border-bottom: 1px solid #244675;
-  box-shadow: 0 2px 10px rgba(20, 40, 70, 0.12);
-}
-
-.topbar-brand {
-  display: flex;
-  align-items: center;
-  gap: 12px;
+  flex: 1 1 auto;
+  width: 100%;
+  height: calc(100vh - 76px);
   min-width: 0;
+  min-height: 0;
+  overflow: hidden;
 }
 
-.topbar-logo {
-  width: 43px;
-  height: 43px;
+/* STORAGE SIDEBAR */
+.pos-sidebar.storage-sidebar {
+  position: relative;
+  top: auto;
+  left: auto;
+  bottom: auto;
+  z-index: 10;
   display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #123263;
-  background: #ffffff;
-  border-radius: 12px;
-  font-size: 23px;
-}
-
-.topbar-brand-text {
-  display: flex;
+  flex: 0 0 245px;
   flex-direction: column;
-  gap: 3px;
-}
-
-.topbar-brand-text strong {
-  color: #ffffff;
-  font-size: 18px;
-  font-weight: 800;
-  letter-spacing: 1px;
-}
-
-.topbar-brand-text span {
-  color: #d2dced;
-  font-size: 11px;
-}
-
-.topbar-actions {
-  display: flex;
-  align-items: center;
-  gap: 22px;
-}
-
-.topbar-icon-btn {
-  width: 38px;
-  height: 38px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #ffffff;
-  background: #244675;
-  border: 1px solid #36527a;
-  border-radius: 10px;
-  cursor: pointer;
-  font-size: 17px;
-  transition: 0.2s ease;
-}
-
-.topbar-icon-btn:hover {
-  color: #ffffff;
-  background: #36527a;
-}
-
-.topbar-user {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.topbar-avatar {
-  width: 38px;
-  height: 38px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #123263;
-  background: #ffffff;
-  border-radius: 50%;
-  font-size: 19px;
-}
-
-.topbar-user-info {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-
-.topbar-user-info strong {
-  color: #ffffff;
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.topbar-user-info span {
-  color: #d2dced;
-  font-size: 11px;
-}
-
-/* =========================================================
-   SIDEBAR - WHITE
-========================================================= */
-
-.storage-sidebar {
-  position: fixed;
-  top: 76px;
-  left: 0;
-  bottom: 0;
-  z-index: 900;
-  width: 230px;
+  width: 245px;
+  height: 100%;
+  min-height: 0;
   padding: 22px 14px;
-  display: flex;
-  flex-direction: column;
-  overflow-y: auto;
+  overflow: hidden;
   background: #ffffff;
   border-right: 1px solid #e7edf4;
 }
@@ -188,6 +77,7 @@
   width: 39px;
   height: 39px;
   display: flex;
+  flex: 0 0 39px;
   align-items: center;
   justify-content: center;
   color: #ffffff;
@@ -213,12 +103,11 @@
   font-size: 10px;
 }
 
-/* SIDEBAR NAVIGATION */
-
 .storage-nav {
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
-  flex: 1;
+  min-height: 0;
   gap: 6px;
 }
 
@@ -226,6 +115,7 @@
   width: 100%;
   min-height: 43px;
   display: flex;
+  flex: 0 0 auto;
   align-items: center;
   gap: 12px;
   padding: 0 13px;
@@ -243,6 +133,7 @@
 
 .nav-item i {
   width: 19px;
+  flex: 0 0 19px;
   color: #8290a2;
   font-size: 16px;
 }
@@ -267,12 +158,9 @@
   color: #123263;
 }
 
-/* =========================================================
-   BACK TO DASHBOARD
-========================================================= */
-
 .sidebar-bottom {
   display: block;
+  flex: 0 0 auto;
   width: 100%;
   margin-top: auto;
   padding: 16px 8px 8px;
@@ -330,16 +218,20 @@
   outline-offset: 3px;
 }
 
-/* =========================================================
-   MAIN CONTENT
-========================================================= */
-
-.storage-content {
-  width: 100%;
+/* ONLY THE MAIN CONTENT AREA SCROLLS */
+.pos-content.storage-content {
+  flex: 1 1 auto;
+  width: 0;
+  height: 100%;
   min-width: 0;
-  min-height: calc(100vh - 76px);
+  min-height: 0;
+  margin: 0;
   padding: 25px 30px;
-  overflow-x: hidden;
+  overflow-x: auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  background: #f5f8fc;
 }
 
 .content-container {
@@ -1915,15 +1807,12 @@
 ========================================================= */
 
 @media (max-width: 1000px) {
-  .storage-layout {
-    padding-left: 205px;
+  .pos-sidebar.storage-sidebar {
+    flex-basis: 215px;
+    width: 215px;
   }
 
-  .storage-sidebar {
-    width: 205px;
-  }
-
-  .storage-content {
+  .pos-content.storage-content {
     padding: 20px;
   }
 
@@ -1937,88 +1826,72 @@
 }
 
 /* =========================================================
-   RESPONSIVE - 750px
+   RESPONSIVE - 650px
 ========================================================= */
 
-@media (max-width: 750px) {
-  .storage-layout {
-    padding-left: 0;
-    padding-top: 68px;
+@media (max-width: 650px) {
+  .pos-body {
+    height: calc(100vh - 76px);
   }
 
-  .storage-topbar {
-    height: 68px;
-    padding: 0 15px;
-  }
-
-  .storage-sidebar {
-    position: relative;
-    top: auto;
-    left: auto;
-    bottom: auto;
-    width: 100%;
-    height: auto;
-    padding: 10px;
-    overflow-x: auto;
-    overflow-y: hidden;
-    background: #ffffff;
-    border-right: 0;
-    border-bottom: 1px solid #e7edf4;
+  .pos-sidebar.storage-sidebar {
+    flex-basis: 62px;
+    width: 62px;
+    padding: 14px 5px;
   }
 
   .sidebar-brand {
+    justify-content: center;
+    padding: 0 0 15px;
+    margin-bottom: 12px;
+  }
+
+  .sidebar-brand > div:last-child {
     display: none;
   }
 
+  .sidebar-icon {
+    width: 38px;
+    height: 38px;
+    flex-basis: 38px;
+  }
+
   .storage-nav {
-    flex-direction: row;
-    width: max-content;
-    min-width: 100%;
-    flex: none;
-    gap: 6px;
+    align-items: center;
+    gap: 7px;
   }
 
   .nav-item {
-    width: auto;
-    min-height: 38px;
-    padding: 0 11px;
-    color: #64748b;
-    white-space: nowrap;
+    justify-content: center;
+    width: 48px;
+    min-height: 42px;
+    padding: 0;
+    gap: 0;
   }
 
   .nav-item i {
-    color: #8290a2;
+    width: auto;
+    flex-basis: auto;
+    font-size: 17px;
   }
 
-  .nav-item:hover {
-    color: #123263;
-    background: #edf3fb;
-  }
-
-  .nav-item:hover i {
-    color: #123263;
+  .nav-item span {
+    display: none;
   }
 
   .nav-item.active {
-    color: #123263;
-    background: #eaf1fb;
     box-shadow: inset 0 -3px 0 #123263;
-  }
-
-  .nav-item.active i {
-    color: #123263;
   }
 
   .sidebar-bottom {
     display: none;
   }
 
-  .storage-content {
+  .pos-content.storage-content {
     padding: 17px;
-    min-height: calc(100vh - 120px);
   }
 
-  .page-header {
+  .page-heading {
     align-items: flex-start;
   }
 
@@ -2062,42 +1935,17 @@
 ========================================================= */
 
 @media (max-width: 550px) {
-  .storage-topbar {
-    padding: 0 11px;
-  }
-
-  .topbar-logo {
-    width: 37px;
-    height: 37px;
-    font-size: 19px;
-  }
-
-  .topbar-brand-text strong {
-    font-size: 15px;
-  }
-
-  .topbar-brand-text span {
-    font-size: 9px;
-  }
-
-  .topbar-actions {
-    gap: 10px;
-  }
-
-  .topbar-user-info {
-    display: none;
-  }
-
-  .storage-content {
+  .pos-content.storage-content {
     padding: 14px 11px;
   }
 
-  .page-header {
+  .page-heading {
     flex-direction: column;
     align-items: stretch;
   }
 
-  .add-medicine-btn {
+  .add-medicine-btn,
+  .primary-btn {
     width: 100%;
   }
 
@@ -2221,15 +2069,6 @@
 ========================================================= */
 
 @media (max-width: 380px) {
-  .topbar-brand-text span {
-    display: none;
-  }
-
-  .topbar-icon-btn {
-    width: 33px;
-    height: 33px;
-  }
-
   .summary-grid,
   .stock-summary-grid,
   .expiry-summary,
@@ -2398,7 +2237,7 @@
 @media print {
   body * { visibility: hidden !important; }
   .storage-content, .storage-content * { visibility: visible !important; }
-  .storage-topbar, .storage-sidebar, .page-breadcrumb, .page-heading, .receiving-form-card, .toolbar, button { display: none !important; }
+  app-topbar, .storage-sidebar, .page-breadcrumb, .page-heading, .receiving-form-card, .toolbar, button { display: none !important; }
   .storage-content { position: absolute; inset: 0; width: 100%; padding: 0; overflow: visible; }
   .storage-card { border: 0; box-shadow: none; }
   .table-wrapper { overflow: visible; }

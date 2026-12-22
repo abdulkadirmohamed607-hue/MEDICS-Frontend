@@ -1,58 +1,14 @@
 
 <div class="users-layout">
 
-  <!-- =====================================================
-       MEDICS TOP BAR
-  ====================================================== -->
+  <app-topbar></app-topbar>
 
-  <header class="storage-topbar">
-
-    <div class="topbar-brand">
-      <div class="topbar-logo">
-        <i class="bi bi-capsule-pill"></i>
-      </div>
-
-      <div class="topbar-brand-text">
-        <strong>MEDICS</strong>
-        <span>Pharmacy Management System</span>
-      </div>
-    </div>
-
-    <div class="topbar-actions">
-
-      <button
-        type="button"
-        class="topbar-icon-btn"
-        title="Notifications"
-        aria-label="Notifications">
-
-        <i class="bi bi-bell"></i>
-
-      </button>
-
-      <div class="topbar-user">
-
-        <div class="topbar-avatar">
-          <i class="bi bi-person"></i>
-        </div>
-
-        <div class="topbar-user-info">
-          <strong>{{ username }}</strong>
-          <span>{{ role }}</span>
-        </div>
-
-      </div>
-
-    </div>
-
-  </header>
-
-
+  <div class="users-body">
   <!-- =====================================================
        SIDEBAR
   ====================================================== -->
 
-  <aside class="storage-sidebar">
+  <aside class="users-sidebar">
 
     <div class="sidebar-brand">
 
@@ -67,7 +23,7 @@
 
     </div>
 
-    <nav class="storage-nav">
+    <nav class="users-nav">
 
       <!-- DASHBOARD -->
 
@@ -83,7 +39,7 @@
       <!-- USERS -->
 
       <a
-        routerLink="/users"
+        routerLink="/user-management/users"
         class="nav-item active"
         aria-current="page">
 
@@ -95,7 +51,7 @@
       <!-- ROLES AND PERMISSIONS -->
 
       <a
-        routerLink="/roles-permissions"
+        routerLink="/user-management/roles-permissions"
         class="nav-item">
 
         <i class="bi bi-shield-lock"></i>
@@ -707,5 +663,7 @@
     </div>
 
   </main>
+
+  </div>
 
 </div>

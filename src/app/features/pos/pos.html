@@ -1,78 +1,7 @@
 <div class="pos-shell">
 
-  <!-- TOP HEADER -->
-  <header class="pos-header">
-
-    <div class="header-brand">
-      <div class="brand-logo">
-        <span class="material-symbols-outlined">local_pharmacy</span>
-      </div>
-
-      <div class="brand-details">
-        <h2>MEDICS</h2>
-        <span>Pharmacy Management System</span>
-      </div>
-    </div>
-
-    <div class="header-right">
-
-      <button type="button" class="header-icon-button" title="Notifications">
-        <span class="material-symbols-outlined">notifications</span>
-      </button>
-
-      <div class="user-menu-wrapper">
-
-        <button
-          type="button"
-          class="user-profile"
-          (click)="toggleUserMenu()"
-        >
-          <div class="user-avatar">U</div>
-
-          <div class="user-details">
-            <strong>User Account</strong>
-            <span>Pharmacy</span>
-          </div>
-
-          <span class="material-symbols-outlined">
-            expand_more
-          </span>
-        </button>
-
-        <div class="user-dropdown" *ngIf="userMenuOpen">
-
-          <div class="dropdown-user-info">
-            <div class="user-avatar">U</div>
-            <div>
-              <strong>User Account</strong>
-              <span>Pharmacy</span>
-            </div>
-          </div>
-
-          <div class="dropdown-divider"></div>
-
-          <button type="button" (click)="closeUserMenu()">
-            <span class="material-symbols-outlined">person</span>
-            My Profile
-          </button>
-
-          <button type="button" (click)="closeUserMenu()">
-            <span class="material-symbols-outlined">lock</span>
-            Change Password
-          </button>
-
-          <div class="dropdown-divider"></div>
-
-          <button type="button" class="logout-option" (click)="logout()">
-            <span class="material-symbols-outlined">logout</span>
-            Logout
-          </button>
-
-        </div>
-      </div>
-    </div>
-  </header>
-
+  <!-- SHARED TOP HEADER -->
+  <app-topbar></app-topbar>
 
   <!-- MAIN BODY -->
   <div class="pos-body">
@@ -94,7 +23,6 @@
           routerLinkActive="active"
           [routerLinkActiveOptions]="{ exact: true }"
           class="sidebar-link"
-          (click)="closeUserMenu()"
         >
           <span class="material-symbols-outlined">dashboard</span>
           <span>POS Dashboard</span>
@@ -104,7 +32,6 @@
           routerLink="/pos/customers"
           routerLinkActive="active"
           class="sidebar-link"
-          (click)="closeUserMenu()"
         >
           <span class="material-symbols-outlined">groups</span>
           <span>Customers</span>
@@ -121,8 +48,7 @@
 
     </aside>
 
-
-    <!-- CONTENT: ONLY THIS AREA CHANGES -->
+    <!-- ROUTER CONTENT: ONLY THIS AREA SCROLLS -->
     <main class="pos-content">
       <router-outlet></router-outlet>
     </main>

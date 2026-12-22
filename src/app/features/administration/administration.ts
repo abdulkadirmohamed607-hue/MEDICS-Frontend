@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { TopbarComponent } from '../../shared/components/topbar/topbar';
 
 interface AdminModule {
   title: string;
@@ -40,14 +41,13 @@ interface AuditLog {
 @Component({
   selector: 'app-administration',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule, RouterLink, TopbarComponent],
   templateUrl: './administration.html',
   styleUrl: './administration.css'
 })
 export class Administration implements OnInit {
 
   username = 'Administrator';
-  role = 'System Administrator';
 
   activeModule: 'dashboard' | 'system' | 'pharmacy' | 'audit' = 'dashboard';
 

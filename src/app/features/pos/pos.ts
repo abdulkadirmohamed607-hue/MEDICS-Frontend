@@ -1,5 +1,3 @@
-
-import { CommonModule } from '@angular/common';
 import { Component } from '@angular/core';
 import {
   Router,
@@ -7,38 +5,24 @@ import {
   RouterLinkActive,
   RouterOutlet
 } from '@angular/router';
+import { TopbarComponent } from '../../shared/components/topbar/topbar';
 
 @Component({
   selector: 'app-pos',
   standalone: true,
   imports: [
-    CommonModule,
     RouterLink,
     RouterLinkActive,
-    RouterOutlet
+    RouterOutlet,
+    TopbarComponent
   ],
   templateUrl: './pos.html',
   styleUrl: './pos.css'
 })
 export class Pos {
-  userMenuOpen = false;
-
   constructor(private router: Router) {}
 
-  toggleUserMenu(): void {
-    this.userMenuOpen = !this.userMenuOpen;
-  }
-
-  closeUserMenu(): void {
-    this.userMenuOpen = false;
-  }
-
- goToDashboard(): void {
-  this.router.navigate(['/dashboard']);
-}
-
-  logout(): void {
-    this.closeUserMenu();
-    this.router.navigate(['/login']);
+  goToDashboard(): void {
+    this.router.navigate(['/dashboard']);
   }
 }

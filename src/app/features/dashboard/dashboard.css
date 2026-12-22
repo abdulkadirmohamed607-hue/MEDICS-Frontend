@@ -932,3 +932,63 @@
     animation-iteration-count: 1 !important;
   }
 }
+
+
+/* =========================================================
+   SHARED MEDICS TOPBAR + DASHBOARD SCROLL LAYOUT
+   TOPBAR FIXED | ONLY DASHBOARD CONTENT SCROLLS
+========================================================= */
+
+:host {
+  display: block;
+  width: 100%;
+  height: 100vh;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.dashboard-page {
+  width: 100%;
+  height: 100vh;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.dashboard-page > app-topbar {
+  display: block;
+  flex: 0 0 76px;
+  width: 100%;
+  height: 76px;
+  min-height: 76px;
+  position: relative;
+  z-index: 1000;
+}
+
+.dashboard-scroll-area {
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  scrollbar-gutter: stable;
+}
+
+.dashboard-content {
+  width: 100%;
+  max-width: 1500px;
+  flex: 1 0 auto;
+  margin: 0 auto;
+}
+
+.dashboard-footer {
+  flex: 0 0 auto;
+}
+
+/* The shared topbar owns user identity, notifications and logout.
+   Prevent old dashboard header styles from affecting the new layout. */

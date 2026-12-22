@@ -2,6 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { TopbarComponent } from '../../shared/components/topbar/topbar';
 
 import * as XLSX from 'xlsx';
 import { jsPDF } from 'jspdf';
@@ -34,7 +35,7 @@ interface ReportMenu {
 @Component({
   selector: 'app-reports',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule, RouterLink, TopbarComponent],
   templateUrl: './reports.html',
   styleUrl: './reports.css'
 })

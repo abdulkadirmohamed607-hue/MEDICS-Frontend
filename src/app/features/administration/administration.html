@@ -1,39 +1,12 @@
 
 <div class="administration-layout">
 
-  <!-- TOP BAR -->
-  <header class="storage-topbar">
-    <div class="topbar-brand">
-      <div class="topbar-logo">
-        <i class="bi bi-capsule-pill"></i>
-      </div>
-      <div class="topbar-brand-text">
-        <strong>MEDICS</strong>
-        <span>Pharmacy Management System</span>
-      </div>
-    </div>
-
-    <div class="topbar-actions">
-      <button type="button" class="topbar-notification" title="Notifications">
-        <i class="bi bi-bell"></i>
-        <span class="notification-dot"></span>
-      </button>
-
-      <div class="topbar-user">
-        <div class="user-avatar">
-          <i class="bi bi-person-fill"></i>
-        </div>
-        <div class="topbar-user-info">
-          <strong>{{ username }}</strong>
-          <span>{{ role }}</span>
-        </div>
-        <i class="bi bi-chevron-down user-dropdown-icon"></i>
-      </div>
-    </div>
-  </header>
+  <!-- SHARED TOPBAR -->
+  <app-topbar></app-topbar>
 
   <!-- SIDEBAR -->
-  <aside class="storage-sidebar">
+  <div class="administration-body">
+  <aside class="storage-sidebar administration-sidebar">
 
     <div class="sidebar-brand">
       <div class="sidebar-icon">
@@ -807,6 +780,7 @@
 
     </div>
   </main>
+  </div>
 </div>
 
 <!-- SYSTEM SETTINGS ADD / EDIT MODAL -->

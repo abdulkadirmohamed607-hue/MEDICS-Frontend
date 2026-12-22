@@ -1,10 +1,31 @@
+
 /* =========================================
    MEDICS LOGIN
-   Gray + Blue Theme
-   ========================================= */
+   PHARMACY BACKGROUND
+   PRIMARY COLOR: #123263
+========================================= */
+
+:host {
+  display: block;
+  min-height: 100vh;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+/* =========================================
+   LOGIN PAGE
+========================================= */
 
 .login-page {
+  position: relative;
+  isolation: isolate;
+
   min-height: 100vh;
+  width: 100%;
 
   display: flex;
   align-items: center;
@@ -12,44 +33,92 @@
 
   padding: 30px;
 
-  background:
-    radial-gradient(
-      circle at top left,
-      #dbeafe 0,
-      transparent 30%
-    ),
-    #f3f4f6;
+  overflow-x: hidden;
+
+  background-color: #123263;
+
+  /* BACKGROUND FALLBACK */
+  background-image: url('/assets/images/medics-login-bg.png');
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
 }
 
+/* =========================================
+   BACKGROUND IMAGE
+========================================= */
+
+.login-background {
+  position: absolute;
+  inset: 0;
+
+  display: block;
+
+  width: 100%;
+  height: 100%;
+
+  object-fit: cover;
+  object-position: center center;
+
+  z-index: 0;
+
+  pointer-events: none;
+}
+
+/* =========================================
+   BACKGROUND OVERLAY
+========================================= */
+
+.login-overlay {
+  position: absolute;
+  inset: 0;
+
+  width: 100%;
+  height: 100%;
+
+  background: linear-gradient(
+    135deg,
+    rgba(18, 50, 99, 0.30),
+    rgba(8, 25, 52, 0.45)
+  );
+
+  z-index: 1;
+
+  pointer-events: none;
+}
 
 /* =========================================
    LOGIN CARD
-   ========================================= */
+========================================= */
 
 .login-card {
+  position: relative;
+  z-index: 2;
+
   width: 100%;
   max-width: 450px;
 
   padding: 40px;
 
-  background: #ffffff;
+  background: rgba(255, 255, 255, 0.97);
 
-  border: 1px solid #e5e7eb;
+  border: 1px solid rgba(255, 255, 255, 0.75);
 
   border-radius: 18px;
 
   box-shadow:
-    0 15px 45px rgba(0, 0, 0, 0.08);
-}
+    0 20px 60px rgba(0, 0, 0, 0.28);
 
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
 
 /* =========================================
    BRAND
-   ========================================= */
+========================================= */
 
 .brand {
   text-align: center;
-
   margin-bottom: 30px;
 }
 
@@ -65,40 +134,35 @@
 
   border-radius: 16px;
 
-  background: #2563eb;
-
+  background: #123263;
   color: #ffffff;
 
   font-size: 30px;
 
   box-shadow:
-    0 8px 20px rgba(37, 99, 235, 0.25);
+    0 8px 20px rgba(18, 50, 99, 0.25);
 }
 
 .brand h1 {
   margin: 0;
 
   font-size: 30px;
-
   font-weight: 750;
-
   letter-spacing: -0.5px;
 
-  color: #111827;
+  color: #123263;
 }
 
 .brand p {
   margin: 5px 0 0;
 
-  color: #6b7280;
-
+  color: #64748b;
   font-size: 13px;
 }
 
-
 /* =========================================
    LOGIN HEADING
-   ========================================= */
+========================================= */
 
 .login-heading {
   margin-bottom: 25px;
@@ -108,48 +172,39 @@
   margin: 0 0 5px;
 
   font-size: 21px;
-
-  color: #111827;
+  color: #123263;
 }
 
 .login-heading p {
   margin: 0;
 
-  color: #6b7280;
-
+  color: #64748b;
   font-size: 13px;
 }
 
-
 /* =========================================
    ERROR
-   ========================================= */
+========================================= */
 
 .error-message {
   display: flex;
   align-items: center;
-
   gap: 9px;
 
   margin-bottom: 20px;
-
   padding: 12px 14px;
 
   background: #fef2f2;
-
   border: 1px solid #fecaca;
-
   border-radius: 8px;
 
   color: #b91c1c;
-
   font-size: 13px;
 }
 
-
 /* =========================================
    FORM
-   ========================================= */
+========================================= */
 
 .form-group {
   margin-bottom: 20px;
@@ -161,16 +216,14 @@
   margin-bottom: 7px;
 
   font-size: 13px;
-
   font-weight: 600;
 
   color: #374151;
 }
 
-
 /* =========================================
    INPUT
-   ========================================= */
+========================================= */
 
 .input-wrapper {
   position: relative;
@@ -181,11 +234,9 @@
 
 .input-wrapper > i {
   position: absolute;
-
   left: 14px;
 
-  color: #9ca3af;
-
+  color: #94a3b8;
   font-size: 16px;
 
   pointer-events: none;
@@ -193,21 +244,16 @@
 
 .input-wrapper input {
   width: 100%;
-
   height: 46px;
 
-  padding:
-    0 44px
-    0 42px;
+  padding: 0 44px 0 42px;
 
-  border: 1px solid #d1d5db;
-
+  border: 1px solid #cbd5e1;
   border-radius: 9px;
 
   outline: none;
 
   background: #ffffff;
-
   color: #1f2937;
 
   font-size: 14px;
@@ -220,61 +266,51 @@
 }
 
 .input-wrapper input:focus {
-  border-color: #2563eb;
+  border-color: #123263;
 
   box-shadow:
-    0 0 0 3px rgba(37, 99, 235, 0.10);
+    0 0 0 3px rgba(18, 50, 99, 0.10);
 }
-
 
 /* =========================================
    PASSWORD BUTTON
-   ========================================= */
+========================================= */
 
 .password-toggle {
   position: absolute;
-
   right: 12px;
 
   border: none;
-
   background: transparent;
 
-  color: #9ca3af;
+  color: #94a3b8;
 
   cursor: pointer;
-
   font-size: 16px;
-
   padding: 5px;
 }
 
 .password-toggle:hover {
-  color: #2563eb;
+  color: #123263;
 }
-
 
 /* =========================================
    LOGIN BUTTON
-   ========================================= */
+========================================= */
 
 .login-button {
   width: 100%;
-
   height: 47px;
 
   margin-top: 5px;
 
   border: none;
-
   border-radius: 9px;
 
-  background: #2563eb;
-
+  background: #123263;
   color: #ffffff;
 
   font-size: 14px;
-
   font-weight: 600;
 
   cursor: pointer;
@@ -282,36 +318,32 @@
   display: flex;
   align-items: center;
   justify-content: center;
-
   gap: 9px;
 
   transition: 0.2s;
 }
 
 .login-button:hover:not(:disabled) {
-  background: #1d4ed8;
+  background: #1b447f;
 
   box-shadow:
-    0 7px 18px rgba(37, 99, 235, 0.22);
+    0 7px 18px rgba(18, 50, 99, 0.25);
 }
 
 .login-button:disabled {
   opacity: 0.7;
-
   cursor: not-allowed;
 }
 
-
 /* =========================================
    LOADING SPINNER
-   ========================================= */
+========================================= */
 
 .spinner {
   width: 16px;
   height: 16px;
 
   border: 2px solid rgba(255, 255, 255, 0.4);
-
   border-top-color: #ffffff;
 
   border-radius: 50%;
@@ -320,58 +352,49 @@
 }
 
 @keyframes spin {
-
   to {
     transform: rotate(360deg);
   }
-
 }
-
 
 /* =========================================
    DEMO SECTION
-   ========================================= */
+========================================= */
 
 .demo-section {
   margin-top: 28px;
-
   padding: 18px;
 
   background: #f8fafc;
 
-  border: 1px solid #e5e7eb;
-
+  border: 1px solid #e2e8f0;
   border-radius: 10px;
 }
 
 .demo-title {
   display: flex;
   align-items: center;
-
   gap: 7px;
 
   margin-bottom: 13px;
 
   font-size: 12px;
-
   font-weight: 700;
 
-  color: #374151;
+  color: #123263;
 }
 
 .demo-title i {
-  color: #2563eb;
+  color: #123263;
 }
-
 
 /* =========================================
    DEMO ACCOUNT
-   ========================================= */
+========================================= */
 
 .demo-account {
   display: flex;
   align-items: center;
-
   gap: 12px;
 
   padding: 9px 0;
@@ -379,30 +402,22 @@
   border-top: 1px solid #e5e7eb;
 }
 
-.demo-account:first-of-type {
-  border-top: none;
-}
-
 .demo-role {
   width: 78px;
-
   flex-shrink: 0;
 }
 
 .role-badge {
   display: inline-flex;
-
   align-items: center;
   justify-content: center;
 
   min-width: 70px;
-
   padding: 4px 8px;
 
   border-radius: 5px;
 
   font-size: 10px;
-
   font-weight: 700;
 }
 
@@ -424,45 +439,37 @@
 .demo-credentials {
   display: flex;
   flex-direction: column;
-
   gap: 2px;
 
   font-size: 10px;
-
-  color: #6b7280;
+  color: #64748b;
 }
 
 .demo-credentials strong {
   color: #374151;
 }
 
-
 /* =========================================
    FOOTER
-   ========================================= */
+========================================= */
 
 .login-footer {
   display: flex;
-
   justify-content: space-between;
-
   gap: 10px;
 
   margin-top: 25px;
-
   padding-top: 18px;
 
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid #e5e7eb;
 
-  color: #9ca3af;
-
+  color: #94a3b8;
   font-size: 9px;
 }
 
-
 /* =========================================
    RESPONSIVE
-   ========================================= */
+========================================= */
 
 @media (max-width: 500px) {
 
@@ -472,7 +479,6 @@
 
   .login-card {
     padding: 30px 22px;
-
     border-radius: 14px;
   }
 
@@ -494,17 +500,12 @@
 
   .login-footer {
     flex-direction: column;
-
     text-align: center;
   }
-
-  .logout-button {
-  width: 40px;
-  padding: 0;
 }
 
-.logout-button span {
-  display: none;
-}
-
+@media (max-height: 750px) {
+  .login-page {
+    align-items: flex-start;
+  }
 }
