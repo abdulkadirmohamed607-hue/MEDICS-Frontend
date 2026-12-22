@@ -3,6 +3,7 @@
    MEDICS - SHARED TOP BAR
    USED BY ALL MODULES
    FIXED HEADER
+   FIXED LOGO
    PRIMARY COLOR: #123263
 ========================================================= */
 
@@ -46,31 +47,70 @@
   box-shadow: 0 2px 8px rgba(25, 45, 75, 0.12);
 }
 
-/* HEADER BRAND */
+/* =========================================================
+   HEADER BRAND
+========================================================= */
 
 .header-brand {
   display: flex;
   align-items: center;
   gap: 12px;
   min-width: 0;
+  flex-shrink: 0;
 }
 
+/* =========================================================
+   LOGO CONTAINER - FIXED SIZE
+========================================================= */
+
 .brand-logo {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 43px;
-  height: 43px;
-  min-width: 43px;
+
+  flex: 0 0 48px;
+  width: 48px;
+  min-width: 48px;
+  max-width: 48px;
+
+  height: 48px;
+  min-height: 48px;
+  max-height: 48px;
+
+  padding: 3px;
   border-radius: 9px;
-  color: #123263;
   background: #ffffff;
+  overflow: hidden;
 }
 
-.brand-logo .material-symbols-outlined {
-  font-size: 27px;
-  font-variation-settings: "FILL" 1, "wght" 500, "GRAD" 0, "opsz" 24;
+/* =========================================================
+   MEDICS IMAGE LOGO - FIXED
+========================================================= */
+
+.medics-header-logo {
+  display: block;
+
+  flex: 0 0 100%;
+  width: 100%;
+  min-width: 100%;
+  max-width: 100%;
+
+  height: 100%;
+  min-height: 100%;
+  max-height: 100%;
+
+  object-fit: contain;
+  object-position: center;
+
+  position: relative;
+  inset: auto;
+  transform: none;
 }
+
+/* =========================================================
+   BRAND DETAILS
+========================================================= */
 
 .brand-details {
   display: flex;
@@ -298,13 +338,16 @@
   }
 
   .brand-logo {
-    width: 37px;
-    height: 37px;
-    min-width: 37px;
-  }
+    flex: 0 0 42px;
+    width: 42px;
+    min-width: 42px;
+    max-width: 42px;
 
-  .brand-logo .material-symbols-outlined {
-    font-size: 23px;
+    height: 42px;
+    min-height: 42px;
+    max-height: 42px;
+
+    padding: 2px;
   }
 
   .brand-details h2 {

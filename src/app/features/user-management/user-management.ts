@@ -1,4 +1,3 @@
-
 import { CommonModule } from '@angular/common';
 import { Component } from '@angular/core';
 
@@ -9,7 +8,7 @@ import {
   RouterOutlet
 } from '@angular/router';
 
-import { AuthService } from '../../core/services/auth.service';
+import { TopbarComponent } from '../../shared/components/topbar/topbar';
 
 @Component({
   selector: 'app-user-management',
@@ -19,7 +18,8 @@ import { AuthService } from '../../core/services/auth.service';
     CommonModule,
     RouterLink,
     RouterLinkActive,
-    RouterOutlet
+    RouterOutlet,
+    TopbarComponent
   ],
 
   templateUrl: './user-management.html',
@@ -27,49 +27,13 @@ import { AuthService } from '../../core/services/auth.service';
 })
 export class UserManagement {
 
-  userMenuOpen = false;
-
   constructor(
-    private readonly router: Router,
-    private readonly authService: AuthService
+    private readonly router: Router
   ) {}
 
-  // =========================================================
-  // TOGGLE USER MENU
-  // =========================================================
-
-  toggleUserMenu(): void {
-    this.userMenuOpen = !this.userMenuOpen;
-  }
-
-  // =========================================================
-  // CLOSE USER MENU
-  // =========================================================
-
-  closeUserMenu(): void {
-    this.userMenuOpen = false;
-  }
-
-  // =========================================================
   // GO TO DASHBOARD
-  // =========================================================
-
   goToDashboard(): void {
-    this.closeUserMenu();
-
     this.router.navigate(['/dashboard']);
-  }
-
-  // =========================================================
-  // LOGOUT
-  // =========================================================
-
-  logout(): void {
-    this.closeUserMenu();
-
-    this.authService.logout();
-
-    this.router.navigate(['/login']);
   }
 
 }

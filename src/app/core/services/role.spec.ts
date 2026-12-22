@@ -1,13 +1,12 @@
 import { TestBed } from '@angular/core/testing';
+import { RoleService } from './role';
 
-import { Role } from './role';
-
-describe('Role', () => {
-  let service: Role;
+describe('RoleService', () => {
+  let service: RoleService;
 
   beforeEach(() => {
     TestBed.configureTestingModule({});
-    service = TestBed.inject(Role);
+    service = TestBed.inject(RoleService);
   });
 
   it('should be created', () => {

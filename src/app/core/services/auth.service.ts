@@ -21,9 +21,9 @@ interface DemoAccount {
 }
 
 interface SavedSession {
-  username?: string;
-  roleId?: number;
-  role?: string | null;
+  username: string;
+  roleId: number | null;
+  role: string | null;
 }
 
 @Injectable({
@@ -86,6 +86,7 @@ export class AuthService {
   // =========================================================
 
   login(username: string, password: string): boolean {
+
     const normalizedUsername = username.trim().toLowerCase();
 
     const account = this.demoUsers.find(
@@ -101,6 +102,7 @@ export class AuthService {
     const role = this.roleService.getRoleById(account.roleId);
 
     if (!role) {
+      console.error('MEDICS: User role not found.');
       return false;
     }
 
@@ -119,14 +121,15 @@ export class AuthService {
 
     this.setUser(user);
 
-    return true;
+    return this.isAuthenticated();
   }
 
   // =========================================================
-  // SET CURRENT USER
+  // SET CURRENT USER AND SAVE SESSION
   // =========================================================
 
   setUser(user: User): void {
+
     this.currentUser.set(user);
 
     this.permissionService.clearCurrentUser();
@@ -139,17 +142,39 @@ export class AuthService {
       user.permissions ?? []
     );
 
-    if (isPlatformBrowser(this.platformId)) {
+    if (!isPlatformBrowser(this.platformId)) {
+      return;
+    }
+
+    try {
+
+      const session: SavedSession = {
+        username:
+          user.username ??
+          user.firstName.toLowerCase(),
+
+        roleId: user.role?.id ?? null,
+
+        role: user.role?.name ?? null
+      };
+
       localStorage.setItem(
         this.storageKey,
-        JSON.stringify({
-          username:
-            user.username ??
-            user.firstName.toLowerCase(),
-          roleId: user.role?.id ?? null,
-          role: user.role?.name ?? null
-        })
+        JSON.stringify(session)
       );
+
+      console.log(
+        'MEDICS SESSION SAVED:',
+        localStorage.getItem(this.storageKey)
+      );
+
+    } catch (error) {
+
+      console.error(
+        'MEDICS: Unable to save login session:',
+        error
+      );
+
     }
   }
 
@@ -174,47 +199,57 @@ export class AuthService {
   // =========================================================
 
   logout(): void {
+
     this.currentUser.set(null);
 
     this.permissionService.clearCurrentUser();
 
     if (isPlatformBrowser(this.platformId)) {
+
       localStorage.removeItem(this.storageKey);
+
+      console.log('MEDICS: User logged out.');
     }
   }
 
   // =========================================================
-  // RESTORE SESSION
+  // RESTORE SESSION AFTER REFRESH
   // =========================================================
 
   private restoreSession(): void {
+
     if (!isPlatformBrowser(this.platformId)) {
       return;
     }
 
-    const savedSession = localStorage.getItem(this.storageKey);
-
-    if (!savedSession) {
-      return;
-    }
-
     try {
+
+      const savedSession = localStorage.getItem(this.storageKey);
+
+      if (!savedSession) {
+        console.log('MEDICS: No saved login session found.');
+        return;
+      }
+
       const session = JSON.parse(savedSession) as SavedSession;
 
       if (!session.username) {
+        console.warn('MEDICS: Invalid saved session.');
         this.logout();
         return;
       }
 
-      // Prefer role ID; fallback supports older saved sessions.
-      const role = session.roleId !== undefined &&
-        session.roleId !== null
-        ? this.roleService.getRoleById(session.roleId)
-        : session.role
-          ? this.roleService.getRoleByName(session.role)
-          : undefined;
+      // Restore role using role ID first.
+      const role =
+        session.roleId !== null &&
+        session.roleId !== undefined
+          ? this.roleService.getRoleById(session.roleId)
+          : session.role
+            ? this.roleService.getRoleByName(session.role)
+            : undefined;
 
       if (!role) {
+        console.error('MEDICS: Saved user role could not be restored.');
         this.logout();
         return;
       }
@@ -232,19 +267,30 @@ export class AuthService {
         isActive: true
       };
 
+      // Restore authenticated user.
       this.currentUser.set(user);
 
+      // Restore role permissions.
       this.permissionService.clearCurrentUser();
 
       this.permissionService.setCurrentRole(role.name);
 
-      this.permissionService.setCurrentUserPermissions([]);
-      
-      // Rewrite old sessions using the current role ID.
-      this.setUser(user);
+      this.permissionService.setCurrentUserPermissions(
+        user.permissions ?? []
+      );
+
+      console.log(
+        'MEDICS: Login session restored successfully.',
+        session.username
+      );
 
     } catch (error) {
-      console.error('Unable to restore login session:', error);
+
+      console.error(
+        'MEDICS: Unable to restore login session:',
+        error
+      );
+
       this.logout();
     }
   }
