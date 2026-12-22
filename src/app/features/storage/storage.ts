@@ -1,8 +1,10 @@
 
-import { CommonModule, isPlatformBrowser } from '@angular/common';
-import { Component, Inject, PLATFORM_ID } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { TopbarComponent } from '../../shared/components/topbar/topbar';
+import { AuthService } from '../../core/services/auth.service';
 
 type StorageSubModule =
   | 'inventory'
@@ -25,11 +27,6 @@ type StockStatus =
   | 'Shortage'
   | 'Overage'
   | 'Adjusted';
-
-interface LoggedInUser {
-  username?: string;
-  role?: string;
-}
 
 interface Medicine {
   id: number;
@@ -97,7 +94,8 @@ interface StockTakingItem {
   imports: [
     CommonModule,
     FormsModule,
-    RouterLink
+    RouterLink,
+    TopbarComponent
   ],
   templateUrl: './storage.html',
   styleUrl: './storage.css'
@@ -105,11 +103,20 @@ interface StockTakingItem {
 export class Storage {
 
   // =========================================================
-  // USER INFORMATION
+  // AUTHENTICATION
   // =========================================================
 
-  username = 'System User';
-  role = 'Administrator';
+  private readonly authService = inject(AuthService);
+
+  get username(): string {
+    const user = this.authService.user();
+    return user?.username || 'System User';
+  }
+
+  get role(): string {
+    const user = this.authService.user();
+    return user?.role?.name || 'Administrator';
+  }
 
   // =========================================================
   // SUB MODULE
@@ -117,12 +124,27 @@ export class Storage {
 
   activeSubModule: StorageSubModule = 'inventory';
 
-  // Goods receiving and DDA controls
-  receivingSearch = '';
-  approvalCredentials: Record<number, { username: string; password: string }> = {};
-  receivingForm = { medicineId: 1, batchNumber: '', quantity: 0, expiryDate: '', supplier: '', deliveryReference: '' };
-  goodsReceivedBatches: GoodsReceivedBatch[] = [];
+  // =========================================================
+  // GOODS RECEIVING AND DDA CONTROLS
+  // =========================================================
 
+  receivingSearch = '';
+
+  approvalCredentials: Record<
+    number,
+    { username: string; password: string }
+  > = {};
+
+  receivingForm = {
+    medicineId: 1,
+    batchNumber: '',
+    quantity: 0,
+    expiryDate: '',
+    supplier: '',
+    deliveryReference: ''
+  };
+
+  goodsReceivedBatches: GoodsReceivedBatch[] = [];
 
   setSubModule(module: StorageSubModule): void {
     this.activeSubModule = module;
@@ -342,37 +364,9 @@ export class Storage {
   // CONSTRUCTOR
   // =========================================================
 
-  constructor(
-    @Inject(PLATFORM_ID) private platformId: object
-  ) {
-    this.loadUser();
+  constructor() {
     this.calculateSellingPrice();
     this.syncStockTakingItems();
-  }
-
-  // =========================================================
-  // LOAD USER
-  // =========================================================
-
-  private loadUser(): void {
-    if (!isPlatformBrowser(this.platformId)) {
-      return;
-    }
-
-    const storedUser = localStorage.getItem('medics_user');
-
-    if (!storedUser) {
-      return;
-    }
-
-    try {
-      const user: LoggedInUser = JSON.parse(storedUser);
-
-      this.username = user.username || 'System User';
-      this.role = user.role || 'Administrator';
-    } catch (error) {
-      console.error('Invalid user session:', error);
-    }
   }
 
   // =========================================================
@@ -1377,25 +1371,34 @@ export class Storage {
     return new Intl.NumberFormat('en-TZ').format(value);
   }
 
-
   // =========================================================
   // DDA BOX
   // =========================================================
 
   get ddaMedicines(): Medicine[] {
-    return this.medicines.filter(medicine => medicine.classification === 'DDA');
+    return this.medicines.filter(
+      medicine => medicine.classification === 'DDA'
+    );
   }
 
   get ordinaryMedicines(): Medicine[] {
-    return this.medicines.filter(medicine => medicine.classification !== 'DDA');
+    return this.medicines.filter(
+      medicine => medicine.classification !== 'DDA'
+    );
   }
 
   get ddaTotalUnits(): number {
-    return this.ddaMedicines.reduce((sum, medicine) => sum + this.getAvailableQuantity(medicine), 0);
+    return this.ddaMedicines.reduce(
+      (sum, medicine) => sum + this.getAvailableQuantity(medicine),
+      0
+    );
   }
 
   get expiredDdaCount(): number {
-    return this.ddaMedicines.filter(medicine => this.getExpiryStatus(medicine.expiryDate) === 'Expired').length;
+    return this.ddaMedicines.filter(
+      medicine =>
+        this.getExpiryStatus(medicine.expiryDate) === 'Expired'
+    ).length;
   }
 
   // =========================================================
@@ -1403,13 +1406,17 @@ export class Storage {
   // =========================================================
 
   get pendingGoodsReceipts(): GoodsReceivedBatch[] {
-    return this.goodsReceivedBatches.filter(item => item.status === 'Pending Approval');
+    return this.goodsReceivedBatches.filter(
+      item => item.status === 'Pending Approval'
+    );
   }
 
   get filteredGoodsReceipts(): GoodsReceivedBatch[] {
     const term = this.receivingSearch.trim().toLowerCase();
+
     return this.goodsReceivedBatches.filter(item =>
-      !term || item.medicineName.toLowerCase().includes(term) ||
+      !term ||
+      item.medicineName.toLowerCase().includes(term) ||
       item.medicineCode.toLowerCase().includes(term) ||
       item.batchNumber.toLowerCase().includes(term) ||
       item.supplier.toLowerCase().includes(term) ||
@@ -1418,70 +1425,145 @@ export class Storage {
   }
 
   submitGoodsReceipt(): void {
-    const medicine = this.medicines.find(item => item.id === Number(this.receivingForm.medicineId));
+    const medicine = this.medicines.find(
+      item => item.id === Number(this.receivingForm.medicineId)
+    );
+
     const quantity = Math.floor(Number(this.receivingForm.quantity));
-    if (!medicine || !this.receivingForm.batchNumber.trim() || quantity <= 0 ||
-        !this.receivingForm.expiryDate || !this.receivingForm.supplier.trim()) {
-      alert('Please complete medicine, batch number, quantity, expiry date and supplier.');
+
+    if (
+      !medicine ||
+      !this.receivingForm.batchNumber.trim() ||
+      quantity <= 0 ||
+      !this.receivingForm.expiryDate ||
+      !this.receivingForm.supplier.trim()
+    ) {
+      alert(
+        'Please complete medicine, batch number, quantity, expiry date and supplier.'
+      );
       return;
     }
-    if (this.getExpiryStatus(this.receivingForm.expiryDate) === 'Expired') {
+
+    if (
+      this.getExpiryStatus(this.receivingForm.expiryDate) === 'Expired'
+    ) {
       alert('Expired stock cannot be received into inventory.');
       return;
     }
+
     const receipt: GoodsReceivedBatch = {
-      id: Date.now(), medicineId: medicine.id, medicineName: medicine.name,
-      medicineCode: medicine.code, batchNumber: this.receivingForm.batchNumber.trim(),
-      quantity, expiryDate: this.receivingForm.expiryDate,
+      id: Date.now(),
+      medicineId: medicine.id,
+      medicineName: medicine.name,
+      medicineCode: medicine.code,
+      batchNumber: this.receivingForm.batchNumber.trim(),
+      quantity,
+      expiryDate: this.receivingForm.expiryDate,
       supplier: this.receivingForm.supplier.trim(),
       deliveryReference: this.receivingForm.deliveryReference.trim(),
-      receivedBy: this.username, receivedAt: new Date().toISOString(),
+      receivedBy: this.username,
+      receivedAt: new Date().toISOString(),
       status: 'Pending Approval'
     };
+
     this.goodsReceivedBatches.unshift(receipt);
-    this.approvalCredentials[receipt.id] = { username: '', password: '' };
-    this.receivingForm = { medicineId: medicine.id, batchNumber: '', quantity: 0, expiryDate: '', supplier: medicine.supplier, deliveryReference: '' };
-    alert('Goods received record saved as Pending Approval. Stock has not been added to available inventory.');
+
+    this.approvalCredentials[receipt.id] = {
+      username: '',
+      password: ''
+    };
+
+    this.receivingForm = {
+      medicineId: medicine.id,
+      batchNumber: '',
+      quantity: 0,
+      expiryDate: '',
+      supplier: medicine.supplier,
+      deliveryReference: ''
+    };
+
+    alert(
+      'Goods received record saved as Pending Approval. Stock has not been added to available inventory.'
+    );
   }
 
   approveGoodsReceipt(receipt: GoodsReceivedBatch): void {
     const credentials = this.approvalCredentials[receipt.id];
-    if (!credentials?.username?.trim() || !credentials?.password) {
+
+    if (
+      !credentials?.username?.trim() ||
+      !credentials?.password
+    ) {
       alert('Enter the approver username and password.');
       return;
     }
-    // UI demonstration only: real credential verification must be performed by the backend.
-    const medicine = this.medicines.find(item => item.id === receipt.medicineId);
+
+    // UI demonstration only:
+    // Real credential verification must be performed by the backend.
+
+    const medicine = this.medicines.find(
+      item => item.id === receipt.medicineId
+    );
+
     if (!medicine) {
       alert('Medicine record was not found.');
       return;
     }
-    if (this.getExpiryStatus(receipt.expiryDate) === 'Expired') {
-      alert('This batch has expired and cannot be approved into available stock.');
+
+    if (
+      this.getExpiryStatus(receipt.expiryDate) === 'Expired'
+    ) {
+      alert(
+        'This batch has expired and cannot be approved into available stock.'
+      );
       return;
     }
+
     receipt.status = 'Approved';
     receipt.approvedBy = credentials.username.trim();
     receipt.approvedAt = new Date().toISOString();
+
     medicine.quantity += receipt.quantity;
-    medicine.expiryDate = medicine.expiryDate && medicine.expiryDate < receipt.expiryDate
-      ? medicine.expiryDate : receipt.expiryDate;
+
+    medicine.expiryDate =
+      medicine.expiryDate && medicine.expiryDate < receipt.expiryDate
+        ? medicine.expiryDate
+        : receipt.expiryDate;
+
     medicine.supplier = receipt.supplier;
-    medicine.status = this.getStockStatus(medicine.quantity, medicine.reorderLevel);
+
+    medicine.status = this.getStockStatus(
+      medicine.quantity,
+      medicine.reorderLevel
+    );
+
     this.stockMovements.push({
-      id: Date.now(), medicineId: medicine.id, date: this.getToday(),
+      id: Date.now(),
+      medicineId: medicine.id,
+      date: this.getToday(),
       reference: receipt.deliveryReference || `GRN-${receipt.id}`,
-      type: 'Received', quantity: receipt.quantity, balance: medicine.quantity,
+      type: 'Received',
+      quantity: receipt.quantity,
+      balance: medicine.quantity,
       remarks: `Approved batch ${receipt.batchNumber}`
     });
+
     delete this.approvalCredentials[receipt.id];
+
     this.syncStockTakingItems();
+
     alert('Receipt approved and quantity added to inventory.');
   }
 
   rejectGoodsReceipt(receipt: GoodsReceivedBatch): void {
-    const reason = prompt('Enter reason for rejecting this goods receipt:');
-    if (!reason?.trim()) return;
+    const reason = prompt(
+      'Enter reason for rejecting this goods receipt:'
+    );
+
+    if (!reason?.trim()) {
+      return;
+    }
+
     receipt.status = 'Rejected';
     receipt.rejectionReason = reason.trim();
   }
@@ -1491,11 +1573,15 @@ export class Storage {
   }
 
   getAvailableQuantity(medicine: Medicine): number {
-    return this.getExpiryStatus(medicine.expiryDate) === 'Expired' ? 0 : medicine.quantity;
+    return this.getExpiryStatus(medicine.expiryDate) === 'Expired'
+      ? 0
+      : medicine.quantity;
   }
 
   getEffectiveStockStatus(medicine: Medicine): string {
-    return this.getExpiryStatus(medicine.expiryDate) === 'Expired' ? 'Expired' : medicine.status;
+    return this.getExpiryStatus(medicine.expiryDate) === 'Expired'
+      ? 'Expired'
+      : medicine.status;
   }
 
   // =========================================================

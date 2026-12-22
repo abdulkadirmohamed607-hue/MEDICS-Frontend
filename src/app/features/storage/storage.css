@@ -2393,8 +2393,7 @@
    }
 .expiry-danger {
    color: #d04444 !important;
-    font-weight: 750; 
-  }
+    font-weight: 750; }
 @media (max-width: 900px) { .approval-fields { grid-template-columns: 1fr 1fr; min-width: 300px; } }
 @media print {
   body * { visibility: hidden !important; }
