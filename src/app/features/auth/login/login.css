@@ -399,6 +399,13 @@
 ========================================= */
 
 @media (min-width: 501px) and (max-height: 800px) {
+  .login-page {
+    align-items: center;
+    justify-content: center;
+    padding-top: 12px;
+    padding-bottom: 12px;
+  }
+
   .login-card {
     max-width: 390px;
     padding: 11px 28px;
@@ -479,13 +486,15 @@
 
 /* =========================================
    VERY SHORT SCREENS
+   KEEP LOGIN CARD CENTERED
 ========================================= */
 
 @media (max-height: 650px) {
   .login-page {
-    align-items: flex-start;
-    padding-top: 8px;
-    padding-bottom: 8px;
+    align-items: center;
+    justify-content: center;
+    padding-top: 12px;
+    padding-bottom: 12px;
   }
 
   .login-card {
