@@ -1,3 +1,4 @@
+
 /* =========================================================
    SHARED MEDICS LAYOUT
    FIXED TOPBAR + STATIC SIDEBAR + SCROLLABLE MAIN CONTENT
@@ -38,6 +39,7 @@
 .pos-body {
   display: flex;
   flex: 1 1 auto;
+  align-items: stretch;
   width: 100%;
   height: calc(100vh - 76px);
   min-width: 0;
@@ -45,7 +47,10 @@
   overflow: hidden;
 }
 
-/* STORAGE SIDEBAR */
+/* =========================================================
+   STORAGE SIDEBAR
+========================================================= */
+
 .pos-sidebar.storage-sidebar {
   position: relative;
   top: auto;
@@ -66,6 +71,7 @@
 
 .sidebar-brand {
   display: flex;
+  flex: 0 0 auto;
   align-items: center;
   gap: 11px;
   padding: 5px 9px 22px;
@@ -103,12 +109,34 @@
   font-size: 10px;
 }
 
+/* SIDEBAR NAVIGATION - INDEPENDENT SCROLL */
+
 .storage-nav {
   display: flex;
-  flex: 1 1 auto;
+  flex: 1 1 0;
   flex-direction: column;
+  min-width: 0;
   min-height: 0;
   gap: 6px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 transparent;
+  padding-bottom: 12px;
+}
+
+.storage-nav::-webkit-scrollbar {
+  width: 5px;
+}
+
+.storage-nav::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 10px;
+}
+
+.storage-nav::-webkit-scrollbar-track {
+  background: transparent;
 }
 
 .nav-item {
@@ -158,20 +186,26 @@
   color: #123263;
 }
 
+/* BACK TO DASHBOARD - FIXED AT BOTTOM */
+
 .sidebar-bottom {
+  position: relative;
+  z-index: 5;
   display: block;
   flex: 0 0 auto;
   width: 100%;
   margin-top: auto;
-  padding: 16px 8px 8px;
+  padding: 14px 8px 8px;
   background: #ffffff;
   border-top: 1px solid #edf1f6;
 }
 
 .back-dashboard-btn {
+  position: relative;
   width: 100%;
   min-height: 44px;
   display: flex;
+  flex: 0 0 auto;
   align-items: center;
   justify-content: flex-start;
   gap: 11px;
@@ -192,6 +226,7 @@
 
 .back-dashboard-btn i {
   display: inline-flex;
+  flex: 0 0 auto;
   align-items: center;
   justify-content: center;
   color: #ffffff !important;
@@ -218,7 +253,10 @@
   outline-offset: 3px;
 }
 
-/* ONLY THE MAIN CONTENT AREA SCROLLS */
+/* =========================================================
+   ONLY THE MAIN CONTENT AREA SCROLLS
+========================================================= */
+
 .pos-content.storage-content {
   flex: 1 1 auto;
   width: 0;
@@ -1493,6 +1531,7 @@
 
 .expiry-danger {
   color: #d34c4c !important;
+  font-weight: 750;
 }
 
 .expiry-warning {
@@ -2195,66 +2234,116 @@
   }
 }
 
-
 /* =========================================================
    DDA BOX + GOODS RECEIVING ADDITIONS
 ========================================================= */
-.receiving-form { 
-  padding: 20px; 
+
+.receiving-form {
+  padding: 20px;
 }
+
 .receiving-form .form-grid {
-   margin-bottom: 10px;
-   }
-.approval-fields { 
-  display: grid;
-   grid-template-columns: 145px 145px auto auto;
-    align-items: center;
-     gap: 6px;
-      min-width: 420px;
-     }
-.approval-fields input {
-   width: 100%; 
-   min-width: 0; 
-   height: 30px; 
-   padding: 0 8px;
-    border: 1px solid #dce4ee;
-     border-radius: 5px;
-      font: inherit; 
-      font-size: 10px; 
-    }
-.security-note { 
-  margin: 0;
-   padding: 12px 18px; 
-   color: #87621d; 
-   background: #fff8e9;
-    border-top: 1px solid #f1e4c6; 
-    font-size: 10px;
-   }
-.expiry-danger {
-   color: #d04444 !important;
-    font-weight: 750; }
-@media (max-width: 900px) { .approval-fields { grid-template-columns: 1fr 1fr; min-width: 300px; } }
-@media print {
-  body * { visibility: hidden !important; }
-  .storage-content, .storage-content * { visibility: visible !important; }
-  app-topbar, .storage-sidebar, .page-breadcrumb, .page-heading, .receiving-form-card, .toolbar, button { display: none !important; }
-  .storage-content { position: absolute; inset: 0; width: 100%; padding: 0; overflow: visible; }
-  .storage-card { border: 0; box-shadow: none; }
-  .table-wrapper { overflow: visible; }
-  .table-wrapper table { min-width: 0; }
+  margin-bottom: 10px;
 }
 
-.signature-cell { min-width: 125px; color: #53657b !important; letter-spacing: 1px; }
-@media print { .signature-cell { min-width: 150px; height: 42px; vertical-align: bottom; } }
+.approval-fields {
+  display: grid;
+  grid-template-columns: 145px 145px auto auto;
+  align-items: center;
+  gap: 6px;
+  min-width: 420px;
+}
 
+.approval-fields input {
+  width: 100%;
+  min-width: 0;
+  height: 30px;
+  padding: 0 8px;
+  border: 1px solid #dce4ee;
+  border-radius: 5px;
+  font: inherit;
+  font-size: 10px;
+}
+
+.security-note {
+  margin: 0;
+  padding: 12px 18px;
+  color: #87621d;
+  background: #fff8e9;
+  border-top: 1px solid #f1e4c6;
+  font-size: 10px;
+}
+
+@media (max-width: 900px) {
+  .approval-fields {
+    grid-template-columns: 1fr 1fr;
+    min-width: 300px;
+  }
+}
+
+@media print {
+  body * {
+    visibility: hidden !important;
+  }
+
+  .storage-content,
+  .storage-content * {
+    visibility: visible !important;
+  }
+
+  app-topbar,
+  .storage-sidebar,
+  .page-breadcrumb,
+  .page-heading,
+  .receiving-form-card,
+  .toolbar,
+  button {
+    display: none !important;
+  }
+
+  .storage-content {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    padding: 0;
+    overflow: visible;
+  }
+
+  .storage-card {
+    border: 0;
+    box-shadow: none;
+  }
+
+  .table-wrapper {
+    overflow: visible;
+  }
+
+  .table-wrapper table {
+    min-width: 0;
+  }
+}
+
+.signature-cell {
+  min-width: 125px;
+  color: #53657b !important;
+  letter-spacing: 1px;
+}
+
+@media print {
+  .signature-cell {
+    min-width: 150px;
+    height: 42px;
+    vertical-align: bottom;
+  }
+}
 
 /* =========================================================
    MEDICS RESPONSIVE REFINEMENT
    DESKTOP + LAPTOP + TABLET + MOBILE
-   Preserve existing desktop design
 ========================================================= */
 
 /* LAPTOP: 1200px - 1440px */
+
 @media (min-width: 1201px) and (max-width: 1440px) {
   .pos-sidebar.storage-sidebar {
     flex: 0 0 225px;
@@ -2287,6 +2376,7 @@
 }
 
 /* SMALL LAPTOP + LARGE TABLET */
+
 @media (min-width: 751px) and (max-width: 1200px) {
   .pos-sidebar.storage-sidebar {
     flex: 0 0 195px;
@@ -2369,6 +2459,7 @@
 }
 
 /* TABLET PORTRAIT */
+
 @media (min-width: 551px) and (max-width: 900px) {
   .pos-body {
     height: calc(100vh - 76px);
@@ -2520,6 +2611,7 @@
 }
 
 /* MOBILE */
+
 @media (max-width: 550px) {
   .pos-sidebar.storage-sidebar {
     flex: 0 0 54px;
@@ -2582,7 +2674,10 @@
   }
 }
 
-/* GLOBAL OVERFLOW PROTECTION */
+/* =========================================================
+   GLOBAL OVERFLOW PROTECTION
+========================================================= */
+
 .pos-shell,
 .pos-body,
 .pos-content.storage-content,
@@ -2601,6 +2696,7 @@
 }
 
 /* FORM RESPONSIVENESS */
+
 @media (max-width: 900px) {
   .form-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2633,5 +2729,104 @@
   .medicine-modal {
     width: 100%;
     max-width: 100%;
+  }
+}
+
+/* =========================================================
+   FINAL SIDEBAR OVERLAP FIX
+   NAVIGATION SCROLLS - DASHBOARD BUTTON STAYS BELOW
+========================================================= */
+
+.pos-body {
+  align-items: stretch;
+  min-height: 0;
+}
+
+.pos-sidebar.storage-sidebar {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.sidebar-brand {
+  flex-shrink: 0;
+}
+
+.storage-nav {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.sidebar-bottom {
+  position: relative;
+  z-index: 5;
+  flex: 0 0 auto;
+  width: 100%;
+  margin-top: auto;
+  background: #ffffff;
+}
+
+.back-dashboard-btn {
+  flex-shrink: 0;
+  min-height: 44px;
+}
+
+/* LAPTOP SIDEBAR SPACING */
+
+@media (min-width: 901px) and (max-width: 1440px) {
+  .pos-sidebar.storage-sidebar {
+    padding-top: 18px;
+    padding-bottom: 14px;
+  }
+
+  .sidebar-brand {
+    margin-bottom: 12px;
+    padding-bottom: 17px;
+  }
+
+  .storage-nav {
+    gap: 5px;
+  }
+
+  .nav-item {
+    min-height: 40px;
+  }
+
+  .sidebar-bottom {
+    padding-top: 12px;
+    padding-bottom: 5px;
+  }
+}
+
+/* TABLET SIDEBAR */
+
+@media (min-width: 551px) and (max-width: 900px) {
+  .storage-nav {
+    align-items: center;
+  }
+
+  .sidebar-bottom {
+    padding: 12px 3px;
+  }
+
+  .back-dashboard-btn {
+    justify-content: center;
+    padding: 0;
+  }
+
+  .back-dashboard-btn span {
+    display: none;
+  }
+}
+
+/* MOBILE SIDEBAR */
+
+@media (max-width: 550px) {
+  .sidebar-bottom {
+    display: none;
   }
 }
