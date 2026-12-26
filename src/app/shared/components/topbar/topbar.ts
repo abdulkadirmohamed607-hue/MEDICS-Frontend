@@ -29,7 +29,8 @@ export class TopbarComponent {
       return 'System User';
     }
 
-    const fullName = `${user.firstName ?? ''} ${user.lastName ?? ''}`.trim();
+    const fullName =
+      `${user.firstName ?? ''} ${user.lastName ?? ''}`.trim();
 
     return fullName || user.username || 'System User';
   }
@@ -52,17 +53,28 @@ export class TopbarComponent {
 
   openProfile(): void {
     this.closeUserMenu();
-    // Profile navigation itaongezwa hapa.
   }
 
   changePassword(): void {
     this.closeUserMenu();
-    // Change password navigation itaongezwa hapa.
   }
 
   logout(): void {
+
     this.closeUserMenu();
-    this.authService.logout();
-    this.router.navigate(['/login']);
+
+    this.authService.logout().subscribe({
+
+      next: () => {
+        this.router.navigate(['/login']);
+      },
+
+      error: error => {
+
+        console.error('MEDICS Logout Error:', error);
+
+        this.router.navigate(['/login']);
+      }
+    });
   }
 }

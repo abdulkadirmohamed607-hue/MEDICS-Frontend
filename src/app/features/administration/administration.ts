@@ -4,6 +4,7 @@ import { Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { TopbarComponent } from '../../shared/components/topbar/topbar';
+import { ApiService } from '../../core/services/api.service';
 
 interface AdminModule {
   title: string;
@@ -38,6 +39,13 @@ interface AuditLog {
   type: 'create' | 'update' | 'delete' | 'status' | 'settings';
 }
 
+interface AuditApiResponse {
+  count?: number;
+  next?: string | null;
+  previous?: string | null;
+  results?: any[];
+}
+
 @Component({
   selector: 'app-administration',
   standalone: true,
@@ -67,7 +75,12 @@ export class Administration implements OnInit {
 
   private readonly storageKey = 'medics_system_settings_v1';
   private readonly pharmacyStorageKey = 'medics_pharmacy_settings_v1';
-  private readonly auditStorageKey = 'medics_audit_logs_v1';
+
+  // Audit Logs API state
+  auditLoading = false;
+  auditError = '';
+  private auditTotalCount = 0;
+  private auditRequestId = 0;
 
   adminModules: AdminModule[] = [
     {
@@ -174,12 +187,14 @@ export class Administration implements OnInit {
 
   auditLogs: AuditLog[] = [];
 
-  constructor(private router: Router) {}
+  constructor(
+    private router: Router,
+    private apiService: ApiService
+  ) {}
 
   ngOnInit(): void {
     this.loadSettings();
     this.loadPharmacySettings();
-    this.loadAuditLogs();
   }
 
   // =====================================================
@@ -275,14 +290,15 @@ export class Administration implements OnInit {
   }
 
   get totalAuditLogs(): number {
-    return this.auditLogs.length;
+    return this.auditTotalCount;
   }
 
   get todayAuditLogs(): number {
     const today = new Date().toDateString();
 
-    return this.auditLogs.filter(
-      log => new Date(log.date).toDateString() === today
+    return this.auditLogs.filter(log =>
+      this.isValidDate(log.date) &&
+      new Date(log.date).toDateString() === today
     ).length;
   }
 
@@ -298,7 +314,9 @@ export class Administration implements OnInit {
   // NAVIGATION
   // =====================================================
 
-  openModule(module: 'dashboard' | 'system' | 'pharmacy' | 'audit'): void {
+  openModule(
+    module: 'dashboard' | 'system' | 'pharmacy' | 'audit'
+  ): void {
     this.activeModule = module;
     this.successMessage = '';
     this.formError = '';
@@ -308,6 +326,10 @@ export class Administration implements OnInit {
 
     if (module === 'system') {
       this.settingsMenuOpen = true;
+    }
+
+    if (module === 'audit') {
+      this.loadAuditLogs();
     }
   }
 
@@ -320,7 +342,9 @@ export class Administration implements OnInit {
   }
 
   selectCategory(key: string): void {
-    const exists = this.categories.some(category => category.key === key);
+    const exists = this.categories.some(
+      category => category.key === key
+    );
 
     if (!exists) {
       return;
@@ -420,8 +444,6 @@ export class Administration implements OnInit {
         return;
       }
 
-      const oldName = this.currentRecords[index].name;
-
       this.settings[this.selectedCategory][index] = {
         ...this.settings[this.selectedCategory][index],
         name,
@@ -433,14 +455,8 @@ export class Administration implements OnInit {
         return;
       }
 
-      this.addAuditLog(
-        'Record Updated',
-        'System Settings',
-        `${this.currentCategory.singular}: ${oldName} changed to ${name}`,
-        'update'
-      );
-
       this.successMessage = 'Record updated successfully.';
+
     } else {
       const newRecord: SettingRecord = {
         id: this.generateId(),
@@ -457,17 +473,13 @@ export class Administration implements OnInit {
 
       if (!this.persistSettings()) {
         this.settings[this.selectedCategory] =
-          this.currentRecords.filter(record => record.id !== newRecord.id);
+          this.currentRecords.filter(
+            record => record.id !== newRecord.id
+          );
+
         this.formError = 'Unable to save data in this browser.';
         return;
       }
-
-      this.addAuditLog(
-        'Record Created',
-        'System Settings',
-        `${this.currentCategory.singular}: ${name} created`,
-        'create'
-      );
 
       this.successMessage = 'Record added successfully.';
     }
@@ -483,13 +495,6 @@ export class Administration implements OnInit {
       record.active = previousStatus;
       return;
     }
-
-    this.addAuditLog(
-      record.active ? 'Record Activated' : 'Record Deactivated',
-      'System Settings',
-      `${this.currentCategory.singular}: ${record.name}`,
-      'status'
-    );
 
     this.successMessage = record.active
       ? 'Record activated successfully.'
@@ -508,24 +513,22 @@ export class Administration implements OnInit {
     const previousRecords = [...this.currentRecords];
 
     this.settings[this.selectedCategory] =
-      this.currentRecords.filter(item => item.id !== record.id);
+      this.currentRecords.filter(
+        item => item.id !== record.id
+      );
 
     if (!this.persistSettings()) {
       this.settings[this.selectedCategory] = previousRecords;
       return;
     }
 
-    this.addAuditLog(
-      'Record Deleted',
-      'System Settings',
-      `${this.currentCategory.singular}: ${record.name} deleted`,
-      'delete'
-    );
-
     this.successMessage = 'Record deleted successfully.';
   }
 
-  trackByRecord(index: number, record: SettingRecord): number {
+  trackByRecord(
+    index: number,
+    record: SettingRecord
+  ): number {
     return record.id;
   }
 
@@ -558,15 +561,9 @@ export class Administration implements OnInit {
         JSON.stringify(this.pharmacySettings)
       );
 
-      this.addAuditLog(
-        'Pharmacy Settings Updated',
-        'Pharmacy Settings',
-        'Pharmacy information and preferences were saved.',
-        'settings'
-      );
-
       this.formError = '';
       this.successMessage = 'Pharmacy settings saved successfully.';
+
     } catch (error) {
       console.error('Unable to save pharmacy settings:', error);
       this.formError = 'Unable to save pharmacy settings.';
@@ -575,7 +572,9 @@ export class Administration implements OnInit {
 
   private loadPharmacySettings(): void {
     try {
-      const stored = localStorage.getItem(this.pharmacyStorageKey);
+      const stored = localStorage.getItem(
+        this.pharmacyStorageKey
+      );
 
       if (stored) {
         const parsed = JSON.parse(stored);
@@ -591,71 +590,141 @@ export class Administration implements OnInit {
   }
 
   // =====================================================
-  // AUDIT LOGS
+  // AUDIT LOGS - DJANGO API
   // =====================================================
 
-  private addAuditLog(
-    action: string,
-    module: string,
-    description: string,
-    type: AuditLog['type']
-  ): void {
-    const log: AuditLog = {
-      id: this.generateId(),
-      action,
-      module,
-      description,
-      performedBy: this.username,
-      date: new Date().toISOString(),
-      type
-    };
+  private loadAuditLogs(): void {
+    const requestId = ++this.auditRequestId;
 
-    this.auditLogs = [log, ...this.auditLogs];
+    this.auditLoading = true;
+    this.auditError = '';
 
-    try {
-      localStorage.setItem(
-        this.auditStorageKey,
-        JSON.stringify(this.auditLogs)
-      );
-    } catch (error) {
-      console.error('Unable to save audit log:', error);
-    }
+    this.apiService.get<AuditApiResponse | any[]>('audit/')
+      .subscribe({
+        next: response => {
+          // Ignore an older response if another request was made.
+          if (requestId !== this.auditRequestId) {
+            return;
+          }
+
+          const records = Array.isArray(response)
+            ? response
+            : response?.results ?? [];
+
+          this.auditTotalCount = Array.isArray(response)
+            ? records.length
+            : response?.count ?? records.length;
+
+          this.auditLogs = records.map(
+            (item: any): AuditLog => this.mapAuditLog(item)
+          );
+
+          this.auditLoading = false;
+        },
+
+        error: error => {
+          if (requestId !== this.auditRequestId) {
+            return;
+          }
+
+          console.error('Unable to load audit logs:', error);
+
+          this.auditLogs = [];
+          this.auditTotalCount = 0;
+          this.auditLoading = false;
+
+          if (error.status === 401) {
+            this.auditError =
+              'Authentication failed. Please login again.';
+          } else if (error.status === 403) {
+            this.auditError =
+              'You do not have permission to view audit logs.';
+          } else {
+            this.auditError =
+              'Unable to load audit logs from the server.';
+          }
+        }
+      });
   }
 
-  private loadAuditLogs(): void {
-    try {
-      const stored = localStorage.getItem(this.auditStorageKey);
+  private mapAuditLog(item: any): AuditLog {
+    const rawAction = String(
+      item.action_display ??
+      item.action ??
+      item.action_type ??
+      'Activity'
+    );
 
-      if (!stored) {
-        this.auditLogs = [];
-        return;
-      }
+    const action = rawAction.trim();
+    const normalizedAction = action.toLowerCase();
 
-      const parsed = JSON.parse(stored);
-      this.auditLogs = Array.isArray(parsed) ? parsed : [];
-    } catch (error) {
-      console.error('Unable to load audit logs:', error);
-      this.auditLogs = [];
+    let type: AuditLog['type'] = 'settings';
+
+    if (
+      normalizedAction.includes('create') ||
+      normalizedAction.includes('add')
+    ) {
+      type = 'create';
+    } else if (
+      normalizedAction.includes('update') ||
+      normalizedAction.includes('edit')
+    ) {
+      type = 'update';
+    } else if (
+      normalizedAction.includes('delete') ||
+      normalizedAction.includes('remove')
+    ) {
+      type = 'delete';
+    } else if (
+      normalizedAction.includes('status') ||
+      normalizedAction.includes('activate') ||
+      normalizedAction.includes('deactivate')
+    ) {
+      type = 'status';
     }
+
+    return {
+      id: Number(item.id),
+      action: action,
+      module: String(
+        item.module ??
+        item.app_label ??
+        item.content_type?.app_label ??
+        'System'
+      ),
+      description: String(
+        item.description ??
+        item.object_repr ??
+        item.object ??
+        ''
+      ),
+      performedBy: String(
+        item.username ??
+        item.performed_by ??
+        item.user?.username ??
+        'Unknown User'
+      ),
+      date: String(
+        item.created_at ??
+        item.timestamp ??
+        item.date ??
+        ''
+      ),
+      type
+    };
+  }
+
+  private isValidDate(value: string): boolean {
+    return !!value && !Number.isNaN(new Date(value).getTime());
   }
 
   clearAuditLogs(): void {
-    const confirmed = window.confirm(
-      'Are you sure you want to clear all audit logs?'
-    );
-
-    if (!confirmed) {
-      return;
-    }
-
-    this.auditLogs = [];
-
-    try {
-      localStorage.setItem(this.auditStorageKey, JSON.stringify([]));
-      this.successMessage = 'Audit logs cleared successfully.';
-    } catch (error) {
-      console.error('Unable to clear audit logs:', error);
-    }
+    // Audit logs are permanent accountability records.
+    // This action only clears the current search filter.
+    this.auditSearchTerm = '';
+    this.successMessage = '';
+    this.auditError =
+      'Audit logs are retained for system accountability.';
   }
 
   // =====================================================
@@ -680,7 +749,11 @@ export class Administration implements OnInit {
 
       const parsed = JSON.parse(stored);
 
-      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      if (
+        !parsed ||
+        typeof parsed !== 'object' ||
+        Array.isArray(parsed)
+      ) {
         this.settings = defaults;
         this.persistSettings();
         return;
@@ -701,6 +774,7 @@ export class Administration implements OnInit {
       }
 
       this.settings = loaded;
+
     } catch (error) {
       console.error('Unable to load system settings:', error);
       this.settings = defaults;
@@ -713,7 +787,9 @@ export class Administration implements OnInit {
         this.storageKey,
         JSON.stringify(this.settings)
       );
+
       return true;
+
     } catch (error) {
       console.error('Unable to save system settings:', error);
       return false;
@@ -734,22 +810,37 @@ export class Administration implements OnInit {
       transactionTypes: createRecords(['Cash', 'Credit']),
       sponsors: createRecords(['CASH', 'NHIF', 'PRIVATE', 'OTHER']),
       medicineCategories: createRecords([
-        'Tablet', 'Capsule', 'Sachet', 'Eye Drops'
+        'Tablet',
+        'Capsule',
+        'Sachet',
+        'Eye Drops'
       ]),
       dispensingLocations: createRecords([
-        'GENERAL DISPENSING', 'EYE PHARMACY'
+        'GENERAL DISPENSING',
+        'EYE PHARMACY'
       ]),
       subDepartments: createRecords([
-        'GENERAL DISPENSING', 'OUTPATIENT'
+        'GENERAL DISPENSING',
+        'OUTPATIENT'
       ]),
       billingTypes: createRecords([
-        'Outpatient Cash', 'Outpatient Credit', 'Insurance'
+        'Outpatient Cash',
+        'Outpatient Credit',
+        'Insurance'
       ]),
       checkInTypes: createRecords([
-        'Pharmacy', 'Outpatient', 'Emergency'
+        'Pharmacy',
+        'Outpatient',
+        'Emergency'
       ]),
-      consultants: createRecords(['Dr. John', 'Dr. Mary']),
-      clinics: createRecords(['General Clinic', 'Eye Clinic'])
+      consultants: createRecords([
+        'Dr. John',
+        'Dr. Mary'
+      ]),
+      clinics: createRecords([
+        'General Clinic',
+        'Eye Clinic'
+      ])
     };
   }
 }

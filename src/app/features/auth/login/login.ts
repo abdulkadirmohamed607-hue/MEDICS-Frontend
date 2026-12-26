@@ -26,9 +26,10 @@ export class Login {
   ) {}
 
   login(): void {
+
     this.errorMessage = '';
 
-    const username = this.username.trim().toLowerCase();
+    const username = this.username.trim();
     const password = this.password;
 
     if (!username || !password) {
@@ -38,18 +39,30 @@ export class Login {
 
     this.isLoading = true;
 
-    setTimeout(() => {
-      const success = this.authService.login(username, password);
+    this.authService.login(username, password).subscribe({
 
-      this.isLoading = false;
+      next: success => {
 
-      if (!success) {
-        this.errorMessage = 'Invalid username or password.';
-        return;
+        this.isLoading = false;
+
+        if (!success) {
+          this.errorMessage = 'Invalid username or password.';
+          return;
+        }
+
+        this.router.navigate(['/dashboard']);
+      },
+
+      error: error => {
+
+        this.isLoading = false;
+
+        console.error('MEDICS Login Error:', error);
+
+        this.errorMessage =
+          'Unable to connect to MEDICS server. Please try again.';
       }
-
-      this.router.navigate(['/dashboard']);
-    }, 700);
+    });
   }
 
   togglePassword(): void {
