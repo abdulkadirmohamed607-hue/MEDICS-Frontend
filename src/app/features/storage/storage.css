@@ -2830,3 +2830,219 @@
     display: none;
   }
 }
+
+/* =========================================================
+   STORAGE IN-APP NOTIFICATIONS
+========================================================= */
+
+.storage-notification {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 13px 16px;
+  margin: 0 0 18px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  animation: storageNotificationIn 0.2s ease;
+}
+
+.storage-notification > i {
+  font-size: 18px;
+  flex-shrink: 0;
+}
+
+.storage-notification span {
+  flex: 1;
+  line-height: 1.5;
+}
+
+.storage-notification.success {
+  background: #eaf7ef;
+  border-color: #b8e3c7;
+  color: #176b37;
+}
+
+.storage-notification.error {
+  background: #fff0f0;
+  border-color: #f1bcbc;
+  color: #a82020;
+}
+
+.storage-notification.warning {
+  background: #fff8e8;
+  border-color: #f0d69a;
+  color: #805600;
+}
+
+.storage-notification button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  margin-left: auto;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.storage-notification button:hover {
+  background: rgba(0, 0, 0, 0.07);
+}
+
+@keyframes storageNotificationIn {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* =========================================================
+   IN-APP CONFIRMATION DIALOG
+========================================================= */
+
+.dialog-overlay {
+  z-index: 3000;
+}
+
+.confirmation-modal {
+  width: min(460px, calc(100% - 30px));
+  background: #ffffff;
+  border-radius: 12px;
+  padding: 24px;
+  box-shadow: 0 15px 45px rgba(0, 0, 0, 0.2);
+  animation: confirmationModalIn 0.2s ease;
+}
+
+.confirmation-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 18px;
+}
+
+.confirmation-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: #fff4e5;
+  color: #d97706;
+  font-size: 23px;
+}
+
+.confirmation-icon.prompt-icon {
+  background: #eaf1fb;
+  color: #123263;
+}
+
+.confirmation-header .close-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 6px;
+  background: #f3f4f6;
+  color: #555555;
+  cursor: pointer;
+}
+
+.confirmation-body h2 {
+  margin: 0 0 10px;
+  color: #123263;
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.confirmation-body > p {
+  margin: 0;
+  color: #5f6672;
+  font-size: 14px;
+  line-height: 1.7;
+  white-space: pre-line;
+}
+
+.dialog-input-group {
+  margin-top: 18px;
+}
+
+.dialog-input-group label {
+  display: block;
+  margin-bottom: 7px;
+  color: #333333;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.dialog-input-group textarea {
+  width: 100%;
+  min-height: 90px;
+  padding: 11px 12px;
+  border: 1px solid #d5dbe3;
+  border-radius: 7px;
+  outline: none;
+  resize: vertical;
+  font-family: inherit;
+  font-size: 14px;
+}
+
+.dialog-input-group textarea:focus {
+  border-color: #123263;
+  box-shadow: 0 0 0 3px rgba(18, 50, 99, 0.08);
+}
+
+.confirmation-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+.confirmation-actions button {
+  min-width: 105px;
+}
+
+.confirmation-actions .save-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+@keyframes confirmationModalIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (max-width: 576px) {
+  .confirmation-modal {
+    padding: 18px;
+  }
+
+  .confirmation-actions {
+    flex-direction: column-reverse;
+  }
+
+  .confirmation-actions button {
+    width: 100%;
+  }
+}

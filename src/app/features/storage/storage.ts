@@ -1,10 +1,18 @@
 
 import { CommonModule } from '@angular/common';
-import { Component, inject } from '@angular/core';
+import {
+  Component,
+  inject,
+  OnInit,
+  OnDestroy
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { forkJoin } from 'rxjs';
+
 import { TopbarComponent } from '../../shared/components/topbar/topbar';
 import { AuthService } from '../../core/services/auth.service';
+import { ApiService } from '../../core/services/api.service';
 
 type StorageSubModule =
   | 'inventory'
@@ -16,10 +24,7 @@ type StorageSubModule =
   | 'dda-box'
   | 'receiving';
 
-type MedicineStatus =
-  | 'In Stock'
-  | 'Low Stock'
-  | 'Out of Stock';
+type MedicineStatus = 'In Stock' | 'Low Stock' | 'Out of Stock';
 
 type StockStatus =
   | 'Not Counted'
@@ -88,6 +93,98 @@ interface StockTakingItem {
   lastCounted: string;
 }
 
+interface PaginatedResponse<T> {
+  count: number;
+  next: string | null;
+  previous: string | null;
+  results: T[];
+}
+
+interface ApiMedicineCategory {
+  id: number;
+  category: string;
+  category_label: string;
+  name: string;
+  description: string;
+  is_active: boolean;
+  active: boolean;
+}
+
+interface ApiMedicine {
+  id: number;
+  code: string;
+  name: string;
+  category: string;
+  unit: string;
+  quantity: number;
+  reorder_level: number;
+  cost_price: number | string;
+  margin: number | string;
+  selling_price: number | string;
+  expiry_date: string;
+  supplier: string;
+  classification: 'Ordinary' | 'DDA';
+  status: MedicineStatus;
+}
+
+interface ApiGoodsReceivedBatch {
+  id: number;
+  medicine: number;
+  medicine_name: string;
+  medicine_code: string;
+  batch_number: string;
+  quantity: number;
+  expiry_date: string;
+  supplier: string;
+  delivery_reference: string;
+  received_by: number | null;
+  received_by_name: string;
+  received_at: string;
+  status: 'Pending Approval' | 'Approved' | 'Rejected';
+  approved_by: number | null;
+  approved_by_name: string;
+  approved_at: string | null;
+  rejection_reason: string;
+}
+
+interface ApiStockMovement {
+  id: number;
+  medicine: number;
+  medicine_name: string;
+  medicine_code: string;
+  date: string;
+  reference: string;
+  type: 'Opening' | 'Received' | 'Dispensed' | 'Adjustment';
+  quantity: number;
+  balance: number;
+  remarks: string;
+}
+
+interface ApiStockTakingItem {
+  id: number;
+  session: number;
+  medicine: number;
+  medicine_name: string;
+  medicine_code: string;
+  category: string;
+  unit: string;
+  system_stock: number;
+  physical_stock: number | null;
+  variance: number;
+  status: StockStatus;
+  last_counted: string | null;
+}
+
+interface ApiStockTakingSession {
+  id: number;
+  created_by: number;
+  created_by_name: string;
+  status: 'Open' | 'Completed';
+  created_at: string;
+  completed_at: string | null;
+  items?: ApiStockTakingItem[];
+}
+
 @Component({
   selector: 'app-storage',
   standalone: true,
@@ -100,13 +197,30 @@ interface StockTakingItem {
   templateUrl: './storage.html',
   styleUrl: './storage.css'
 })
-export class Storage {
-
-  // =========================================================
-  // AUTHENTICATION
-  // =========================================================
+export class Storage implements OnInit, OnDestroy {
 
   private readonly authService = inject(AuthService);
+  private readonly api = inject(ApiService);
+
+  loading = false;
+  saving = false;
+  loadingError = '';
+
+  private activeStockTakingSessionId: number | null = null;
+  private loadingStockTaking = false;
+
+  notificationMessage = '';
+  notificationType: 'success' | 'error' | 'warning' = 'success';
+  private notificationTimer: ReturnType<typeof setTimeout> | null = null;
+
+  showDialog = false;
+  dialogMode: 'confirm' | 'prompt' = 'confirm';
+  dialogTitle = 'Confirm Action';
+  dialogMessage = '';
+  dialogInputLabel = '';
+  dialogInput = '';
+  dialogConfirmText = 'Confirm';
+  private dialogAction: (() => void) | null = null;
 
   get username(): string {
     const user = this.authService.user();
@@ -118,15 +232,15 @@ export class Storage {
     return user?.role?.name || 'Administrator';
   }
 
-  // =========================================================
-  // SUB MODULE
-  // =========================================================
-
   activeSubModule: StorageSubModule = 'inventory';
 
-  // =========================================================
-  // GOODS RECEIVING AND DDA CONTROLS
-  // =========================================================
+  setSubModule(module: StorageSubModule): void {
+    this.activeSubModule = module;
+
+    if (module === 'stock-taking') {
+      this.loadStockTaking();
+    }
+  }
 
   receivingSearch = '';
 
@@ -136,7 +250,7 @@ export class Storage {
   > = {};
 
   receivingForm = {
-    medicineId: 1,
+    medicineId: 0,
     batchNumber: '',
     quantity: 0,
     expiryDate: '',
@@ -145,14 +259,6 @@ export class Storage {
   };
 
   goodsReceivedBatches: GoodsReceivedBatch[] = [];
-
-  setSubModule(module: StorageSubModule): void {
-    this.activeSubModule = module;
-  }
-
-  // =========================================================
-  // INVENTORY SEARCH AND FILTERS
-  // =========================================================
 
   searchTerm = '';
   selectedCategory = 'All';
@@ -171,17 +277,9 @@ export class Storage {
     | 'Expiring'
     | 'Good' = 'All';
 
-  // =========================================================
-  // STOCK TAKING SEARCH AND FILTERS
-  // =========================================================
-
   stockSearchTerm = '';
   stockSelectedCategory = 'All';
   selectedStatus: 'All' | StockStatus = 'All';
-
-  // =========================================================
-  // FORM
-  // =========================================================
 
   showForm = false;
   editingId: number | null = null;
@@ -190,7 +288,7 @@ export class Storage {
     code: '',
     name: '',
     category: '',
-    unit: 'Box',
+    unit: '',
     quantity: 0,
     reorderLevel: 10,
     costPrice: 0,
@@ -201,227 +299,547 @@ export class Storage {
     classification: 'Ordinary' as 'Ordinary' | 'DDA'
   };
 
-  // =========================================================
-  // MAIN INVENTORY
-  // =========================================================
-
-  medicines: Medicine[] = [
-    {
-      id: 1,
-      code: 'PCM-500',
-      name: 'Paracetamol 500mg',
-      category: 'Analgesics',
-      unit: 'Box',
-      quantity: 120,
-      reorderLevel: 20,
-      costPrice: 5000,
-      margin: 20,
-      sellingPrice: 6000,
-      expiryDate: '2027-08-20',
-      supplier: 'MedSupply Ltd',
-      status: 'In Stock',
-      classification: 'Ordinary'
-    },
-    {
-      id: 2,
-      code: 'AMX-500',
-      name: 'Amoxicillin 500mg',
-      category: 'Antibiotics',
-      unit: 'Box',
-      quantity: 45,
-      reorderLevel: 20,
-      costPrice: 8000,
-      margin: 25,
-      sellingPrice: 10000,
-      expiryDate: '2027-05-15',
-      supplier: 'Pharma Tanzania',
-      status: 'In Stock',
-      classification: 'Ordinary'
-    },
-    {
-      id: 3,
-      code: 'IBU-400',
-      name: 'Ibuprofen 400mg',
-      category: 'Analgesics',
-      unit: 'Box',
-      quantity: 12,
-      reorderLevel: 15,
-      costPrice: 6000,
-      margin: 20,
-      sellingPrice: 7200,
-      expiryDate: '2026-12-10',
-      supplier: 'MedSupply Ltd',
-      status: 'Low Stock',
-      classification: 'Ordinary'
-    },
-    {
-      id: 4,
-      code: 'ORS-001',
-      name: 'Oral Rehydration Salts',
-      category: 'Other',
-      unit: 'Piece',
-      quantity: 0,
-      reorderLevel: 20,
-      costPrice: 500,
-      margin: 30,
-      sellingPrice: 650,
-      expiryDate: '2027-10-01',
-      supplier: 'HealthCare Supplies',
-      status: 'Out of Stock',
-      classification: 'Ordinary'
-    }
-  ];
-
-  // =========================================================
-  // STOCK TAKING DATA
-  // =========================================================
-
+  medicines: Medicine[] = [];
   stockTakingItems: StockTakingItem[] = [];
 
-  // =========================================================
-  // CATEGORIES
-  // =========================================================
+  // Medicine categories from System Settings.
+  categories: string[] = [];
+  categoriesLoading = false;
 
-  categories: string[] = [
-    'Analgesics',
-    'Antibiotics',
-    'Antimalarials',
-    'Antihistamines',
-    'Vitamins',
-    'Other'
-  ];
+  // Medicine units from System Settings.
+  units: string[] = [];
+  unitsLoading = false;
 
   get stockCategories(): string[] {
     return [...new Set(this.medicines.map(item => item.category))];
   }
 
-  // =========================================================
-  // UNITS
-  // =========================================================
+  selectedMedicineId: number | null = null;
+  stockMovements: StockMovement[] = [];
 
-  units: string[] = [
-    'Box',
-    'Bottle',
-    'Piece',
-    'Pack',
-    'Strip',
-    'Tablet',
-    'Capsule',
-    'Tube',
-    'Vial'
-  ];
+  ngOnInit(): void {
+    this.loadStorageData();
+    this.loadMedicineCategories();
+    this.loadMedicineUnits();
+  }
 
-  // =========================================================
-  // BIN CARD
-  // =========================================================
-
-  selectedMedicineId: number | null = 1;
-
-  stockMovements: StockMovement[] = [
-    {
-      id: 1,
-      medicineId: 1,
-      date: '2026-08-01',
-      reference: 'OPEN-001',
-      type: 'Opening',
-      quantity: 100,
-      balance: 100,
-      remarks: 'Opening balance'
-    },
-    {
-      id: 2,
-      medicineId: 1,
-      date: '2026-08-05',
-      reference: 'GRN-001',
-      type: 'Received',
-      quantity: 50,
-      balance: 150,
-      remarks: 'Goods received'
-    },
-    {
-      id: 3,
-      medicineId: 1,
-      date: '2026-08-10',
-      reference: 'SALE-014',
-      type: 'Dispensed',
-      quantity: -20,
-      balance: 130,
-      remarks: 'Dispensed to customers'
-    },
-    {
-      id: 4,
-      medicineId: 1,
-      date: '2026-08-18',
-      reference: 'SALE-029',
-      type: 'Dispensed',
-      quantity: -10,
-      balance: 120,
-      remarks: 'POS dispensing'
+  ngOnDestroy(): void {
+    if (this.notificationTimer) {
+      clearTimeout(this.notificationTimer);
+      this.notificationTimer = null;
     }
-  ];
+  }
 
-  // =========================================================
-  // CONSTRUCTOR
-  // =========================================================
+  showNotification(
+    message: string,
+    type: 'success' | 'error' | 'warning' = 'success'
+  ): void {
+    this.notificationMessage = message;
+    this.notificationType = type;
 
-  constructor() {
-    this.calculateSellingPrice();
-    this.syncStockTakingItems();
+    if (this.notificationTimer) {
+      clearTimeout(this.notificationTimer);
+    }
+
+    this.notificationTimer = setTimeout(() => {
+      this.clearNotification();
+    }, 5000);
+  }
+
+  clearNotification(): void {
+    this.notificationMessage = '';
+
+    if (this.notificationTimer) {
+      clearTimeout(this.notificationTimer);
+      this.notificationTimer = null;
+    }
+  }
+
+  requestConfirmation(
+    message: string,
+    action: () => void,
+    title = 'Confirm Action',
+    confirmText = 'Confirm'
+  ): void {
+    this.dialogMode = 'confirm';
+    this.dialogTitle = title;
+    this.dialogMessage = message;
+    this.dialogConfirmText = confirmText;
+    this.dialogInput = '';
+    this.dialogInputLabel = '';
+    this.dialogAction = action;
+    this.showDialog = true;
+  }
+
+  requestTextInput(
+    message: string,
+    action: (value: string) => void,
+    title = 'Enter Details',
+    inputLabel = 'Reason'
+  ): void {
+    this.dialogMode = 'prompt';
+    this.dialogTitle = title;
+    this.dialogMessage = message;
+    this.dialogInputLabel = inputLabel;
+    this.dialogInput = '';
+    this.dialogConfirmText = 'Submit';
+    this.dialogAction = () => action(this.dialogInput.trim());
+    this.showDialog = true;
+  }
+
+  confirmDialog(): void {
+    if (
+      this.dialogMode === 'prompt' &&
+      !this.dialogInput.trim()
+    ) {
+      this.showNotification(
+        'Please enter the required information.',
+        'warning'
+      );
+      return;
+    }
+
+    const action = this.dialogAction;
+    this.closeDialog();
+    action?.();
+  }
+
+  closeDialog(): void {
+    this.showDialog = false;
+    this.dialogAction = null;
+    this.dialogInput = '';
+    this.dialogMessage = '';
   }
 
   // =========================================================
-  // SYNC INVENTORY WITH STOCK TAKING
+  // MEDICINE CATEGORIES FROM SYSTEM SETTINGS
   // =========================================================
 
-  private syncStockTakingItems(): void {
-    const existingItems = new Map(
-      this.stockTakingItems.map(item => [item.medicineId, item])
-    );
+  loadMedicineCategories(): void {
+    this.categoriesLoading = true;
 
-    this.stockTakingItems = this.medicines.map(medicine => {
-      const existing = existingItems.get(medicine.id);
+    this.api.get<
+      PaginatedResponse<ApiMedicineCategory> | ApiMedicineCategory[]
+    >(
+      'administration/settings/?category=medicineCategories&active=true'
+    ).subscribe({
+      next: response => {
+        const records = Array.isArray(response)
+          ? response
+          : response.results || [];
 
-      if (existing) {
-        existing.code = medicine.code;
-        existing.name = medicine.name;
-        existing.category = medicine.category;
-        existing.unit = medicine.unit;
-        existing.systemStock = medicine.quantity;
+        this.categories = [
+          ...new Set(
+            records
+              .filter(item =>
+                item.active === true || item.is_active === true
+              )
+              .map(item => item.name?.trim())
+              .filter((name): name is string => !!name)
+          )
+        ];
+
+        this.categoriesLoading = false;
 
         if (
-          existing.physicalStock !== null &&
-          existing.status !== 'Adjusted'
+          this.medicineForm.category &&
+          !this.categories.includes(this.medicineForm.category)
         ) {
-          existing.variance =
-            existing.physicalStock - medicine.quantity;
-
-          existing.status = this.calculateStockStatus(
-            existing.variance
-          );
+          this.medicineForm.category = '';
         }
+      },
+      error: error => {
+        this.categoriesLoading = false;
+        this.categories = [];
 
-        return existing;
+        console.error(
+          'Medicine categories loading error:',
+          error
+        );
+
+        this.showNotification(
+          this.getErrorMessage(
+            error,
+            'Failed to load medicine categories from System Settings.'
+          ),
+          'error'
+        );
       }
-
-      return {
-        id: medicine.id,
-        medicineId: medicine.id,
-        code: medicine.code,
-        name: medicine.name,
-        category: medicine.category,
-        unit: medicine.unit,
-        systemStock: medicine.quantity,
-        physicalStock: null,
-        variance: 0,
-        status: 'Not Counted' as StockStatus,
-        lastCounted: 'Not counted'
-      };
     });
   }
 
   // =========================================================
-  // STOCK TAKING FILTERED ITEMS
+  // MEDICINE UNITS FROM SYSTEM SETTINGS
   // =========================================================
+
+  loadMedicineUnits(): void {
+    this.unitsLoading = true;
+
+    this.api.get<
+      PaginatedResponse<ApiMedicineCategory> | ApiMedicineCategory[]
+    >(
+      'administration/settings/?category=units&active=true'
+    ).subscribe({
+      next: response => {
+        const records = Array.isArray(response)
+          ? response
+          : response.results || [];
+
+        const activeUnits = records
+          .filter(item =>
+            item.active === true || item.is_active === true
+          )
+          .map(item => item.name?.trim())
+          .filter((name): name is string => !!name);
+
+        this.units = [...new Set(activeUnits)];
+
+        // Preserve the current unit when editing an existing medicine.
+        const currentUnit = this.medicineForm.unit?.trim();
+
+        if (
+          currentUnit &&
+          !this.units.includes(currentUnit)
+        ) {
+          this.units.push(currentUnit);
+        }
+
+        this.unitsLoading = false;
+      },
+      error: error => {
+        this.unitsLoading = false;
+
+        // Do not introduce hardcoded fallback units.
+        this.units = [];
+
+        console.error(
+          'Medicine units loading error:',
+          error
+        );
+
+        this.showNotification(
+          this.getErrorMessage(
+            error,
+            'Failed to load medicine units from System Settings.'
+          ),
+          'error'
+        );
+      }
+    });
+  }
+
+  // =========================================================
+  // LOAD STORAGE DATA
+  // =========================================================
+
+  loadStorageData(): void {
+    this.loading = true;
+    this.loadingError = '';
+
+    forkJoin({
+      medicines: this.api.get<PaginatedResponse<ApiMedicine>>(
+        'storage/medicines/'
+      ),
+      receipts: this.api.get<PaginatedResponse<ApiGoodsReceivedBatch>>(
+        'storage/goods-received/'
+      ),
+      movements: this.api.get<PaginatedResponse<ApiStockMovement>>(
+        'storage/stock-movements/'
+      )
+    }).subscribe({
+      next: response => {
+        this.medicines = (response.medicines.results || []).map(
+          item => this.mapMedicine(item)
+        );
+
+        this.goodsReceivedBatches = (
+          response.receipts.results || []
+        ).map(item => this.mapGoodsReceipt(item));
+
+        this.stockMovements = (
+          response.movements.results || []
+        ).map(item => this.mapStockMovement(item));
+
+        if (
+          this.selectedMedicineId === null ||
+          !this.medicines.some(
+            item => item.id === this.selectedMedicineId
+          )
+        ) {
+          this.selectedMedicineId = this.medicines.length
+            ? this.medicines[0].id
+            : null;
+        }
+
+        this.medicines.forEach(medicine => {
+          this.approvalCredentials[medicine.id] ??= {
+            username: '',
+            password: ''
+          };
+        });
+
+        this.goodsReceivedBatches.forEach(receipt => {
+          this.approvalCredentials[receipt.id] ??= {
+            username: '',
+            password: ''
+          };
+        });
+
+        this.receivingForm.medicineId =
+          this.medicines[0]?.id ?? 0;
+
+        this.receivingForm.supplier =
+          this.medicines[0]?.supplier ?? '';
+
+        this.loading = false;
+
+        if (this.activeSubModule === 'stock-taking') {
+          this.loadStockTaking();
+        }
+      },
+      error: error => {
+        this.loading = false;
+
+        this.loadingError = this.getErrorMessage(
+          error,
+          'Failed to load Storage data.'
+        );
+
+        this.showNotification(this.loadingError, 'error');
+        console.error('Storage loading error:', error);
+      }
+    });
+  }
+
+  private mapMedicine(item: ApiMedicine): Medicine {
+    return {
+      id: item.id,
+      code: item.code,
+      name: item.name,
+      category: item.category,
+      unit: item.unit,
+      quantity: Number(item.quantity),
+      reorderLevel: Number(item.reorder_level),
+      costPrice: Number(item.cost_price),
+      margin: Number(item.margin),
+      sellingPrice: Number(item.selling_price),
+      expiryDate: item.expiry_date,
+      supplier: item.supplier || '',
+      status: item.status,
+      classification: item.classification || 'Ordinary'
+    };
+  }
+
+  private mapGoodsReceipt(
+    item: ApiGoodsReceivedBatch
+  ): GoodsReceivedBatch {
+    return {
+      id: item.id,
+      medicineId: item.medicine,
+      medicineName: item.medicine_name,
+      medicineCode: item.medicine_code,
+      batchNumber: item.batch_number,
+      quantity: Number(item.quantity),
+      expiryDate: item.expiry_date,
+      supplier: item.supplier,
+      deliveryReference: item.delivery_reference || '',
+      receivedBy: item.received_by_name || '',
+      receivedAt: item.received_at,
+      status: item.status,
+      approvedBy: item.approved_by_name || '',
+      approvedAt: item.approved_at || undefined,
+      rejectionReason: item.rejection_reason || ''
+    };
+  }
+
+  private mapStockMovement(
+    item: ApiStockMovement
+  ): StockMovement {
+    return {
+      id: item.id,
+      medicineId: item.medicine,
+      date: item.date,
+      reference: item.reference || '',
+      type: item.type,
+      quantity: Number(item.quantity),
+      balance: Number(item.balance),
+      remarks: item.remarks || ''
+    };
+  }
+
+  private mapStockTakingItem(
+    item: ApiStockTakingItem
+  ): StockTakingItem {
+    return {
+      id: item.id,
+      medicineId: item.medicine,
+      code: item.medicine_code,
+      name: item.medicine_name,
+      category: item.category,
+      unit: item.unit,
+      systemStock: Number(item.system_stock),
+      physicalStock:
+        item.physical_stock === null
+          ? null
+          : Number(item.physical_stock),
+      variance: Number(item.variance),
+      status: item.status,
+      lastCounted: item.last_counted || 'Not counted'
+    };
+  }
+
+  private getErrorMessage(error: any, fallback: string): string {
+    if (error?.error?.detail) {
+      return error.error.detail;
+    }
+
+    if (error?.error?.message) {
+      return error.error.message;
+    }
+
+    if (error?.error && typeof error.error === 'object') {
+      const firstKey = Object.keys(error.error)[0];
+
+      if (firstKey) {
+        const value = error.error[firstKey];
+
+        if (Array.isArray(value)) {
+          return String(value[0]);
+        }
+
+        return String(value);
+      }
+    }
+
+    return error?.message || fallback;
+  }
+
+  // =========================================================
+  // STOCK TAKING
+  // =========================================================
+
+  loadStockTaking(): void {
+    if (this.loadingStockTaking) {
+      return;
+    }
+
+    if (this.medicines.length === 0) {
+      this.stockTakingItems = [];
+      return;
+    }
+
+    this.loadingStockTaking = true;
+
+    this.api.get<PaginatedResponse<ApiStockTakingSession>>(
+      'storage/stock-taking-sessions/'
+    ).subscribe({
+      next: response => {
+        const sessions = response.results || [];
+
+        const openSession = sessions
+          .filter(item => item.status === 'Open')
+          .sort(
+            (a, b) =>
+              new Date(b.created_at).getTime() -
+              new Date(a.created_at).getTime()
+          )[0];
+
+        if (openSession) {
+          this.activeStockTakingSessionId = openSession.id;
+
+          const sessionItems = openSession.items || [];
+
+          this.stockTakingItems = sessionItems.map(
+            item => this.mapStockTakingItem(item)
+          );
+
+          this.loadingStockTaking = false;
+
+          const missingMedicines = this.medicines.filter(
+            medicine =>
+              !this.stockTakingItems.some(
+                item => item.medicineId === medicine.id
+              )
+          );
+
+          if (missingMedicines.length > 0) {
+            console.warn(
+              'Medicines missing from the open stock-taking session:',
+              missingMedicines.map(item => item.name)
+            );
+
+            this.showNotification(
+              `${missingMedicines.length} medicine(s) are missing from the active stock-taking session. Backend session synchronization is required.`,
+              'warning'
+            );
+          }
+
+          return;
+        }
+
+        this.loadingStockTaking = false;
+        this.createStockTakingSession();
+      },
+      error: error => {
+        this.loadingStockTaking = false;
+
+        console.error('Stock taking loading error:', error);
+
+        this.showNotification(
+          this.getErrorMessage(
+            error,
+            'Failed to load stock taking records.'
+          ),
+          'error'
+        );
+      }
+    });
+  }
+
+  private createStockTakingSession(): void {
+    if (this.medicines.length === 0) {
+      this.stockTakingItems = [];
+      return;
+    }
+
+    this.api.post<ApiStockTakingSession>(
+      'storage/stock-taking-sessions/',
+      {}
+    ).subscribe({
+      next: response => {
+        this.activeStockTakingSessionId = response.id;
+
+        this.stockTakingItems = (
+          response.items || []
+        ).map(item => this.mapStockTakingItem(item));
+
+        const missingMedicines = this.medicines.filter(
+          medicine =>
+            !this.stockTakingItems.some(
+              item => item.medicineId === medicine.id
+            )
+        );
+
+        if (missingMedicines.length > 0) {
+          this.showNotification(
+            `${missingMedicines.length} medicine(s) were not returned by the backend when creating the stock-taking session.`,
+            'warning'
+          );
+        }
+      },
+      error: error => {
+        console.error('Stock taking session creation error:', error);
+
+        this.showNotification(
+          this.getErrorMessage(
+            error,
+            'Failed to create stock taking session.'
+          ),
+          'error'
+        );
+      }
+    });
+  }
 
   get filteredStockItems(): StockTakingItem[] {
     const search = this.stockSearchTerm.trim().toLowerCase();
@@ -444,10 +862,6 @@ export class Storage {
       return matchesSearch && matchesCategory && matchesStatus;
     });
   }
-
-  // =========================================================
-  // STOCK TAKING SUMMARY
-  // =========================================================
 
   get totalItems(): number {
     return this.stockTakingItems.length;
@@ -481,10 +895,6 @@ export class Storage {
     ).length;
   }
 
-  // =========================================================
-  // UPDATE PHYSICAL STOCK
-  // =========================================================
-
   updatePhysicalStock(
     item: StockTakingItem,
     value: number | string | null
@@ -510,13 +920,8 @@ export class Storage {
     }
 
     item.physicalStock = Math.floor(quantity);
-
     this.calculateVariance(item);
   }
-
-  // =========================================================
-  // CALCULATE VARIANCE
-  // =========================================================
 
   calculateVariance(item: StockTakingItem): void {
     if (item.physicalStock === null) {
@@ -533,9 +938,7 @@ export class Storage {
       item.systemStock = medicine.quantity;
     }
 
-    item.variance =
-      item.physicalStock - item.systemStock;
-
+    item.variance = item.physicalStock - item.systemStock;
     item.status = this.calculateStockStatus(item.variance);
   }
 
@@ -544,16 +947,8 @@ export class Storage {
       return 'Matched';
     }
 
-    if (variance < 0) {
-      return 'Shortage';
-    }
-
-    return 'Overage';
+    return variance < 0 ? 'Shortage' : 'Overage';
   }
-
-  // =========================================================
-  // SAVE STOCK TAKING
-  // =========================================================
 
   saveStockTaking(): void {
     const counted = this.stockTakingItems.filter(
@@ -561,24 +956,64 @@ export class Storage {
     );
 
     if (counted.length === 0) {
-      alert('Please enter physical stock for at least one medicine.');
+      this.showNotification(
+        'Please enter physical stock for at least one medicine.',
+        'warning'
+      );
       return;
     }
 
-    const today = this.getToday();
+    if (this.saving) {
+      return;
+    }
 
-    counted.forEach(item => {
-      item.lastCounted = today;
-    });
+    this.saving = true;
 
-    alert(
-      `Stock taking saved successfully.\n\n${counted.length} medicine(s) counted.`
+    const requests = counted.map(item =>
+      this.api.patch<ApiStockTakingItem>(
+        `storage/stock-taking-items/${item.id}/`,
+        {
+          physical_stock: item.physicalStock
+        }
+      )
     );
-  }
 
-  // =========================================================
-  // APPLY ALL STOCK ADJUSTMENTS
-  // =========================================================
+    forkJoin(requests).subscribe({
+      next: responses => {
+        responses.forEach(response => {
+          const updated = this.mapStockTakingItem(response);
+
+          const index = this.stockTakingItems.findIndex(
+            item => item.id === updated.id
+          );
+
+          if (index !== -1) {
+            this.stockTakingItems[index] = updated;
+          }
+        });
+
+        this.saving = false;
+
+        this.showNotification(
+          `Stock taking saved successfully. ${counted.length} medicine(s) counted.`,
+          'success'
+        );
+      },
+      error: error => {
+        this.saving = false;
+
+        this.showNotification(
+          this.getErrorMessage(
+            error,
+            'Failed to save stock taking counts.'
+          ),
+          'error'
+        );
+
+        console.error('Saving stock count error:', error);
+      }
+    });
+  }
 
   applyStockAdjustment(): void {
     const itemsToAdjust = this.stockTakingItems.filter(
@@ -588,8 +1023,9 @@ export class Storage {
     );
 
     if (itemsToAdjust.length === 0) {
-      alert(
-        'There are no counted items waiting for stock adjustment.'
+      this.showNotification(
+        'There are no counted items waiting for stock adjustment.',
+        'warning'
       );
       return;
     }
@@ -608,121 +1044,150 @@ export class Storage {
 
     message += '\n\nDo you want to continue?';
 
-    if (!confirm(message)) {
-      return;
-    }
-
-    const today = this.getToday();
-
-    itemsToAdjust.forEach(item => {
-      this.applyAdjustmentToMedicine(item, today);
-    });
-
-    alert(
-      `Stock adjustment completed successfully.\n\n${itemsToAdjust.length} medicine(s) adjusted.`
+    this.requestConfirmation(
+      message,
+      () => this.executeStockAdjustment(itemsToAdjust),
+      'Apply Stock Adjustment',
+      'Apply Adjustment'
     );
   }
 
-  // =========================================================
-  // ADJUST SINGLE ITEM
-  // =========================================================
+  private executeStockAdjustment(
+    itemsToAdjust: StockTakingItem[]
+  ): void {
+    if (this.saving) {
+      return;
+    }
+
+    this.saving = true;
+
+    const requests = itemsToAdjust.map(item =>
+      this.api.post<ApiStockTakingItem>(
+        `storage/stock-taking-items/${item.id}/adjust/`,
+        {}
+      )
+    );
+
+    forkJoin(requests).subscribe({
+      next: responses => {
+        responses.forEach(response => {
+          const updated = this.mapStockTakingItem(response);
+
+          const index = this.stockTakingItems.findIndex(
+            item => item.id === updated.id
+          );
+
+          if (index !== -1) {
+            this.stockTakingItems[index] = updated;
+          }
+        });
+
+        this.saving = false;
+        this.loadStorageData();
+
+        this.showNotification(
+          `Stock adjustment completed successfully. ${itemsToAdjust.length} medicine(s) adjusted.`,
+          'success'
+        );
+      },
+      error: error => {
+        this.saving = false;
+
+        this.showNotification(
+          this.getErrorMessage(
+            error,
+            'Failed to apply stock adjustments.'
+          ),
+          'error'
+        );
+
+        console.error('Stock adjustment error:', error);
+      }
+    });
+  }
 
   adjustSingleItem(item: StockTakingItem): void {
     if (item.physicalStock === null) {
-      alert('Please enter physical stock before adjustment.');
+      this.showNotification(
+        'Please enter physical stock before adjustment.',
+        'warning'
+      );
       return;
     }
 
-    const confirmed = confirm(
+    const message =
       `Adjust stock for ${item.name}?\n\n` +
       `System Stock: ${this.formatNumber(item.systemStock)}\n` +
       `Physical Stock: ${this.formatNumber(item.physicalStock)}\n\n` +
-      `The Inventory stock will be changed to ${this.formatNumber(item.physicalStock)}.`
+      `The Inventory stock will be changed to ${this.formatNumber(item.physicalStock)}.`;
+
+    this.requestConfirmation(
+      message,
+      () => this.executeSingleItemAdjustment(item),
+      'Adjust Medicine Stock',
+      'Adjust Stock'
     );
-
-    if (!confirmed) {
-      return;
-    }
-
-    this.applyAdjustmentToMedicine(item, this.getToday());
-
-    alert(`${item.name} stock adjusted successfully.`);
   }
 
-  // =========================================================
-  // APPLY ADJUSTMENT TO MAIN INVENTORY
-  // =========================================================
-
-  private applyAdjustmentToMedicine(
-    item: StockTakingItem,
-    today: string
+  private executeSingleItemAdjustment(
+    item: StockTakingItem
   ): void {
-    if (item.physicalStock === null) {
+    if (this.saving) {
       return;
     }
 
-    const medicine = this.medicines.find(
-      medicine => medicine.id === item.medicineId
-    );
+    this.saving = true;
 
-    if (!medicine) {
-      return;
-    }
+    this.api.post<ApiStockTakingItem>(
+      `storage/stock-taking-items/${item.id}/adjust/`,
+      {}
+    ).subscribe({
+      next: response => {
+        const updated = this.mapStockTakingItem(response);
 
-    const oldQuantity = medicine.quantity;
-    const newQuantity = item.physicalStock;
-    const difference = newQuantity - oldQuantity;
+        const index = this.stockTakingItems.findIndex(
+          current => current.id === updated.id
+        );
 
-    medicine.quantity = newQuantity;
+        if (index !== -1) {
+          this.stockTakingItems[index] = updated;
+        }
 
-    medicine.status = this.getStockStatus(
-      medicine.quantity,
-      medicine.reorderLevel
-    );
+        this.saving = false;
+        this.loadStorageData();
 
-    item.systemStock = newQuantity;
-    item.variance = 0;
-    item.status = 'Adjusted';
-    item.lastCounted = today;
+        this.showNotification(
+          `${item.name} stock adjusted successfully.`,
+          'success'
+        );
+      },
+      error: error => {
+        this.saving = false;
 
-    if (difference !== 0) {
-      this.stockMovements.push({
-        id: Date.now() + Math.floor(Math.random() * 10000),
-        medicineId: medicine.id,
-        date: today,
-        reference: `ADJ-${medicine.id}-${Date.now()}`,
-        type: 'Adjustment',
-        quantity: difference,
-        balance: newQuantity,
-        remarks: 'Stock Taking adjustment'
-      });
-    }
-  }
-
-  // =========================================================
-  // RESET STOCK COUNT
-  // =========================================================
-
-  resetCount(): void {
-    const confirmed = confirm(
-      'Are you sure you want to reset all physical counts?'
-    );
-
-    if (!confirmed) {
-      return;
-    }
-
-    this.stockTakingItems.forEach(item => {
-      item.physicalStock = null;
-      item.variance = 0;
-      item.status = 'Not Counted';
-      item.lastCounted = 'Not counted';
+        this.showNotification(
+          this.getErrorMessage(
+            error,
+            'Failed to adjust medicine stock.'
+          ),
+          'error'
+        );
+      }
     });
   }
 
-  // =========================================================
-  // CLEAR STOCK TAKING FILTERS
-  // =========================================================
+  resetCount(): void {
+    this.requestConfirmation(
+      'Are you sure you want to reset all physical counts?',
+      () => {
+        this.showNotification(
+          'Counts already saved in the database cannot be reset from this screen. Please enter the correct physical quantities and save again.',
+          'warning'
+        );
+      },
+      'Reset Stock Count',
+      'Continue'
+    );
+  }
 
   clearStockFilters(): void {
     this.stockSearchTerm = '';
@@ -730,47 +1195,33 @@ export class Storage {
     this.selectedStatus = 'All';
   }
 
-  // =========================================================
-  // STOCK TAKING STATUS CLASS
-  // =========================================================
-
   getStockTakingStatusClass(status: StockStatus): string {
     switch (status) {
       case 'Matched':
         return 'status-matched';
-
       case 'Shortage':
         return 'status-shortage';
-
       case 'Overage':
         return 'status-overage';
-
       case 'Adjusted':
         return 'status-adjusted';
-
       default:
         return 'status-not-counted';
     }
   }
-
-  // =========================================================
-  // VARIANCE CLASS
-  // =========================================================
 
   getVarianceClass(variance: number): string {
     if (variance === 0) {
       return 'variance-zero';
     }
 
-    if (variance < 0) {
-      return 'variance-negative';
-    }
-
-    return 'variance-positive';
+    return variance < 0
+      ? 'variance-negative'
+      : 'variance-positive';
   }
 
   // =========================================================
-  // INVENTORY SEARCH AND FILTER
+  // INVENTORY
   // =========================================================
 
   get filteredMedicines(): Medicine[] {
@@ -792,23 +1243,18 @@ export class Storage {
     });
   }
 
-  // =========================================================
-  // STOCK LEVELS
-  // =========================================================
-
   get stockLevelMedicines(): Medicine[] {
     return this.medicines.filter(medicine => {
       if (this.stockFilter === 'All') {
         return true;
       }
 
-      return this.getEffectiveStockStatus(medicine) === this.stockFilter;
+      return (
+        this.getEffectiveStockStatus(medicine) ===
+        this.stockFilter
+      );
     });
   }
-
-  // =========================================================
-  // STOCK LEVEL SUMMARY
-  // =========================================================
 
   get inStockCount(): number {
     return this.medicines.filter(
@@ -828,10 +1274,6 @@ export class Storage {
     ).length;
   }
 
-  // =========================================================
-  // EXPIRY MEDICINES
-  // =========================================================
-
   get expiryMedicines(): Medicine[] {
     return this.medicines.filter(medicine => {
       if (this.expiryFilter === 'All') {
@@ -844,10 +1286,6 @@ export class Storage {
       );
     });
   }
-
-  // =========================================================
-  // EXPIRY SUMMARY
-  // =========================================================
 
   get expiringSoonCount(): number {
     return this.medicines.filter(
@@ -864,7 +1302,7 @@ export class Storage {
   }
 
   // =========================================================
-  // ADD MEDICINE FORM
+  // MEDICINE FORM
   // =========================================================
 
   openAddForm(): void {
@@ -874,7 +1312,7 @@ export class Storage {
       code: '',
       name: '',
       category: '',
-      unit: 'Box',
+      unit: '',
       quantity: 0,
       reorderLevel: 10,
       costPrice: 0,
@@ -887,11 +1325,10 @@ export class Storage {
 
     this.calculateSellingPrice();
     this.showForm = true;
-  }
 
-  // =========================================================
-  // EDIT MEDICINE
-  // =========================================================
+    this.loadMedicineCategories();
+    this.loadMedicineUnits();
+  }
 
   editMedicine(medicine: Medicine): void {
     this.editingId = medicine.id;
@@ -913,20 +1350,15 @@ export class Storage {
 
     this.calculateSellingPrice();
     this.showForm = true;
-  }
 
-  // =========================================================
-  // CLOSE FORM
-  // =========================================================
+    this.loadMedicineCategories();
+    this.loadMedicineUnits();
+  }
 
   closeForm(): void {
     this.showForm = false;
     this.editingId = null;
   }
-
-  // =========================================================
-  // PRICE CALCULATION
-  // =========================================================
 
   calculateSellingPrice(): void {
     const cost = Number(this.medicineForm.costPrice) || 0;
@@ -936,18 +1368,34 @@ export class Storage {
       cost + (cost * margin / 100);
   }
 
-  // =========================================================
-  // SAVE MEDICINE
-  // =========================================================
-
   saveMedicine(): void {
     const code = this.medicineForm.code.trim();
     const name = this.medicineForm.name.trim();
     const category = this.medicineForm.category;
+    const unit = this.medicineForm.unit;
     const expiryDate = this.medicineForm.expiryDate;
 
-    if (!code || !name || !category || !expiryDate) {
-      alert('Please fill all required fields.');
+    if (!code || !name || !category || !unit || !expiryDate) {
+      this.showNotification(
+        'Please fill all required fields.',
+        'warning'
+      );
+      return;
+    }
+
+    if (!this.categories.includes(category)) {
+      this.showNotification(
+        'Please select a valid medicine category from System Settings.',
+        'warning'
+      );
+      return;
+    }
+
+    if (!this.units.includes(unit)) {
+      this.showNotification(
+        'Please select a valid medicine unit from System Settings.',
+        'warning'
+      );
       return;
     }
 
@@ -958,126 +1406,179 @@ export class Storage {
     );
 
     if (duplicateCode) {
-      alert('A medicine with this code already exists.');
+      this.showNotification(
+        'A medicine with this code already exists.',
+        'warning'
+      );
       return;
     }
 
-    const quantity =
-      Math.max(0, Number(this.medicineForm.quantity) || 0);
+    const quantity = Math.max(
+      0,
+      Number(this.medicineForm.quantity) || 0
+    );
 
-    const reorderLevel =
-      Math.max(0, Number(this.medicineForm.reorderLevel) || 0);
+    const reorderLevel = Math.max(
+      0,
+      Number(this.medicineForm.reorderLevel) || 0
+    );
 
-    const costPrice =
-      Math.max(0, Number(this.medicineForm.costPrice) || 0);
+    const costPrice = Math.max(
+      0,
+      Number(this.medicineForm.costPrice) || 0
+    );
 
-    const margin =
-      Math.max(0, Number(this.medicineForm.margin) || 0);
+    const margin = Math.max(
+      0,
+      Number(this.medicineForm.margin) || 0
+    );
 
     const sellingPrice =
       costPrice + (costPrice * margin / 100);
 
-    const supplier = this.medicineForm.supplier.trim();
-    const unit = this.medicineForm.unit || 'Box';
+    const payload = {
+      code,
+      name,
+      category,
+      unit,
+      quantity,
+      reorder_level: reorderLevel,
+      cost_price: costPrice,
+      margin,
+      selling_price: sellingPrice,
+      expiry_date: expiryDate,
+      supplier: this.medicineForm.supplier.trim(),
+      classification: this.medicineForm.classification
+    };
 
-    const status = this.getStockStatus(quantity, reorderLevel);
-
-    if (this.editingId !== null) {
-      const index = this.medicines.findIndex(
-        medicine => medicine.id === this.editingId
-      );
-
-      if (index === -1) {
-        alert('Medicine could not be found.');
-        return;
-      }
-
-      this.medicines[index] = {
-        id: this.editingId,
-        code,
-        name,
-        category,
-        unit,
-        quantity,
-        reorderLevel,
-        costPrice,
-        margin,
-        sellingPrice,
-        expiryDate,
-        supplier,
-        status,
-        classification: this.medicineForm.classification
-      };
-    } else {
-      const newMedicine: Medicine = {
-        id: Date.now(),
-        code,
-        name,
-        category,
-        unit,
-        quantity,
-        reorderLevel,
-        costPrice,
-        margin,
-        sellingPrice,
-        expiryDate,
-        supplier,
-        status,
-        classification: this.medicineForm.classification
-      };
-
-      this.medicines.unshift(newMedicine);
-      this.selectedMedicineId = newMedicine.id;
+    if (this.saving) {
+      return;
     }
 
-    this.syncStockTakingItems();
-    this.closeForm();
+    this.saving = true;
+
+    if (this.editingId !== null) {
+      const id = this.editingId;
+
+      this.api.put<ApiMedicine>(
+        `storage/medicines/${id}/`,
+        payload
+      ).subscribe({
+        next: () => {
+          this.saving = false;
+          this.closeForm();
+          this.loadStorageData();
+
+          this.showNotification(
+            'Medicine updated successfully.',
+            'success'
+          );
+        },
+        error: error => {
+          this.saving = false;
+
+          this.showNotification(
+            this.getErrorMessage(
+              error,
+              'Failed to update medicine.'
+            ),
+            'error'
+          );
+
+          console.error('Medicine update error:', error);
+        }
+      });
+
+      return;
+    }
+
+    this.api.post<ApiMedicine>(
+      'storage/medicines/',
+      payload
+    ).subscribe({
+      next: response => {
+        this.saving = false;
+        this.selectedMedicineId = response.id;
+        this.closeForm();
+        this.loadStorageData();
+
+        this.showNotification(
+          'Medicine saved successfully.',
+          'success'
+        );
+      },
+      error: error => {
+        this.saving = false;
+
+        this.showNotification(
+          this.getErrorMessage(
+            error,
+            'Failed to save medicine.'
+          ),
+          'error'
+        );
+
+        console.error('Medicine creation error:', error);
+      }
+    });
   }
 
-  // =========================================================
-  // DELETE MEDICINE
-  // =========================================================
-
   deleteMedicine(id: number): void {
-    const medicine = this.medicines.find(item => item.id === id);
+    const medicine = this.medicines.find(
+      item => item.id === id
+    );
 
     if (!medicine) {
       return;
     }
 
-    const confirmed = confirm(
-      `Are you sure you want to delete ${medicine.name}?`
+    this.requestConfirmation(
+      `Are you sure you want to delete ${medicine.name}?`,
+      () => this.executeDeleteMedicine(id),
+      'Delete Medicine',
+      'Delete'
     );
+  }
 
-    if (!confirmed) {
+  private executeDeleteMedicine(id: number): void {
+    if (this.saving) {
       return;
     }
 
-    this.medicines = this.medicines.filter(
-      item => item.id !== id
-    );
+    this.saving = true;
 
-    this.stockTakingItems = this.stockTakingItems.filter(
-      item => item.medicineId !== id
-    );
+    this.api.delete<void>(
+      `storage/medicines/${id}/`
+    ).subscribe({
+      next: () => {
+        this.saving = false;
 
-    this.stockMovements = this.stockMovements.filter(
-      movement => movement.medicineId !== id
-    );
+        if (this.selectedMedicineId === id) {
+          this.selectedMedicineId = null;
+        }
 
-    if (this.selectedMedicineId === id) {
-      this.selectedMedicineId =
-        this.medicines.length
-          ? this.medicines[0].id
-          : null;
-    }
+        this.loadStorageData();
 
-    this.syncStockTakingItems();
+        this.showNotification(
+          'Medicine deleted successfully.',
+          'success'
+        );
+      },
+      error: error => {
+        this.saving = false;
+
+        this.showNotification(
+          this.getErrorMessage(
+            error,
+            'Failed to delete medicine. It may be linked to existing stock records.'
+          ),
+          'error'
+        );
+
+        console.error('Medicine deletion error:', error);
+      }
+    });
   }
-
-  // =========================================================
-  // STOCK STATUS
-  // =========================================================
 
   getStockStatus(
     quantity: number,
@@ -1098,22 +1599,15 @@ export class Storage {
     switch (status) {
       case 'In Stock':
         return 'status-good';
-
       case 'Low Stock':
         return 'status-warning';
-
       case 'Out of Stock':
       case 'Expired':
         return 'status-danger';
-
       default:
         return '';
     }
   }
-
-  // =========================================================
-  // STOCK PROGRESS
-  // =========================================================
 
   getStockPercentage(medicine: Medicine): number {
     if (medicine.reorderLevel <= 0) {
@@ -1125,10 +1619,6 @@ export class Storage {
 
     return Math.min(100, Math.max(0, percentage));
   }
-
-  // =========================================================
-  // EXPIRY STATUS
-  // =========================================================
 
   getExpiryStatus(expiryDate: string): string {
     if (!expiryDate) {
@@ -1145,9 +1635,7 @@ export class Storage {
       return 'Expired';
     }
 
-    const difference =
-      expiry.getTime() - today.getTime();
-
+    const difference = expiry.getTime() - today.getTime();
     const days = Math.ceil(
       difference / (1000 * 60 * 60 * 24)
     );
@@ -1163,31 +1651,22 @@ export class Storage {
     return 'Good';
   }
 
-  // =========================================================
-  // EXPIRY CLASS
-  // =========================================================
-
   getExpiryStatusClass(expiryDate: string): string {
     switch (this.getExpiryStatus(expiryDate)) {
       case 'Expired':
         return 'status-danger';
-
       case 'Expiring Soon':
-        return 'status-warning';
-
       case 'Expiring':
         return 'status-warning';
-
       case 'Good':
         return 'status-good';
-
       default:
         return '';
     }
   }
 
   // =========================================================
-  // BIN CARD SELECTED MEDICINE
+  // BIN CARD
   // =========================================================
 
   selectMedicine(id: number): void {
@@ -1205,10 +1684,6 @@ export class Storage {
       medicine => medicine.id === this.selectedMedicineId
     ) || null;
   }
-
-  // =========================================================
-  // BIN CARD MOVEMENTS
-  // =========================================================
 
   get selectedMedicineMovements(): StockMovement[] {
     if (this.selectedMedicineId === null) {
@@ -1276,13 +1751,10 @@ export class Storage {
     switch (type) {
       case 'Received':
         return 'movement-in';
-
       case 'Dispensed':
         return 'movement-out';
-
       case 'Adjustment':
         return 'movement-adjustment';
-
       default:
         return 'movement-opening';
     }
@@ -1298,7 +1770,8 @@ export class Storage {
 
   get totalStock(): number {
     return this.medicines.reduce(
-      (total, medicine) => total + this.getAvailableQuantity(medicine),
+      (total, medicine) =>
+        total + this.getAvailableQuantity(medicine),
       0
     );
   }
@@ -1307,10 +1780,7 @@ export class Storage {
     return this.medicines.filter(medicine => {
       const status = this.getExpiryStatus(medicine.expiryDate);
 
-      return (
-        status === 'Expiring Soon' ||
-        status === 'Expiring'
-      );
+      return status === 'Expiring Soon' || status === 'Expiring';
     });
   }
 
@@ -1349,23 +1819,12 @@ export class Storage {
     );
   }
 
-  // =========================================================
-  // FORMAT CURRENCY
-  // =========================================================
-
   formatCurrency(value: number): string {
-    return new Intl.NumberFormat(
-      'en-TZ',
-      {
-        minimumFractionDigits: 0,
-        maximumFractionDigits: 2
-      }
-    ).format(value);
+    return new Intl.NumberFormat('en-TZ', {
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 2
+    }).format(value);
   }
-
-  // =========================================================
-  // FORMAT NUMBER
-  // =========================================================
 
   formatNumber(value: number): string {
     return new Intl.NumberFormat('en-TZ').format(value);
@@ -1389,7 +1848,8 @@ export class Storage {
 
   get ddaTotalUnits(): number {
     return this.ddaMedicines.reduce(
-      (sum, medicine) => sum + this.getAvailableQuantity(medicine),
+      (sum, medicine) =>
+        sum + this.getAvailableQuantity(medicine),
       0
     );
   }
@@ -1402,7 +1862,7 @@ export class Storage {
   }
 
   // =========================================================
-  // GOODS RECEIVING AND APPROVAL
+  // GOODS RECEIVING
   // =========================================================
 
   get pendingGoodsReceipts(): GoodsReceivedBatch[] {
@@ -1429,7 +1889,9 @@ export class Storage {
       item => item.id === Number(this.receivingForm.medicineId)
     );
 
-    const quantity = Math.floor(Number(this.receivingForm.quantity));
+    const quantity = Math.floor(
+      Number(this.receivingForm.quantity)
+    );
 
     if (
       !medicine ||
@@ -1438,8 +1900,9 @@ export class Storage {
       !this.receivingForm.expiryDate ||
       !this.receivingForm.supplier.trim()
     ) {
-      alert(
-        'Please complete medicine, batch number, quantity, expiry date and supplier.'
+      this.showNotification(
+        'Please complete medicine, batch number, quantity, expiry date and supplier.',
+        'warning'
       );
       return;
     }
@@ -1447,125 +1910,192 @@ export class Storage {
     if (
       this.getExpiryStatus(this.receivingForm.expiryDate) === 'Expired'
     ) {
-      alert('Expired stock cannot be received into inventory.');
-      return;
-    }
-
-    const receipt: GoodsReceivedBatch = {
-      id: Date.now(),
-      medicineId: medicine.id,
-      medicineName: medicine.name,
-      medicineCode: medicine.code,
-      batchNumber: this.receivingForm.batchNumber.trim(),
-      quantity,
-      expiryDate: this.receivingForm.expiryDate,
-      supplier: this.receivingForm.supplier.trim(),
-      deliveryReference: this.receivingForm.deliveryReference.trim(),
-      receivedBy: this.username,
-      receivedAt: new Date().toISOString(),
-      status: 'Pending Approval'
-    };
-
-    this.goodsReceivedBatches.unshift(receipt);
-
-    this.approvalCredentials[receipt.id] = {
-      username: '',
-      password: ''
-    };
-
-    this.receivingForm = {
-      medicineId: medicine.id,
-      batchNumber: '',
-      quantity: 0,
-      expiryDate: '',
-      supplier: medicine.supplier,
-      deliveryReference: ''
-    };
-
-    alert(
-      'Goods received record saved as Pending Approval. Stock has not been added to available inventory.'
-    );
-  }
-
-  approveGoodsReceipt(receipt: GoodsReceivedBatch): void {
-    const credentials = this.approvalCredentials[receipt.id];
-
-    if (
-      !credentials?.username?.trim() ||
-      !credentials?.password
-    ) {
-      alert('Enter the approver username and password.');
-      return;
-    }
-
-    // UI demonstration only:
-    // Real credential verification must be performed by the backend.
-
-    const medicine = this.medicines.find(
-      item => item.id === receipt.medicineId
-    );
-
-    if (!medicine) {
-      alert('Medicine record was not found.');
-      return;
-    }
-
-    if (
-      this.getExpiryStatus(receipt.expiryDate) === 'Expired'
-    ) {
-      alert(
-        'This batch has expired and cannot be approved into available stock.'
+      this.showNotification(
+        'Expired stock cannot be received into inventory.',
+        'warning'
       );
       return;
     }
 
-    receipt.status = 'Approved';
-    receipt.approvedBy = credentials.username.trim();
-    receipt.approvedAt = new Date().toISOString();
-
-    medicine.quantity += receipt.quantity;
-
-    medicine.expiryDate =
-      medicine.expiryDate && medicine.expiryDate < receipt.expiryDate
-        ? medicine.expiryDate
-        : receipt.expiryDate;
-
-    medicine.supplier = receipt.supplier;
-
-    medicine.status = this.getStockStatus(
-      medicine.quantity,
-      medicine.reorderLevel
-    );
-
-    this.stockMovements.push({
-      id: Date.now(),
-      medicineId: medicine.id,
-      date: this.getToday(),
-      reference: receipt.deliveryReference || `GRN-${receipt.id}`,
-      type: 'Received',
-      quantity: receipt.quantity,
-      balance: medicine.quantity,
-      remarks: `Approved batch ${receipt.batchNumber}`
-    });
-
-    delete this.approvalCredentials[receipt.id];
-
-    this.syncStockTakingItems();
-
-    alert('Receipt approved and quantity added to inventory.');
-  }
-
-  rejectGoodsReceipt(receipt: GoodsReceivedBatch): void {
-    const reason = prompt(
-      'Enter reason for rejecting this goods receipt:'
-    );
-
-    if (!reason?.trim()) {
+    if (this.saving) {
       return;
     }
 
-    receipt.status = 'Rejected';
-    receipt.rejectionReason = reason.trim();
+    const payload = {
+      medicine: medicine.id,
+      batch_number: this.receivingForm.batchNumber.trim(),
+      quantity,
+      expiry_date: this.receivingForm.expiryDate,
+      supplier: this.receivingForm.supplier.trim(),
+      delivery_reference: this.receivingForm.deliveryReference.trim()
+    };
+
+    this.saving = true;
+
+    this.api.post<ApiGoodsReceivedBatch>(
+      'storage/goods-received/',
+      payload
+    ).subscribe({
+      next: () => {
+        this.saving = false;
+
+        this.receivingForm = {
+          medicineId: medicine.id,
+          batchNumber: '',
+          quantity: 0,
+          expiryDate: '',
+          supplier: medicine.supplier,
+          deliveryReference: ''
+        };
+
+        this.loadStorageData();
+
+        this.showNotification(
+          'Goods received record saved as Pending Approval. Stock has not been added to available inventory.',
+          'success'
+        );
+      },
+      error: error => {
+        this.saving = false;
+
+        this.showNotification(
+          this.getErrorMessage(
+            error,
+            'Failed to save goods received record.'
+          ),
+          'error'
+        );
+
+        console.error('Goods receiving error:', error);
+      }
+    });
+  }
+
+  approveGoodsReceipt(receipt: GoodsReceivedBatch): void {
+    if (receipt.status !== 'Pending Approval') {
+      this.showNotification(
+        'This goods receipt has already been processed.',
+        'warning'
+      );
+      return;
+    }
+
+    const message =
+      `Approve batch ${receipt.batchNumber} for ${receipt.medicineName}?\n\n` +
+      `Quantity: ${this.formatNumber(receipt.quantity)}\n\n` +
+      `The backend will record the authenticated user as approver.`;
+
+    this.requestConfirmation(
+      message,
+      () => this.executeApproveGoodsReceipt(receipt),
+      'Approve Goods Receipt',
+      'Approve'
+    );
+  }
+
+  private executeApproveGoodsReceipt(
+    receipt: GoodsReceivedBatch
+  ): void {
+    if (this.saving) {
+      return;
+    }
+
+    this.saving = true;
+
+    this.api.post<ApiGoodsReceivedBatch>(
+      `storage/goods-received/${receipt.id}/approve/`,
+      {}
+    ).subscribe({
+      next: () => {
+        this.saving = false;
+        this.loadStorageData();
+
+        this.showNotification(
+          'Receipt approved successfully. Stock has been updated in inventory.',
+          'success'
+        );
+      },
+      error: error => {
+        this.saving = false;
+
+        this.showNotification(
+          this.getErrorMessage(
+            error,
+            'Failed to approve goods receipt.'
+          ),
+          'error'
+        );
+
+        console.error('Goods approval error:', error);
+      }
+    });
+  }
+
+  rejectGoodsReceipt(receipt: GoodsReceivedBatch): void {
+    if (receipt.status !== 'Pending Approval') {
+      this.showNotification(
+        'This goods receipt has already been processed.',
+        'warning'
+      );
+      return;
+    }
+
+    this.requestTextInput(
+      `Enter reason for rejecting batch ${receipt.batchNumber}:`,
+      reason => this.executeRejectGoodsReceipt(receipt, reason),
+      'Reject Goods Receipt',
+      'Rejection Reason'
+    );
+  }
+
+  private executeRejectGoodsReceipt(
+    receipt: GoodsReceivedBatch,
+    reason: string
+  ): void {
+    if (!reason.trim()) {
+      this.showNotification(
+        'Please enter a rejection reason.',
+        'warning'
+      );
+      return;
+    }
+
+    if (this.saving) {
+      return;
+    }
+
+    this.saving = true;
+
+    this.api.post<ApiGoodsReceivedBatch>(
+      `storage/goods-received/${receipt.id}/reject/`,
+      {
+        reason: reason.trim(),
+        rejection_reason: reason.trim()
+      }
+    ).subscribe({
+      next: () => {
+        this.saving = false;
+        this.loadStorageData();
+
+        this.showNotification(
+          'Goods receipt rejected successfully.',
+          'success'
+        );
+      },
+      error: error => {
+        this.saving = false;
+
+        this.showNotification(
+          this.getErrorMessage(
+            error,
+            'Failed to reject goods receipt.'
+          ),
+          'error'
+        );
+
+        console.error('Goods rejection error:', error);
+      }
+    });
   }
 
   printGoodsReceivedReport(): void {
@@ -1584,22 +2114,12 @@ export class Storage {
       : medicine.status;
   }
 
-  // =========================================================
-  // TODAY
-  // =========================================================
-
   private getToday(): string {
     const date = new Date();
 
     const year = date.getFullYear();
-
-    const month = String(
-      date.getMonth() + 1
-    ).padStart(2, '0');
-
-    const day = String(
-      date.getDate()
-    ).padStart(2, '0');
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
 
     return `${year}-${month}-${day}`;
   }

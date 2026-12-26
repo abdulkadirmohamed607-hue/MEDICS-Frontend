@@ -70,6 +70,7 @@
 
         @if (settingsMenuOpen) {
           <div class="sidebar-settings-submenu">
+
             @for (category of categories; track category.key) {
               <button
                 type="button"
@@ -79,10 +80,13 @@
                   selectedCategory === category.key
                 "
                 (click)="selectCategory(category.key)">
+
                 <i class="bi" [ngClass]="category.icon"></i>
                 <span>{{ category.label }}</span>
+
               </button>
             }
+
           </div>
         }
 
@@ -223,19 +227,25 @@
             </div>
 
             <div class="quick-actions">
-              <button type="button" class="quick-action blue"
+              <button
+                type="button"
+                class="quick-action blue"
                 (click)="quickAction('user')">
                 <i class="bi bi-person-plus"></i>
                 <span>Add User</span>
               </button>
 
-              <button type="button" class="quick-action purple"
+              <button
+                type="button"
+                class="quick-action purple"
                 (click)="quickAction('roles')">
                 <i class="bi bi-shield-plus"></i>
                 <span>Manage Roles</span>
               </button>
 
-              <button type="button" class="quick-action orange"
+              <button
+                type="button"
+                class="quick-action orange"
                 (click)="quickAction('settings')">
                 <i class="bi bi-sliders"></i>
                 <span>System Settings</span>
@@ -265,7 +275,9 @@
           <div class="settings-page">
 
             <div class="settings-breadcrumb">
-              <button type="button" (click)="backToAdministration()">
+              <button
+                type="button"
+                (click)="backToAdministration()">
                 Administration
               </button>
               <i class="bi bi-chevron-right"></i>
@@ -285,7 +297,9 @@
                 </div>
               </div>
 
-              <button type="button" class="settings-add-btn"
+              <button
+                type="button"
+                class="settings-add-btn"
                 (click)="openAddForm()">
                 <i class="bi bi-plus-lg"></i>
                 Add {{ currentCategory.singular }}
@@ -293,6 +307,7 @@
             </header>
 
             <section class="settings-summary">
+
               <div class="settings-summary-card">
                 <div class="settings-summary-icon blue">
                   <i class="bi bi-database"></i>
@@ -332,28 +347,35 @@
                   <strong>{{ inactiveCount }}</strong>
                 </div>
               </div>
+
             </section>
 
             @if (successMessage) {
               <div class="settings-alert success-alert">
                 <i class="bi bi-check-circle-fill"></i>
                 <span>{{ successMessage }}</span>
-                <button type="button" (click)="successMessage = ''">
+                <button
+                  type="button"
+                  (click)="successMessage = ''">
                   <i class="bi bi-x-lg"></i>
                 </button>
               </div>
             }
 
             <section class="settings-records-panel">
+
               <div class="settings-records-heading">
                 <div>
                   <h2>{{ currentCategory.label }}</h2>
-                  <p>Manage {{ currentCategory.label.toLowerCase() }} records</p>
+                  <p>
+                    Manage {{ currentCategory.label.toLowerCase() }} records
+                  </p>
                 </div>
 
                 <div class="settings-search">
                   <i class="bi bi-search"></i>
-                  <input type="search"
+                  <input
+                    type="search"
                     placeholder="Search records..."
                     [(ngModel)]="searchTerm"
                     name="settingsSearch">
@@ -362,6 +384,7 @@
 
               <div class="settings-table-wrapper">
                 <table class="settings-table">
+
                   <thead>
                     <tr>
                       <th>#</th>
@@ -374,43 +397,71 @@
                   </thead>
 
                   <tbody>
-                    @for (record of filteredRecords; track record.id; let i = $index) {
+                    @for (
+                      record of filteredRecords;
+                      track record.id;
+                      let i = $index
+                    ) {
                       <tr>
                         <td>{{ i + 1 }}</td>
+
                         <td>
                           <div class="record-name">
                             <span class="record-icon">
-                              <i class="bi" [ngClass]="currentCategory.icon"></i>
+                              <i
+                                class="bi"
+                                [ngClass]="currentCategory.icon">
+                              </i>
                             </span>
                             <strong>{{ record.name }}</strong>
                           </div>
                         </td>
+
                         <td>{{ record.description || '—' }}</td>
+
                         <td>
-                          <span class="record-status"
+                          <span
+                            class="record-status"
                             [class.status-active]="record.active"
                             [class.status-inactive]="!record.active">
                             {{ record.active ? 'Active' : 'Inactive' }}
                           </span>
                         </td>
-                        <td>{{ record.createdAt | date:'dd MMM yyyy' }}</td>
+
+                        <td>
+                          {{ record.createdAt | date:'dd MMM yyyy' }}
+                        </td>
+
                         <td>
                           <div class="record-actions">
-                            <button type="button" class="record-action edit"
-                              title="Edit" (click)="openEditForm(record)">
+
+                            <button
+                              type="button"
+                              class="record-action edit"
+                              title="Edit"
+                              (click)="openEditForm(record)">
                               <i class="bi bi-pencil-square"></i>
                             </button>
-                            <button type="button" class="record-action status"
+
+                            <button
+                              type="button"
+                              class="record-action status"
                               [title]="record.active ? 'Deactivate' : 'Activate'"
                               (click)="toggleStatus(record)">
-                              <i class="bi"
+                              <i
+                                class="bi"
                                 [ngClass]="record.active ? 'bi-toggle-on' : 'bi-toggle-off'">
                               </i>
                             </button>
-                            <button type="button" class="record-action delete"
-                              title="Delete" (click)="deleteRecord(record)">
+
+                            <button
+                              type="button"
+                              class="record-action delete"
+                              title="Delete"
+                              (click)="deleteRecord(record)">
                               <i class="bi bi-trash3"></i>
                             </button>
+
                           </div>
                         </td>
                       </tr>
@@ -419,11 +470,14 @@
                         <td colspan="6" class="empty-records">
                           <i class="bi bi-inbox"></i>
                           <strong>No records found</strong>
-                          <span>Add a record or change your search.</span>
+                          <span>
+                            Add a record or change your search.
+                          </span>
                         </td>
                       </tr>
                     }
                   </tbody>
+
                 </table>
               </div>
 
@@ -431,6 +485,7 @@
                 Showing {{ filteredRecords.length }} of
                 {{ currentRecords.length }} records
               </div>
+
             </section>
           </div>
         }
@@ -441,7 +496,9 @@
           <div class="settings-page">
 
             <div class="settings-breadcrumb">
-              <button type="button" (click)="backToAdministration()">
+              <button
+                type="button"
+                (click)="backToAdministration()">
                 Administration
               </button>
               <i class="bi bi-chevron-right"></i>
@@ -455,21 +512,36 @@
                 </div>
                 <div>
                   <h1>Pharmacy Settings</h1>
-                  <p>Manage pharmacy profile, contact information and operational preferences.</p>
+                  <p>
+                    Manage pharmacy profile, contact information and
+                    operational preferences.
+                  </p>
                 </div>
               </div>
             </header>
 
+            <!-- PHARMACY LOADING -->
+            @if (pharmacyLoading) {
+              <div class="settings-alert">
+                <i class="bi bi-arrow-repeat pharmacy-loading-icon"></i>
+                <span>Loading pharmacy settings...</span>
+              </div>
+            }
+
+            <!-- SUCCESS MESSAGE -->
             @if (successMessage) {
               <div class="settings-alert success-alert">
                 <i class="bi bi-check-circle-fill"></i>
                 <span>{{ successMessage }}</span>
-                <button type="button" (click)="successMessage = ''">
+                <button
+                  type="button"
+                  (click)="successMessage = ''">
                   <i class="bi bi-x-lg"></i>
                 </button>
               </div>
             }
 
+            <!-- ERROR MESSAGE -->
             @if (formError) {
               <div class="settings-form-error pharmacy-error">
                 <i class="bi bi-exclamation-circle"></i>
@@ -477,7 +549,8 @@
               </div>
             }
 
-            <form class="pharmacy-settings-form"
+            <form
+              class="pharmacy-settings-form"
               (ngSubmit)="savePharmacySettings()">
 
               <section class="pharmacy-settings-card">
@@ -495,45 +568,68 @@
                 <div class="pharmacy-form-grid">
 
                   <div class="form-field">
-                    <label for="pharmacyName">Pharmacy Name <span>*</span></label>
-                    <input id="pharmacyName" name="pharmacyName"
+                    <label for="pharmacyName">
+                      Pharmacy Name <span>*</span>
+                    </label>
+                    <input
+                      id="pharmacyName"
+                      name="pharmacyName"
                       [(ngModel)]="pharmacySettings.pharmacyName"
-                      placeholder="Enter pharmacy name" required>
+                      placeholder="Enter pharmacy name"
+                      required>
                   </div>
 
                   <div class="form-field">
-                    <label for="facilityName">Facility / Hospital Name</label>
-                    <input id="facilityName" name="facilityName"
+                    <label for="facilityName">
+                      Facility / Hospital Name
+                    </label>
+                    <input
+                      id="facilityName"
+                      name="facilityName"
                       [(ngModel)]="pharmacySettings.facilityName"
                       placeholder="Enter facility name">
                   </div>
 
                   <div class="form-field">
-                    <label for="registrationNumber">Registration Number</label>
-                    <input id="registrationNumber" name="registrationNumber"
+                    <label for="registrationNumber">
+                      Registration Number
+                    </label>
+                    <input
+                      id="registrationNumber"
+                      name="registrationNumber"
                       [(ngModel)]="pharmacySettings.registrationNumber"
                       placeholder="Enter registration number">
                   </div>
 
                   <div class="form-field">
                     <label for="pharmacyPhone">Phone Number</label>
-                    <input id="pharmacyPhone" name="phone"
+                    <input
+                      id="pharmacyPhone"
+                      name="phone"
                       [(ngModel)]="pharmacySettings.phone"
                       placeholder="Enter phone number">
                   </div>
 
                   <div class="form-field">
                     <label for="pharmacyEmail">Email Address</label>
-                    <input id="pharmacyEmail" type="email" name="email"
+                    <input
+                      id="pharmacyEmail"
+                      type="email"
+                      name="email"
                       [(ngModel)]="pharmacySettings.email"
                       placeholder="Enter email address">
                   </div>
 
                   <div class="form-field full-width">
-                    <label for="pharmacyAddress">Physical Address</label>
-                    <textarea id="pharmacyAddress" name="address"
+                    <label for="pharmacyAddress">
+                      Physical Address
+                    </label>
+                    <textarea
+                      id="pharmacyAddress"
+                      name="address"
                       [(ngModel)]="pharmacySettings.address"
-                      placeholder="Enter pharmacy address" rows="3">
+                      placeholder="Enter pharmacy address"
+                      rows="3">
                     </textarea>
                   </div>
 
@@ -548,7 +644,9 @@
                   </div>
                   <div>
                     <h2>Operational Preferences</h2>
-                    <p>Configure pharmacy transaction and stock preferences.</p>
+                    <p>
+                      Configure pharmacy transaction and stock preferences.
+                    </p>
                   </div>
                 </div>
 
@@ -556,9 +654,13 @@
 
                   <div class="form-field">
                     <label for="currency">Default Currency</label>
-                    <select id="currency" name="currency"
+                    <select
+                      id="currency"
+                      name="currency"
                       [(ngModel)]="pharmacySettings.currency">
-                      <option value="TZS">Tanzanian Shilling (TZS)</option>
+                      <option value="TZS">
+                        Tanzanian Shilling (TZS)
+                      </option>
                       <option value="USD">US Dollar (USD)</option>
                       <option value="KES">Kenyan Shilling (KES)</option>
                     </select>
@@ -566,14 +668,23 @@
 
                   <div class="form-field">
                     <label for="taxRate">Tax Rate (%)</label>
-                    <input id="taxRate" type="number" name="taxRate"
+                    <input
+                      id="taxRate"
+                      type="number"
+                      name="taxRate"
                       [(ngModel)]="pharmacySettings.taxRate"
-                      min="0" max="100" step="0.01">
+                      min="0"
+                      max="100"
+                      step="0.01">
                   </div>
 
                   <div class="form-field">
-                    <label for="lowStockThreshold">Low Stock Alert Threshold</label>
-                    <input id="lowStockThreshold" type="number"
+                    <label for="lowStockThreshold">
+                      Low Stock Alert Threshold
+                    </label>
+                    <input
+                      id="lowStockThreshold"
+                      type="number"
                       name="lowStockThreshold"
                       [(ngModel)]="pharmacySettings.lowStockThreshold"
                       min="0">
@@ -586,9 +697,13 @@
                   <label class="pharmacy-toggle-row">
                     <span>
                       <strong>Allow Negative Stock</strong>
-                      <small>Allow dispensing when recorded stock is insufficient.</small>
+                      <small>
+                        Allow dispensing when recorded stock is insufficient.
+                      </small>
                     </span>
-                    <input type="checkbox" name="allowNegativeStock"
+                    <input
+                      type="checkbox"
+                      name="allowNegativeStock"
                       [(ngModel)]="pharmacySettings.allowNegativeStock">
                     <span class="toggle-track"></span>
                   </label>
@@ -596,9 +711,13 @@
                   <label class="pharmacy-toggle-row">
                     <span>
                       <strong>Require Prescription</strong>
-                      <small>Require prescription verification for applicable medicines.</small>
+                      <small>
+                        Require prescription verification for applicable medicines.
+                      </small>
                     </span>
-                    <input type="checkbox" name="requirePrescription"
+                    <input
+                      type="checkbox"
+                      name="requirePrescription"
                       [(ngModel)]="pharmacySettings.requirePrescription">
                     <span class="toggle-track"></span>
                   </label>
@@ -607,10 +726,21 @@
 
               </section>
 
+              <!-- SAVE PHARMACY SETTINGS -->
               <div class="pharmacy-form-actions">
-                <button type="submit" class="settings-add-btn">
-                  <i class="bi bi-check-lg"></i>
-                  Save Pharmacy Settings
+                <button
+                  type="submit"
+                  class="settings-add-btn"
+                  [disabled]="pharmacySaving || pharmacyLoading">
+
+                  @if (pharmacySaving) {
+                    <i class="bi bi-arrow-repeat pharmacy-loading-icon"></i>
+                    Saving...
+                  } @else {
+                    <i class="bi bi-check-lg"></i>
+                    Save Pharmacy Settings
+                  }
+
                 </button>
               </div>
 
@@ -624,7 +754,9 @@
           <div class="settings-page">
 
             <div class="settings-breadcrumb">
-              <button type="button" (click)="backToAdministration()">
+              <button
+                type="button"
+                (click)="backToAdministration()">
                 Administration
               </button>
               <i class="bi bi-chevron-right"></i>
@@ -638,15 +770,22 @@
                 </div>
                 <div>
                   <h1>Audit Logs</h1>
-                  <p>Track and review important activities performed in the system.</p>
+                  <p>
+                    Track and review important activities performed in the system.
+                  </p>
                 </div>
               </div>
 
-              <button type="button" class="audit-clear-btn"
-                (click)="clearAuditLogs()"
+              <button
+                type="button"
+                class="audit-clear-btn"
+                (click)="loadAuditLogs()"
                 [disabled]="auditLoading">
-                <i class="bi bi-arrow-clockwise"></i>
-                Refresh Logs
+                <i
+                  class="bi bi-arrow-clockwise"
+                  [class.pharmacy-loading-icon]="auditLoading">
+                </i>
+                {{ auditLoading ? 'Refreshing...' : 'Refresh Logs' }}
               </button>
             </header>
 
@@ -654,7 +793,9 @@
               <div class="settings-alert success-alert">
                 <i class="bi bi-check-circle-fill"></i>
                 <span>{{ successMessage }}</span>
-                <button type="button" (click)="successMessage = ''">
+                <button
+                  type="button"
+                  (click)="successMessage = ''">
                   <i class="bi bi-x-lg"></i>
                 </button>
               </div>
@@ -662,7 +803,7 @@
 
             @if (auditLoading) {
               <div class="settings-alert">
-                <i class="bi bi-arrow-repeat"></i>
+                <i class="bi bi-arrow-repeat pharmacy-loading-icon"></i>
                 <span>Loading audit logs from server...</span>
               </div>
             }
@@ -723,12 +864,15 @@
               <div class="settings-records-heading">
                 <div>
                   <h2>Activity History</h2>
-                  <p>System activity records and administrative actions.</p>
+                  <p>
+                    System activity records and administrative actions.
+                  </p>
                 </div>
 
                 <div class="settings-search">
                   <i class="bi bi-search"></i>
-                  <input type="search"
+                  <input
+                    type="search"
                     placeholder="Search activity..."
                     [(ngModel)]="auditSearchTerm"
                     name="auditSearch">
@@ -737,6 +881,7 @@
 
               <div class="settings-table-wrapper">
                 <table class="settings-table audit-table">
+
                   <thead>
                     <tr>
                       <th>#</th>
@@ -749,12 +894,17 @@
                   </thead>
 
                   <tbody>
-                    @for (log of filteredAuditLogs; track log.id; let i = $index) {
+                    @for (
+                      log of filteredAuditLogs;
+                      track log.id;
+                      let i = $index
+                    ) {
                       <tr>
                         <td>{{ i + 1 }}</td>
 
                         <td>
-                          <span class="audit-action"
+                          <span
+                            class="audit-action"
                             [ngClass]="'audit-' + log.type">
                             {{ log.action }}
                           </span>
@@ -762,13 +912,17 @@
 
                         <td>{{ log.module }}</td>
                         <td>{{ log.description }}</td>
+
                         <td>
                           <div class="audit-user">
                             <i class="bi bi-person-circle"></i>
                             {{ log.performedBy }}
                           </div>
                         </td>
-                        <td>{{ log.date | date:'dd MMM yyyy, HH:mm:ss' }}</td>
+
+                        <td>
+                          {{ log.date | date:'dd MMM yyyy, HH:mm:ss' }}
+                        </td>
                       </tr>
                     } @empty {
                       <tr>
@@ -784,6 +938,7 @@
                       </tr>
                     }
                   </tbody>
+
                 </table>
               </div>
 
@@ -803,9 +958,13 @@
 
 <!-- SYSTEM SETTINGS ADD / EDIT MODAL -->
 @if (showForm && activeModule === 'system') {
-  <div class="settings-modal-overlay" (click)="closeForm()">
 
-    <section class="settings-modal"
+  <div
+    class="settings-modal-overlay"
+    (click)="closeForm()">
+
+    <section
+      class="settings-modal"
       role="dialog"
       aria-modal="true"
       aria-labelledby="settingsModalTitle"
@@ -822,13 +981,18 @@
           </p>
         </div>
 
-        <button type="button" class="modal-close-btn"
-          aria-label="Close modal" (click)="closeForm()">
+        <button
+          type="button"
+          class="modal-close-btn"
+          aria-label="Close modal"
+          (click)="closeForm()">
           <i class="bi bi-x-lg"></i>
         </button>
       </header>
 
-      <form class="settings-form" (ngSubmit)="saveRecord()">
+      <form
+        class="settings-form"
+        (ngSubmit)="saveRecord()">
 
         @if (formError) {
           <div class="settings-form-error">
@@ -841,28 +1005,50 @@
           <label for="settingName">
             {{ currentCategory.singular }} Name <span>*</span>
           </label>
-          <input id="settingName" type="text" name="formName"
+          <input
+            id="settingName"
+            type="text"
+            name="formName"
             [(ngModel)]="formName"
             placeholder="Enter name"
-            maxlength="100" required autofocus>
+            maxlength="100"
+            required
+            autofocus>
         </div>
 
         <div class="form-field">
-          <label for="settingDescription">Description</label>
-          <textarea id="settingDescription" name="formDescription"
+          <label for="settingDescription">
+            Description
+          </label>
+          <textarea
+            id="settingDescription"
+            name="formDescription"
             [(ngModel)]="formDescription"
             placeholder="Enter description (optional)"
-            rows="4" maxlength="250"></textarea>
+            rows="4"
+            maxlength="250">
+          </textarea>
         </div>
 
         <footer class="settings-modal-footer">
-          <button type="button" class="modal-cancel-btn"
-            (click)="closeForm()">Cancel</button>
 
-          <button type="submit" class="modal-save-btn">
-            <i class="bi" [ngClass]="isEditing ? 'bi-check-lg' : 'bi-plus-lg'"></i>
+          <button
+            type="button"
+            class="modal-cancel-btn"
+            (click)="closeForm()">
+            Cancel
+          </button>
+
+          <button
+            type="submit"
+            class="modal-save-btn">
+            <i
+              class="bi"
+              [ngClass]="isEditing ? 'bi-check-lg' : 'bi-plus-lg'">
+            </i>
             {{ isEditing ? 'Update Record' : 'Save Record' }}
           </button>
+
         </footer>
 
       </form>

@@ -1,7 +1,19 @@
+
 import { CommonModule } from '@angular/common';
-import { Component } from '@angular/core';
+import {
+  Component,
+  OnInit,
+  inject
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
+
+import { ApiService } from '../../../core/services/api.service';
+
+// =========================================================
+// TYPES
+// =========================================================
 
 type BillingTab =
   | 'Free Item'
@@ -10,7 +22,10 @@ type BillingTab =
   | 'Sent to Cashier'
   | 'Partially Dispensed';
 
-type SubModule = 'customers' | 'billing' | 'add-customer';
+type SubModule =
+  | 'customers'
+  | 'billing'
+  | 'add-customer';
 
 type PaginationSection =
   | 'customers'
@@ -52,6 +67,7 @@ interface PharmacyItem {
 
 interface BillingItem {
   id: number;
+  medicineId: number;
   itemName: string;
   barcode: string;
   dosage: string;
@@ -90,6 +106,110 @@ interface PaymentReceipt {
   change: number;
 }
 
+interface CustomerApi {
+  id: number;
+  patient_number: string;
+  name: string;
+  age: number | null;
+  gender: string;
+  phone: string;
+  sponsor: string;
+  billing_type: string;
+  is_active: boolean;
+}
+
+interface MedicineApi {
+  id: number;
+  code: string;
+  name: string;
+  category: string;
+  unit: string;
+  quantity: number;
+  selling_price: string | number;
+  expiry_date: string | null;
+  classification: string;
+  status: string;
+}
+
+interface BillingItemApi {
+  id: number;
+  billing: number;
+  medicine: number;
+  medicine_name: string;
+  medicine_code: string;
+  available_stock: number;
+  dosage: string;
+  disease_code: string;
+  dose_quantity: number;
+  dispense_quantity: number;
+  dispensed_quantity: number;
+  duration: string;
+  previous_qty: number;
+  remaining_qty: number;
+  price: string | number;
+  subtotal: string | number;
+  order_by: string;
+  status: string;
+  is_free: boolean;
+  date: string;
+}
+
+interface BillingApi {
+  id: number;
+  customer: number;
+  customer_name: string;
+  patient_number: string;
+  billing_number: string;
+  sub_department: string;
+  billing_type: string;
+  sponsor: string;
+  check_in_type: string;
+  consultant: string;
+  clinic: string;
+  clinic_location: string;
+  department: string;
+  claim_form_number: string;
+  status: string;
+  items: BillingItemApi[];
+  total_amount: string | number;
+}
+
+interface PaymentApi {
+  id: number;
+  billing: number;
+  billing_number: string;
+  customer_name: string;
+  payment_number: string;
+  amount_due: string | number;
+  amount_received: string | number;
+  balance: string | number;
+  change: string | number;
+  payment_method: string;
+  reference_number: string;
+  status: string;
+}
+
+interface ReceiptApi {
+  id: number;
+  receipt_number: string;
+  payment: number;
+  payment_number: string;
+  billing_number: string;
+  customer_name: string;
+  amount_due: string | number;
+  amount_received: string | number;
+  issued_at: string;
+}
+
+interface ApiList<T> {
+  results?: T[];
+  count?: number;
+}
+
+// =========================================================
+// COMPONENT
+// =========================================================
+
 @Component({
   selector: 'app-pos-customers',
   standalone: true,
@@ -97,12 +217,41 @@ interface PaymentReceipt {
   templateUrl: './customers.html',
   styleUrl: './customers.css'
 })
-export class Customers {
+export class Customers implements OnInit {
+
+  private readonly api = inject(ApiService);
+
+  // =========================================================
+  // API ENDPOINTS
+  // =========================================================
+
+  private readonly endpoints = {
+    customers: 'pos/customers/',
+    medicines: 'pos/medicines/',
+    billings: 'pos/billings/',
+    billingItems: 'pos/billing-items/',
+    payments: 'pos/payments/',
+    receipts: 'pos/receipts/'
+  };
+
+  // =========================================================
+  // CURRENT TRANSACTION
+  // =========================================================
+
+  currentBillingId: number | null = null;
+  currentBillingNumber = '';
+  currentBillingStatus = '';
+
+  loading = false;
+  saving = false;
+
+  paymentMethod = 'Cash';
+  referenceNumber = '';
 
   activeSubModule: SubModule = 'customers';
 
   // =========================================================
-  // PAGINATION SETTINGS
+  // PAGINATION
   // =========================================================
 
   readonly pageSize = 10;
@@ -118,51 +267,10 @@ export class Customers {
   }
 
   // =========================================================
-  // CUSTOMERS DATA
+  // CUSTOMERS
   // =========================================================
 
-  customers: Customer[] = [
-    {
-      id: 1,
-      name: 'John Michael',
-      patientNumber: 'OPD-2026-001',
-      age: 34,
-      gender: 'Male',
-      phone: '0712345678',
-      sponsor: 'CASH',
-      billingType: 'Outpatient Cash'
-    },
-    {
-      id: 2,
-      name: 'Mary Joseph',
-      patientNumber: 'OPD-2026-002',
-      age: 28,
-      gender: 'Female',
-      phone: '0756789123',
-      sponsor: 'CASH',
-      billingType: 'Outpatient Cash'
-    },
-    {
-      id: 3,
-      name: 'Peter William',
-      patientNumber: 'OPD-2026-003',
-      age: 45,
-      gender: 'Male',
-      phone: '0623456789',
-      sponsor: 'CASH',
-      billingType: 'Outpatient Cash'
-    },
-    {
-      id: 4,
-      name: 'Anna Emmanuel',
-      patientNumber: 'OPD-2026-004',
-      age: 31,
-      gender: 'Female',
-      phone: '0789123456',
-      sponsor: 'CASH',
-      billingType: 'Outpatient Cash'
-    }
-  ];
+  customers: Customer[] = [];
 
   selectedCustomer: Customer | null = null;
 
@@ -200,110 +308,234 @@ export class Customers {
   medicationHistory: BillingItem[] = [];
 
   // =========================================================
-  // PANELS AND MODALS
+  // MODALS
   // =========================================================
 
   showRemovedItems = false;
-
   showMedicationHistory = false;
-
   showAddItemModal = false;
-
   showPaymentModal = false;
+  showReceiptModal = false;
 
   paymentReceived = 0;
-
-  // RECEIPT
-  showReceiptModal = false;
 
   paymentReceipt: PaymentReceipt | null = null;
 
   // =========================================================
-  // PHARMACY MODAL FILTERS
+  // PHARMACY FILTERS
   // =========================================================
 
   transactionType = 'Cash';
-
   modalSponsorType = 'CASH';
 
   selectedCategory = '';
-
   selectedLocation = '';
-
   itemSearch = '';
 
+  pharmacyItems: PharmacyItem[] = [];
+
   // =========================================================
-  // PHARMACY ITEMS
+  // INITIALIZATION
   // =========================================================
 
-  pharmacyItems: PharmacyItem[] = [
-    {
-      id: 1,
-      name: 'Paracetamol 500mg',
-      barcode: 'MED-0001',
-      category: 'Tablet',
-      location: 'GENERAL DISPENSING',
-      price: 500,
-      stock: 250,
-      quantity: 1
-    },
-    {
-      id: 2,
-      name: 'Amoxicillin 500mg',
-      barcode: 'MED-0002',
-      category: 'Capsule',
-      location: 'GENERAL DISPENSING',
-      price: 1200,
-      stock: 180,
-      quantity: 1
-    },
-    {
-      id: 3,
-      name: 'Cetirizine 10mg',
-      barcode: 'MED-0003',
-      category: 'Tablet',
-      location: 'GENERAL DISPENSING',
-      price: 800,
-      stock: 120,
-      quantity: 1
-    },
-    {
-      id: 4,
-      name: 'ORS Sachet',
-      barcode: 'MED-0004',
-      category: 'Sachet',
-      location: 'GENERAL DISPENSING',
-      price: 700,
-      stock: 90,
-      quantity: 1
-    },
-    {
-      id: 5,
-      name: 'Vitamin C 500mg',
-      barcode: 'MED-0005',
-      category: 'Tablet',
-      location: 'EYE PHARMACY',
-      price: 600,
-      stock: 150,
-      quantity: 1
-    },
-    {
-      id: 6,
-      name: 'Eye Drops',
-      barcode: 'MED-0006',
-      category: 'Eye Drops',
-      location: 'EYE PHARMACY',
-      price: 3500,
-      stock: 60,
-      quantity: 1
+  ngOnInit(): void {
+    void this.loadCustomers();
+    void this.loadMedicines();
+  }
+
+  // =========================================================
+  // RESPONSE HELPERS
+  // =========================================================
+
+  private getRecords<T>(
+    response: T[] | ApiList<T>
+  ): T[] {
+
+    if (Array.isArray(response)) {
+      return response;
     }
-  ];
+
+    return response?.results || [];
+  }
+
+  private getErrorMessage(error: unknown): string {
+
+    const err = error as {
+      error?: unknown;
+      message?: string;
+    };
+
+    const data = err?.error;
+
+    if (typeof data === 'string') {
+      return data;
+    }
+
+    if (data && typeof data === 'object') {
+
+      const body = data as Record<string, unknown>;
+
+      if (typeof body['error'] === 'string') {
+        return body['error'];
+      }
+
+      if (typeof body['detail'] === 'string') {
+        return body['detail'];
+      }
+
+      const firstKey = Object.keys(body)[0];
+
+      if (firstKey) {
+        const value = body[firstKey];
+
+        return Array.isArray(value)
+          ? String(value[0])
+          : String(value);
+      }
+    }
+
+    return err?.message || 'An unexpected error occurred.';
+  }
+
+  private async request<T>(
+    operation: Promise<T>
+  ): Promise<T | null> {
+
+    try {
+      return await operation;
+    } catch (error) {
+      alert(this.getErrorMessage(error));
+      return null;
+    }
+  }
+
+  private toNumber(
+    value: string | number | null | undefined
+  ): number {
+    return Number(value || 0);
+  }
+
+  // =========================================================
+  // CUSTOMER TYPE MAPPING
+  // =========================================================
+
+  private toBackendBillingType(value: string): string {
+
+    if (
+      value === 'Outpatient Cash' ||
+      value === 'Cash'
+    ) {
+      return 'Cash';
+    }
+
+    if (value === 'Insurance') {
+      return 'Insurance';
+    }
+
+    if (value === 'Credit') {
+      return 'Credit';
+    }
+
+    return 'Cash';
+  }
+
+  private toFrontendBillingType(value: string): string {
+
+    if (value === 'Cash') {
+      return 'Outpatient Cash';
+    }
+
+    return value;
+  }
+
+  // =========================================================
+  // CUSTOMER MAPPING
+  // =========================================================
+
+  private mapCustomer(customer: CustomerApi): Customer {
+
+    return {
+      id: customer.id,
+      name: customer.name,
+      patientNumber: customer.patient_number,
+      age: customer.age || 0,
+      gender: customer.gender,
+      phone: customer.phone,
+      sponsor: customer.sponsor,
+      billingType: this.toFrontendBillingType(
+        customer.billing_type
+      )
+    };
+  }
+
+  // =========================================================
+  // LOAD CUSTOMERS
+  // =========================================================
+
+  async loadCustomers(): Promise<void> {
+
+    this.loading = true;
+
+    try {
+
+      const response = await firstValueFrom(
+        this.api.get<CustomerApi[] | ApiList<CustomerApi>>(
+          this.endpoints.customers + '?active=true'
+        )
+      );
+
+      this.customers = this.getRecords(response).map(
+        customer => this.mapCustomer(customer)
+      );
+
+    } catch (error) {
+
+      alert(this.getErrorMessage(error));
+
+    } finally {
+
+      this.loading = false;
+
+    }
+  }
+
+  // =========================================================
+  // CUSTOMER SEARCH
+  // =========================================================
+
+  async searchCustomers(): Promise<void> {
+
+    const search = this.customerSearch.trim();
+
+    const endpoint = search
+      ? `${this.endpoints.customers}?active=true&search=${encodeURIComponent(search)}`
+      : `${this.endpoints.customers}?active=true`;
+
+    const response = await this.request(
+      firstValueFrom(
+        this.api.get<CustomerApi[] | ApiList<CustomerApi>>(
+          endpoint
+        )
+      )
+    );
+
+    if (!response) {
+      return;
+    }
+
+    this.customers = this.getRecords(response).map(
+      customer => this.mapCustomer(customer)
+    );
+
+    this.customerPage = 1;
+  }
 
   // =========================================================
   // CUSTOMER FILTERING AND PAGINATION
   // =========================================================
 
   get filteredCustomers(): Customer[] {
+
     const search = this.customerSearch.trim().toLowerCase();
 
     if (!search) {
@@ -318,16 +550,342 @@ export class Customers {
   }
 
   get visibleCustomers(): Customer[] {
-    return this.paginate(
-      this.filteredCustomers,
-      this.customerPage
-    );
+    return this.paginate(this.filteredCustomers, this.customerPage);
   }
 
   get customerPageCount(): number {
-    return this.getTotalPages(
-      this.filteredCustomers.length
+    return this.getTotalPages(this.filteredCustomers.length);
+  }
+
+  // =========================================================
+  // MEDICINE LOADING
+  // =========================================================
+
+  async loadMedicines(): Promise<void> {
+
+    const response = await this.request(
+      firstValueFrom(
+        this.api.get<MedicineApi[] | ApiList<MedicineApi>>(
+          this.endpoints.medicines
+        )
+      )
     );
+
+    if (!response) {
+      return;
+    }
+
+    this.pharmacyItems = this.getRecords(response).map(
+      medicine => ({
+        id: medicine.id,
+        name: medicine.name,
+        barcode: medicine.code,
+        category: medicine.category || 'Other',
+        location: 'GENERAL DISPENSING',
+        price: this.toNumber(medicine.selling_price),
+        stock: medicine.quantity,
+        quantity: 1
+      })
+    );
+  }
+
+  // =========================================================
+  // BILLING ITEM MAPPING
+  // =========================================================
+
+  private mapBillingStatus(status: string): BillingTab {
+
+    switch (status) {
+
+      case 'Free Item':
+        return 'Free Item';
+
+      case 'Not Approved':
+        return 'Not Approved';
+
+      case 'Approved':
+      case 'Not Dispensed':
+        return 'Not Dispensed';
+
+      case 'Partially Dispensed':
+        return 'Partially Dispensed';
+
+      case 'Dispensed':
+      case 'Sent to Cashier':
+        return 'Sent to Cashier';
+
+      default:
+        return 'Not Approved';
+    }
+  }
+
+  private mapBillingItem(item: BillingItemApi): BillingItem {
+
+    return {
+      id: item.id,
+      medicineId: item.medicine,
+      itemName: item.medicine_name,
+      barcode: item.medicine_code,
+      dosage: item.dosage,
+      diseaseCode: item.disease_code,
+      doseQty: item.dose_quantity,
+      dispenseQty: item.dispense_quantity,
+      duration: item.duration,
+      previousQty: item.dispensed_quantity,
+      remainingQty: item.remaining_qty,
+      balance: item.remaining_qty,
+      price: this.toNumber(item.price),
+      subtotal: this.toNumber(item.subtotal),
+      dateSent: item.date,
+      orderBy: item.order_by,
+      status: this.mapBillingStatus(item.status)
+    };
+  }
+
+  // =========================================================
+  // LOAD CUSTOMER BILLINGS
+  // =========================================================
+
+  private async loadCustomerBilling(
+    customerId: number
+  ): Promise<void> {
+
+    const endpoint =
+      `${this.endpoints.billings}?customer=${customerId}`;
+
+    const response = await this.request(
+      firstValueFrom(
+        this.api.get<BillingApi[] | ApiList<BillingApi>>(
+          endpoint
+        )
+      )
+    );
+
+    if (!response) {
+      return;
+    }
+
+    const billings = this.getRecords(response);
+
+    const current = billings.find(
+      billing => billing.status === 'Not Approved'
+    );
+
+    if (!current) {
+
+      this.currentBillingId = null;
+      this.currentBillingNumber = '';
+      this.currentBillingStatus = '';
+      this.billingItems = [];
+
+      return;
+    }
+
+    this.currentBillingId = current.id;
+    this.currentBillingNumber = current.billing_number;
+    this.currentBillingStatus = current.status;
+
+    this.billingItems = (current.items || []).map(
+      item => this.mapBillingItem(item)
+    );
+  }
+
+  // =========================================================
+  // CUSTOMER CREATION
+  // =========================================================
+
+  private createEmptyCustomer(): NewCustomer {
+
+    return {
+      name: '',
+      age: null,
+      gender: '',
+      phone: '',
+      sponsor: 'CASH',
+      billingType: 'Outpatient Cash'
+    };
+  }
+
+  openAddCustomer(): void {
+
+    this.newCustomer = this.createEmptyCustomer();
+
+    this.activeSubModule = 'add-customer';
+  }
+
+  async saveNewCustomer(): Promise<void> {
+
+    const name = this.newCustomer.name.trim();
+
+    if (!name) {
+      alert('Please enter customer name.');
+      return;
+    }
+
+    if (!this.newCustomer.gender) {
+      alert('Please select customer gender.');
+      return;
+    }
+
+    if (
+      this.newCustomer.age !== null &&
+      this.newCustomer.age < 0
+    ) {
+      alert('Please enter a valid age.');
+      return;
+    }
+
+    const payload = {
+      name,
+      age: this.newCustomer.age,
+      gender: this.newCustomer.gender,
+      phone: this.newCustomer.phone.trim(),
+      sponsor: this.newCustomer.sponsor,
+      billing_type: this.toBackendBillingType(
+        this.newCustomer.billingType
+      )
+    };
+
+    this.saving = true;
+
+    const response = await this.request(
+      firstValueFrom(
+        this.api.post<CustomerApi>(
+          this.endpoints.customers,
+          payload
+        )
+      )
+    );
+
+    this.saving = false;
+
+    if (!response) {
+      return;
+    }
+
+    const customer = this.mapCustomer(response);
+
+    this.customers.unshift(customer);
+
+    this.customerSearch = '';
+    this.customerPage = 1;
+
+    this.newCustomer = this.createEmptyCustomer();
+
+    this.activeSubModule = 'customers';
+
+    alert('Customer added successfully.');
+  }
+
+  cancelAddCustomer(): void {
+
+    this.newCustomer = this.createEmptyCustomer();
+
+    this.activeSubModule = 'customers';
+  }
+
+  // =========================================================
+  // OPEN CUSTOMER
+  // =========================================================
+
+  async openCustomer(customer: Customer): Promise<void> {
+
+    this.selectedCustomer = customer;
+
+    this.activeSubModule = 'billing';
+
+    this.billingType = customer.billingType;
+    this.sponsorType = customer.sponsor;
+
+    this.activeBillingTab = 'Not Approved';
+
+    this.billingPage = 1;
+
+    this.showRemovedItems = false;
+    this.showMedicationHistory = false;
+    this.showAddItemModal = false;
+
+    this.removedItems = [];
+    this.medicationHistory = [];
+
+    this.billingItems = [];
+
+    this.currentBillingId = null;
+    this.currentBillingNumber = '';
+    this.currentBillingStatus = '';
+
+    this.closePaymentModal();
+    this.closeReceiptModal();
+
+    await this.loadCustomerBilling(customer.id);
+  }
+
+  backToCustomers(): void {
+
+    this.activeSubModule = 'customers';
+
+    this.selectedCustomer = null;
+
+    this.currentBillingId = null;
+    this.currentBillingNumber = '';
+    this.currentBillingStatus = '';
+
+    this.billingItems = [];
+
+    this.showAddItemModal = false;
+
+    this.closePaymentModal();
+    this.closeReceiptModal();
+
+    void this.loadCustomers();
+  }
+
+  // =========================================================
+  // CREATE BILLING WHEN REQUIRED
+  // =========================================================
+
+  private async ensureBilling(): Promise<number | null> {
+
+    if (this.currentBillingId) {
+      return this.currentBillingId;
+    }
+
+    if (!this.selectedCustomer) {
+      alert('Please select a customer first.');
+      return null;
+    }
+
+    const payload = {
+      customer: this.selectedCustomer.id,
+      sub_department: this.department,
+      billing_type: this.toBackendBillingType(this.billingType),
+      sponsor: this.sponsorType,
+      check_in_type: this.checkInType,
+      consultant: this.consultant,
+      clinic: this.clinic,
+      clinic_location: this.clinicLocation,
+      department: this.department,
+      claim_form_number: this.claimFormNumber
+    };
+
+    const response = await this.request(
+      firstValueFrom(
+        this.api.post<BillingApi>(
+          this.endpoints.billings,
+          payload
+        )
+      )
+    );
+
+    if (!response) {
+      return null;
+    }
+
+    this.currentBillingId = response.id;
+    this.currentBillingNumber = response.billing_number;
+    this.currentBillingStatus = response.status;
+
+    return response.id;
   }
 
   // =========================================================
@@ -335,6 +893,7 @@ export class Customers {
   // =========================================================
 
   get filteredBillingItems(): BillingItem[] {
+
     return this.billingItems.filter(item =>
       this.activeBillingTab === 'Free Item'
         ? item.price === 0
@@ -343,16 +902,11 @@ export class Customers {
   }
 
   get visibleBillingItems(): BillingItem[] {
-    return this.paginate(
-      this.filteredBillingItems,
-      this.billingPage
-    );
+    return this.paginate(this.filteredBillingItems, this.billingPage);
   }
 
   get billingPageCount(): number {
-    return this.getTotalPages(
-      this.filteredBillingItems.length
-    );
+    return this.getTotalPages(this.filteredBillingItems.length);
   }
 
   // =========================================================
@@ -360,6 +914,7 @@ export class Customers {
   // =========================================================
 
   get filteredPharmacyItems(): PharmacyItem[] {
+
     const search = this.itemSearch.trim().toLowerCase();
 
     return this.pharmacyItems.filter(item => {
@@ -386,16 +941,11 @@ export class Customers {
   }
 
   get visiblePharmacyItems(): PharmacyItem[] {
-    return this.paginate(
-      this.filteredPharmacyItems,
-      this.pharmacyPage
-    );
+    return this.paginate(this.filteredPharmacyItems, this.pharmacyPage);
   }
 
   get pharmacyPageCount(): number {
-    return this.getTotalPages(
-      this.filteredPharmacyItems.length
-    );
+    return this.getTotalPages(this.filteredPharmacyItems.length);
   }
 
   // =========================================================
@@ -403,16 +953,11 @@ export class Customers {
   // =========================================================
 
   get visibleRemovedItems(): BillingItem[] {
-    return this.paginate(
-      this.removedItems,
-      this.removedItemsPage
-    );
+    return this.paginate(this.removedItems, this.removedItemsPage);
   }
 
   get removedItemsPageCount(): number {
-    return this.getTotalPages(
-      this.removedItems.length
-    );
+    return this.getTotalPages(this.removedItems.length);
   }
 
   // =========================================================
@@ -420,226 +965,61 @@ export class Customers {
   // =========================================================
 
   get visibleMedicationHistory(): BillingItem[] {
-    return this.paginate(
-      this.medicationHistory,
-      this.historyPage
-    );
+    return this.paginate(this.medicationHistory, this.historyPage);
   }
 
   get historyPageCount(): number {
-    return this.getTotalPages(
-      this.medicationHistory.length
-    );
+    return this.getTotalPages(this.medicationHistory.length);
   }
 
   // =========================================================
-  // GENERIC PAGINATION HELPERS
+  // PAGINATION HELPERS
   // =========================================================
 
-  private paginate<T>(
-    items: T[],
-    page: number
-  ): T[] {
+  private paginate<T>(items: T[], page: number): T[] {
 
     const start = (page - 1) * this.pageSize;
 
-    return items.slice(
-      start,
-      start + this.pageSize
-    );
+    return items.slice(start, start + this.pageSize);
   }
 
   private getTotalPages(totalRecords: number): number {
+
     return Math.max(
       1,
       Math.ceil(totalRecords / this.pageSize)
     );
   }
 
-  private clampPage(
-    page: number,
-    totalPages: number
-  ): number {
+  private clampPage(page: number, totalPages: number): number {
 
-    return Math.min(
-      Math.max(1, page),
-      totalPages
-    );
+    return Math.min(Math.max(1, page), totalPages);
   }
 
-  changePage(
-    section: PaginationSection,
-    page: number
-  ): void {
+  changePage(section: PaginationSection, page: number): void {
 
     switch (section) {
 
       case 'customers':
-        this.customerPage = this.clampPage(
-          page,
-          this.customerPageCount
-        );
+        this.customerPage = this.clampPage(page, this.customerPageCount);
         break;
 
       case 'billing':
-        this.billingPage = this.clampPage(
-          page,
-          this.billingPageCount
-        );
+        this.billingPage = this.clampPage(page, this.billingPageCount);
         break;
 
       case 'pharmacy':
-        this.pharmacyPage = this.clampPage(
-          page,
-          this.pharmacyPageCount
-        );
+        this.pharmacyPage = this.clampPage(page, this.pharmacyPageCount);
         break;
 
       case 'removed':
-        this.removedItemsPage = this.clampPage(
-          page,
-          this.removedItemsPageCount
-        );
+        this.removedItemsPage = this.clampPage(page, this.removedItemsPageCount);
         break;
 
       case 'history':
-        this.historyPage = this.clampPage(
-          page,
-          this.historyPageCount
-        );
+        this.historyPage = this.clampPage(page, this.historyPageCount);
         break;
     }
-  }
-
-  // =========================================================
-  // CUSTOMER FUNCTIONS
-  // =========================================================
-
-  private createEmptyCustomer(): NewCustomer {
-
-    return {
-      name: '',
-      age: null,
-      gender: '',
-      phone: '',
-      sponsor: 'CASH',
-      billingType: 'Outpatient Cash'
-    };
-  }
-
-  openAddCustomer(): void {
-
-    this.newCustomer = this.createEmptyCustomer();
-
-    this.activeSubModule = 'add-customer';
-  }
-
-  saveNewCustomer(): void {
-
-    const name = this.newCustomer.name.trim();
-
-    if (!name) {
-      alert('Please enter customer name.');
-      return;
-    }
-
-    if (!this.newCustomer.gender) {
-      alert('Please select customer gender.');
-      return;
-    }
-
-    if (
-      this.newCustomer.age !== null &&
-      this.newCustomer.age < 0
-    ) {
-      alert('Please enter a valid age.');
-      return;
-    }
-
-    const nextId = this.customers.length
-      ? Math.max(
-          ...this.customers.map(customer => customer.id)
-        ) + 1
-      : 1;
-
-    const customer: Customer = {
-
-      id: nextId,
-
-      name,
-
-      patientNumber: this.generatePatientNumber(nextId),
-
-      age: Number(this.newCustomer.age || 0),
-
-      gender: this.newCustomer.gender,
-
-      phone: this.newCustomer.phone.trim(),
-
-      sponsor: this.newCustomer.sponsor,
-
-      billingType: this.newCustomer.billingType
-    };
-
-    this.customers.unshift(customer);
-
-    this.customerSearch = '';
-
-    this.customerPage = 1;
-
-    this.newCustomer = this.createEmptyCustomer();
-
-    this.activeSubModule = 'customers';
-
-    alert('Customer added successfully.');
-  }
-
-  private generatePatientNumber(id: number): string {
-
-    return `OPD-${new Date().getFullYear()}-${String(id).padStart(3, '0')}`;
-  }
-
-  cancelAddCustomer(): void {
-
-    this.newCustomer = this.createEmptyCustomer();
-
-    this.activeSubModule = 'customers';
-  }
-
-  openCustomer(customer: Customer): void {
-
-    this.selectedCustomer = customer;
-
-    this.activeSubModule = 'billing';
-
-    this.billingType = customer.billingType;
-
-    this.sponsorType = customer.sponsor;
-
-    this.activeBillingTab = 'Not Approved';
-
-    this.billingPage = 1;
-
-    this.showRemovedItems = false;
-
-    this.showMedicationHistory = false;
-
-    this.showAddItemModal = false;
-
-    this.closePaymentModal();
-    this.closeReceiptModal();
-  }
-
-  backToCustomers(): void {
-
-    this.activeSubModule = 'customers';
-
-    this.selectedCustomer = null;
-
-    this.showAddItemModal = false;
-
-    this.closePaymentModal();
-    this.closeReceiptModal();
   }
 
   // =========================================================
@@ -735,16 +1115,12 @@ export class Customers {
   getTabCount(tab: BillingTab): number {
 
     return tab === 'Free Item'
-      ? this.billingItems.filter(
-          item => item.price === 0
-        ).length
-      : this.billingItems.filter(
-          item => item.status === tab
-        ).length;
+      ? this.billingItems.filter(item => item.price === 0).length
+      : this.billingItems.filter(item => item.status === tab).length;
   }
 
   // =========================================================
-  // PHARMACY ITEM MODAL
+  // PHARMACY MODAL
   // =========================================================
 
   openAddItem(): void {
@@ -754,18 +1130,16 @@ export class Customers {
     this.modalSponsorType = this.sponsorType;
 
     this.selectedCategory = '';
-
     this.selectedLocation = '';
-
     this.itemSearch = '';
 
     this.pharmacyPage = 1;
 
-    this.pharmacyItems.forEach(
-      item => item.quantity = 1
-    );
+    this.pharmacyItems.forEach(item => item.quantity = 0);
 
     this.showAddItemModal = true;
+
+    void this.loadMedicines();
   }
 
   closeAddItem(): void {
@@ -782,12 +1156,16 @@ export class Customers {
 
   decreaseItemQuantity(item: PharmacyItem): void {
 
-    if (item.quantity > 1) {
+    if (item.quantity > 0) {
       item.quantity--;
     }
   }
 
-  addPharmacyItem(item: PharmacyItem): void {
+  // =========================================================
+  // ADD MEDICINE TO BILLING
+  // =========================================================
+
+  async addPharmacyItem(item: PharmacyItem): Promise<void> {
 
     if (!this.selectedCustomer) {
       alert('Please select a customer first.');
@@ -802,73 +1180,81 @@ export class Customers {
       return;
     }
 
+    const billingId = await this.ensureBilling();
+
+    if (!billingId) {
+      return;
+    }
+
     const existingItem = this.billingItems.find(
       current =>
-        current.id === item.id &&
+        current.medicineId === item.id &&
         current.status === 'Not Approved'
     );
 
     if (existingItem) {
 
-      existingItem.dispenseQty += item.quantity;
+      const newQuantity = existingItem.dispenseQty + item.quantity;
 
-      existingItem.remainingQty += item.quantity;
+      const response = await this.request(
+        firstValueFrom(
+          this.api.patch<BillingItemApi>(
+            `${this.endpoints.billingItems}${existingItem.id}/`,
+            {
+              dispense_quantity: newQuantity,
+              dose_quantity: newQuantity
+            }
+          )
+        )
+      );
 
-      existingItem.subtotal =
-        existingItem.price * existingItem.dispenseQty;
+      if (!response) {
+        return;
+      }
 
-      existingItem.doseQty =
-        existingItem.dispenseQty;
-
-      existingItem.balance =
-        existingItem.remainingQty;
+      Object.assign(
+        existingItem,
+        this.mapBillingItem(response)
+      );
 
     } else {
 
-      this.billingItems.push({
-
-        id: item.id,
-
-        itemName: item.name,
-
-        barcode: item.barcode,
-
+      const payload = {
+        billing: billingId,
+        medicine: item.id,
         dosage: '',
-
-        diseaseCode: '',
-
-        doseQty: item.quantity,
-
-        dispenseQty: item.quantity,
-
+        disease_code: '',
+        dose_quantity: item.quantity,
+        dispense_quantity: item.quantity,
         duration: '',
+        order_by: 'Pharmacy',
+        is_free: false
+      };
 
-        previousQty: 0,
+      const response = await this.request(
+        firstValueFrom(
+          this.api.post<BillingItemApi>(
+            this.endpoints.billingItems,
+            payload
+          )
+        )
+      );
 
-        remainingQty: item.quantity,
+      if (!response) {
+        return;
+      }
 
-        balance: item.quantity,
-
-        price: item.price,
-
-        subtotal: item.price * item.quantity,
-
-        dateSent: new Date().toLocaleDateString(),
-
-        orderBy: 'Pharmacy',
-
-        status: 'Not Approved'
-      });
+      this.billingItems.push(
+        this.mapBillingItem(response)
+      );
     }
 
-    item.stock -= item.quantity;
-
-    item.quantity = 1;
+    await this.loadMedicines();
 
     this.billingPage = 1;
   }
 
-  addAllSelectedItems(): void {
+  async addAllSelectedItems(): Promise<void> {
 
     const selectedItems = this.filteredPharmacyItems.filter(
       item => item.quantity > 0
@@ -879,82 +1265,134 @@ export class Customers {
       return;
     }
 
-    selectedItems.forEach(
-      item => this.addPharmacyItem(item)
-    );
+    for (const item of selectedItems) {
+      await this.addPharmacyItem(item);
+    }
 
     this.closeAddItem();
   }
 
   // =========================================================
-  // BILLING ITEM ACTIONS
+  // REMOVE BILLING ITEM
   // =========================================================
 
-  removeBillingItem(item: BillingItem): void {
+  async removeBillingItem(item: BillingItem): Promise<void> {
 
-    const index = this.billingItems.findIndex(
-      current => current === item
-    );
+    try {
 
-    if (index === -1) {
+      await firstValueFrom(
+        this.api.delete<void>(
+          `${this.endpoints.billingItems}${item.id}/`
+        )
+      );
+
+      this.removedItems.unshift({ ...item });
+
+      this.removedItemsPage = 1;
+
+      this.billingItems = this.billingItems.filter(
+        current => current.id !== item.id
+      );
+
+      if (this.billingPage > this.billingPageCount) {
+        this.billingPage = this.billingPageCount;
+      }
+
+      await this.loadMedicines();
+
+    } catch (error) {
+
+      alert(this.getErrorMessage(error));
+
+    }
+  }
+
+  // =========================================================
+  // RESTORE REMOVED ITEM
+  // =========================================================
+
+  async restoreRemovedItem(item: BillingItem): Promise<void> {
+
+    if (!this.currentBillingId) {
+      alert('Billing information is missing.');
       return;
     }
 
-    this.removedItems.unshift({ ...item });
-
-    this.removedItemsPage = 1;
-
-    const pharmacyItem = this.pharmacyItems.find(
-      medicine => medicine.id === item.id
+    const response = await this.request(
+      firstValueFrom(
+        this.api.post<BillingItemApi>(
+          this.endpoints.billingItems,
+          {
+            billing: this.currentBillingId,
+            medicine: item.medicineId,
+            dosage: item.dosage,
+            disease_code: item.diseaseCode,
+            dose_quantity: item.dispenseQty,
+            dispense_quantity: item.dispenseQty,
+            duration: item.duration,
+            order_by: item.orderBy,
+            is_free: item.price === 0
+          }
+        )
+      )
     );
 
-    if (pharmacyItem) {
-      pharmacyItem.stock += item.dispenseQty;
+    if (!response) {
+      return;
     }
 
-    this.billingItems.splice(index, 1);
+    this.billingItems.push(
+      this.mapBillingItem(response)
+    );
 
-    if (this.billingPage > this.billingPageCount) {
-      this.billingPage = this.billingPageCount;
-    }
+    this.removedItems = this.removedItems.filter(
+      current => current !== item
+    );
+
+    this.billingPage = 1;
+
+    await this.loadMedicines();
   }
 
-  restoreRemovedItem(item: BillingItem): void {
+  // =========================================================
+  // APPROVE BILLING
+  // =========================================================
 
-    this.billingItems.push({
-      ...item,
-      status: 'Not Approved'
-    });
-
-    const index = this.removedItems.indexOf(item);
-
-    if (index >= 0) {
-      this.removedItems.splice(index, 1);
-    }
-
-    if (
-      this.removedItemsPage >
-      this.removedItemsPageCount
-    ) {
-      this.removedItemsPage =
-        this.removedItemsPageCount;
-    }
-  }
-
-  approveItem(item: BillingItem): void {
+  async approveItem(item: BillingItem): Promise<void> {
 
     if (item.status !== 'Not Approved') {
       return;
     }
 
-    item.status = 'Not Dispensed';
-
-    this.activeBillingTab = 'Not Dispensed';
-
-    this.billingPage = 1;
+    await this.approveAllItems();
   }
 
-  approveAllItems(): void {
+  async approveAllItems(): Promise<void> {
+
+    if (!this.currentBillingId) {
+      alert('There is no billing to approve.');
+      return;
+    }
+
+    if (!this.billingItems.length) {
+      alert('Add at least one medicine before approval.');
+      return;
+    }
+
+    const response = await this.request(
+      firstValueFrom(
+        this.api.post<{ message?: string; status?: string }>(
+          `${this.endpoints.billings}${this.currentBillingId}/approve/`,
+          {}
+        )
+      )
+    );
+
+    if (!response) {
+      return;
+    }
+
+    this.currentBillingStatus = 'Approved';
 
     this.billingItems.forEach(item => {
 
@@ -966,9 +1404,20 @@ export class Customers {
     this.activeBillingTab = 'Not Dispensed';
 
     this.billingPage = 1;
+
+    alert('Billing and all items approved successfully.');
   }
 
-  dispenseMedication(): void {
+  // =========================================================
+  // DISPENSE MEDICINES
+  // =========================================================
+
+  async dispenseMedication(): Promise<void> {
+
+    if (!this.currentBillingId) {
+      alert('Billing information is missing.');
+      return;
+    }
 
     const items = this.billingItems.filter(item =>
       item.status === 'Not Dispensed' ||
@@ -980,57 +1429,102 @@ export class Customers {
       return;
     }
 
-    items.forEach(item => {
+    for (const item of items) {
 
-      item.previousQty += item.dispenseQty;
+      const quantity = item.remainingQty > 0
+        ? item.remainingQty
+        : item.dispenseQty - item.previousQty;
 
-      item.remainingQty = 0;
+      if (quantity <= 0) {
+        continue;
+      }
 
-      item.balance = 0;
+      const response = await this.request(
+        firstValueFrom(
+          this.api.post<{
+            total_dispensed: number;
+            remaining_quantity: number;
+            item_status: string;
+          }>(
+            `${this.endpoints.billingItems}${item.id}/dispense/`,
+            { quantity }
+          )
+        )
+      );
 
-      item.status = 'Sent to Cashier';
+      if (!response) {
+        await this.loadMedicines();
+        return;
+      }
 
-      this.medicationHistory.push({ ...item });
-    });
+      item.previousQty = response.total_dispensed;
+      item.remainingQty = response.remaining_quantity;
+      item.balance = response.remaining_quantity;
+
+      item.status = response.item_status === 'Dispensed'
+        ? 'Sent to Cashier'
+        : 'Partially Dispensed';
+
+      this.medicationHistory.unshift({ ...item });
+    }
+
+    this.historyPage = 1;
+    this.billingPage = 1;
+
+    await this.loadMedicines();
 
     this.activeBillingTab = 'Sent to Cashier';
 
-    this.billingPage = 1;
-
-    this.historyPage = 1;
-
-    alert('Medication dispensed successfully.');
+    alert('Medication dispensing completed successfully.');
   }
 
-  sendToCashier(): void {
+  // =========================================================
+  // SEND BILLING TO CASHIER
+  // =========================================================
 
-    const items = this.billingItems.filter(item =>
-      item.status === 'Not Dispensed' ||
-      item.status === 'Partially Dispensed'
-    );
+  async sendToCashier(): Promise<void> {
 
-    if (!items.length) {
-      alert('No approved items available to send to cashier.');
+    if (!this.currentBillingId) {
+      alert('Billing information is missing.');
       return;
     }
 
-    items.forEach(
-      item => item.status = 'Sent to Cashier'
+    const items = this.billingItems.filter(
+      item => item.status === 'Sent to Cashier'
     );
+
+    if (!items.length) {
+      alert('No dispensed items available to send to cashier.');
+      return;
+    }
+
+    const response = await this.request(
+      firstValueFrom(
+        this.api.post<{ status: string }>(
+          `${this.endpoints.billings}${this.currentBillingId}/send_to_cashier/`,
+          {}
+        )
+      )
+    );
+
+    if (!response) {
+      return;
+    }
+
+    this.currentBillingStatus = response.status;
+
+    alert('Billing sent to cashier successfully.');
 
     this.activeBillingTab = 'Sent to Cashier';
 
     this.billingPage = 1;
-
-    alert('Items sent to cashier successfully.');
   }
 
   // =========================================================
-  // MAKE PAYMENT - OPEN POPUP
+  // OPEN PAYMENT MODAL
   // =========================================================
 
   makePayment(): void {
-
     this.openPaymentModal();
   }
 
@@ -1041,12 +1535,24 @@ export class Customers {
       return;
     }
 
+    if (!this.currentBillingId) {
+      alert('Billing information is missing.');
+      return;
+    }
+
+    if (this.currentBillingStatus !== 'Sent to Cashier') {
+      alert('Billing must be sent to cashier before payment.');
+      return;
+    }
+
     if (this.cashierItems.length === 0) {
       alert('There are no items sent to cashier for payment.');
       return;
     }
 
     this.paymentReceived = 0;
+    this.paymentMethod = 'Cash';
+    this.referenceNumber = '';
 
     this.showPaymentModal = true;
   }
@@ -1059,36 +1565,29 @@ export class Customers {
   }
 
   // =========================================================
-  // GENERATE UNIQUE RECEIPT NUMBER
+  // CONFIRM PAYMENT
   // =========================================================
 
-  private generateReceiptNumber(): string {
-
-    const now = new Date();
-
-    const year = now.getFullYear();
-
-    const timestamp = now.getTime();
-
-    return `MED-${year}-${timestamp}`;
-  }
-
-  // =========================================================
-  // CONFIRM CUSTOMER PAYMENT AND GENERATE RECEIPT
-  // =========================================================
-
-  confirmPayment(): void {
+  async confirmPayment(): Promise<void> {
 
     const amountReceived = Number(this.paymentReceived || 0);
 
     const amountDue = this.paymentAmountDue;
+
+    if (!this.currentBillingId) {
+      alert('Billing information is missing.');
+      return;
+    }
 
     if (amountDue <= 0) {
       alert('There are no items available for payment.');
       return;
     }
 
-    if (!Number.isFinite(amountReceived) || amountReceived <= 0) {
+    if (
+      !Number.isFinite(amountReceived) ||
+      amountReceived <= 0
+    ) {
       alert('Please enter a valid amount received.');
       return;
     }
@@ -1107,9 +1606,6 @@ export class Customers {
       return;
     }
 
-    const change = amountReceived - amountDue;
-
-    // Save a snapshot of the items before changing their status.
     const receiptItems: ReceiptItem[] = this.cashierItems.map(item => ({
       itemName: item.itemName,
       barcode: item.barcode,
@@ -1118,37 +1614,85 @@ export class Customers {
       subtotal: item.subtotal
     }));
 
-    // Create receipt data.
+    const payload = {
+      billing: this.currentBillingId,
+      amount_received: amountReceived,
+      payment_method: this.paymentMethod,
+      reference_number: this.referenceNumber
+    };
+
+    this.saving = true;
+
+    const payment = await this.request(
+      firstValueFrom(
+        this.api.post<PaymentApi>(
+          this.endpoints.payments,
+          payload
+        )
+      )
+    );
+
+    this.saving = false;
+
+    if (!payment) {
+      return;
+    }
+
+    const receiptResponse = await this.request(
+      firstValueFrom(
+        this.api.get<ReceiptApi[] | ApiList<ReceiptApi>>(
+          `${this.endpoints.receipts}?payment=${payment.id}`
+        )
+      )
+    );
+
+    if (!receiptResponse) {
+      alert(
+        'Payment succeeded, but receipt details could not be loaded. ' +
+        'Payment Number: ' + payment.payment_number
+      );
+
+      this.closePaymentModal();
+      return;
+    }
+
+    const receipts = this.getRecords(receiptResponse);
+
+    const receipt = receipts[0];
+
+    if (!receipt) {
+      alert(
+        'Payment succeeded, but the receipt was not returned by the API.'
+      );
+
+      this.closePaymentModal();
+      return;
+    }
+
     this.paymentReceipt = {
-      receiptNumber: this.generateReceiptNumber(),
-      date: new Date().toLocaleString('en-GB'),
-      customerName: this.selectedCustomer.name,
+      receiptNumber: receipt.receipt_number,
+      date: new Date(receipt.issued_at).toLocaleString('en-GB'),
+      customerName: receipt.customer_name,
       patientNumber: this.selectedCustomer.patientNumber,
       billingType: this.billingType,
       sponsor: this.sponsorType,
       items: receiptItems,
-      totalAmount: amountDue,
-      amountReceived,
-      change
+      totalAmount: this.toNumber(receipt.amount_due),
+      amountReceived: this.toNumber(payment.amount_received),
+      change: this.toNumber(payment.change)
     };
 
-    // Update paid items using the original workflow.
-    this.cashierItems.forEach(item => {
-      item.status = 'Not Dispensed';
-    });
+    this.currentBillingStatus = 'Completed';
 
-    this.billingPage = 1;
-
-    this.activeBillingTab = 'Not Dispensed';
-
-    // Close payment popup and display receipt.
     this.closePaymentModal();
 
     this.showReceiptModal = true;
+
+    alert('Payment completed successfully.');
   }
 
   // =========================================================
-  // RECEIPT ACTIONS
+  // RECEIPT
   // =========================================================
 
   closeReceiptModal(): void {
@@ -1207,7 +1751,6 @@ export class Customers {
     index: number,
     customer: Customer
   ): number {
-
     return customer.id;
   }
 
@@ -1215,7 +1758,6 @@ export class Customers {
     index: number,
     item: BillingItem
   ): number {
-
     return item.id;
   }
 
@@ -1223,7 +1765,6 @@ export class Customers {
     index: number,
     item: PharmacyItem
   ): number {
-
     return item.id;
   }
 }

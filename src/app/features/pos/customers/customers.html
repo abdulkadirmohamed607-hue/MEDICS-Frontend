@@ -94,7 +94,7 @@
           Showing
           {{ (customerPage - 1) * pageSize + 1 }}
           -
-          {{ Math.min(customerPage * pageSize, filteredCustomers.length) }}
+          {{ (customerPage - 1) * pageSize + visibleCustomers.length }}
           of {{ filteredCustomers.length }} customers
         </span>
 
@@ -263,7 +263,7 @@
           Sub Department
           <div class="input-with-action">
             <input value="GENERAL DISPENSING" readonly>
-            <button type="button">Change</button>
+            <button type="button" disabled>Change</button>
           </div>
         </label>
 
@@ -338,7 +338,11 @@
         <p>Manage prescribed and dispensed pharmacy items.</p>
       </div>
 
-      <button type="button" class="primary-btn" (click)="openAddItem()">
+      <button
+        type="button"
+        class="primary-btn"
+        (click)="openAddItem()"
+      >
         ＋ Add Pharmacy Item
       </button>
     </div>
@@ -392,18 +396,27 @@
               <td>{{ item.barcode }}</td>
 
               <td>
-                <input class="table-input" [(ngModel)]="item.dosage">
+                <input
+                  class="table-input"
+                  [(ngModel)]="item.dosage"
+                >
               </td>
 
               <td>
-                <input class="table-input" [(ngModel)]="item.diseaseCode">
+                <input
+                  class="table-input"
+                  [(ngModel)]="item.diseaseCode"
+                >
               </td>
 
               <td>{{ item.doseQty }}</td>
               <td>{{ item.dispenseQty }}</td>
 
               <td>
-                <input class="table-input" [(ngModel)]="item.duration">
+                <input
+                  class="table-input"
+                  [(ngModel)]="item.duration"
+                >
               </td>
 
               <td>{{ item.previousQty }}</td>
@@ -428,6 +441,7 @@
                   type="button"
                   class="danger-icon"
                   title="Remove item"
+                  aria-label="Remove item"
                   (click)="removeBillingItem(item)"
                 >
                   ×
@@ -450,7 +464,7 @@
           Showing
           {{ (billingPage - 1) * pageSize + 1 }}
           -
-          {{ Math.min(billingPage * pageSize, filteredBillingItems.length) }}
+          {{ (billingPage - 1) * pageSize + visibleBillingItems.length }}
           of {{ filteredBillingItems.length }} items
         </span>
 
@@ -502,29 +516,53 @@
     <!-- BILLING ACTIONS -->
     <div class="billing-bottom-actions">
       <div class="utility-actions">
-        <button type="button" class="secondary-btn" (click)="showRemovedItemsPanel()">
+        <button
+          type="button"
+          class="secondary-btn"
+          (click)="showRemovedItemsPanel()"
+        >
           Removed Items ({{ removedItems.length }})
         </button>
 
-        <button type="button" class="secondary-btn" (click)="showMedicationHistoryPanel()">
+        <button
+          type="button"
+          class="secondary-btn"
+          (click)="showMedicationHistoryPanel()"
+        >
           Medication History ({{ medicationHistory.length }})
         </button>
       </div>
 
       <div class="main-actions">
-        <button type="button" class="secondary-btn" (click)="approveAllItems()">
+        <button
+          type="button"
+          class="secondary-btn"
+          (click)="approveAllItems()"
+        >
           Approve All
         </button>
 
-        <button type="button" class="secondary-btn" (click)="dispenseMedication()">
+        <button
+          type="button"
+          class="secondary-btn"
+          (click)="dispenseMedication()"
+        >
           Dispense Medication
         </button>
 
-        <button type="button" class="secondary-btn" (click)="sendToCashier()">
+        <button
+          type="button"
+          class="secondary-btn"
+          (click)="sendToCashier()"
+        >
           Send to Cashier
         </button>
 
-        <button type="button" class="primary-btn" (click)="makePayment()">
+        <button
+          type="button"
+          class="primary-btn"
+          (click)="makePayment()"
+        >
           Make Payment
         </button>
       </div>
@@ -555,7 +593,11 @@
               <td>{{ item.dispenseQty }}</td>
               <td>{{ formatCurrency(item.subtotal) }}</td>
               <td>
-                <button type="button" class="small-action" (click)="restoreRemovedItem(item)">
+                <button
+                  type="button"
+                  class="small-action"
+                  (click)="restoreRemovedItem(item)"
+                >
                   Restore
                 </button>
               </td>
@@ -576,7 +618,7 @@
           Showing
           {{ (removedItemsPage - 1) * pageSize + 1 }}
           -
-          {{ Math.min(removedItemsPage * pageSize, removedItems.length) }}
+          {{ (removedItemsPage - 1) * pageSize + visibleRemovedItems.length }}
           of {{ removedItems.length }} items
         </span>
 
@@ -648,7 +690,7 @@
           Showing
           {{ (historyPage - 1) * pageSize + 1 }}
           -
-          {{ Math.min(historyPage * pageSize, medicationHistory.length) }}
+          {{ (historyPage - 1) * pageSize + visibleMedicationHistory.length }}
           of {{ medicationHistory.length }} records
         </span>
 
@@ -693,7 +735,13 @@
             <p>Select medicines to add to customer billing.</p>
           </div>
 
-          <button type="button" class="modal-close" (click)="closeAddItem()">×</button>
+          <button
+            type="button"
+            class="modal-close"
+            (click)="closeAddItem()"
+          >
+            ×
+          </button>
         </div>
 
         <div class="modal-filters">
@@ -745,6 +793,7 @@
         <div class="search-box modal-search">
           <span>⌕</span>
           <input
+            type="search"
             [(ngModel)]="itemSearch"
             (ngModelChange)="pharmacyPage = 1"
             placeholder="Search medicine name or barcode..."
@@ -768,7 +817,9 @@
             </thead>
 
             <tbody>
-              <tr *ngFor="let item of visiblePharmacyItems; trackBy: trackByPharmacyItem">
+              <tr
+                *ngFor="let item of visiblePharmacyItems; trackBy: trackByPharmacyItem"
+              >
                 <td>{{ item.name }}</td>
                 <td>{{ item.barcode }}</td>
                 <td>{{ item.category }}</td>
@@ -778,16 +829,34 @@
 
                 <td>
                   <div class="quantity-control">
-                    <button type="button" (click)="decreaseItemQuantity(item)">−</button>
+                    <button
+                      type="button"
+                      (click)="decreaseItemQuantity(item)"
+                    >
+                      −
+                    </button>
+
                     <span>{{ item.quantity }}</span>
-                    <button type="button" (click)="increaseItemQuantity(item)">+</button>
+
+                    <button
+                      type="button"
+                      (click)="increaseItemQuantity(item)"
+                    >
+                      +
+                    </button>
                   </div>
                 </td>
 
-                <td>{{ formatCurrency(item.price * item.quantity) }}</td>
+                <td>
+                  {{ formatCurrency(item.price * item.quantity) }}
+                </td>
 
                 <td>
-                  <button type="button" class="small-action" (click)="addPharmacyItem(item)">
+                  <button
+                    type="button"
+                    class="small-action"
+                    (click)="addPharmacyItem(item)"
+                  >
                     Add
                   </button>
                 </td>
@@ -803,12 +872,15 @@
         </div>
 
         <!-- PHARMACY ITEMS PAGINATION -->
-        <div class="pagination modal-pagination" *ngIf="filteredPharmacyItems.length > 0">
+        <div
+          class="pagination modal-pagination"
+          *ngIf="filteredPharmacyItems.length > 0"
+        >
           <span class="pagination-info">
             Showing
             {{ (pharmacyPage - 1) * pageSize + 1 }}
             -
-            {{ Math.min(pharmacyPage * pageSize, filteredPharmacyItems.length) }}
+            {{ (pharmacyPage - 1) * pageSize + visiblePharmacyItems.length }}
             of {{ filteredPharmacyItems.length }} medicines
           </span>
 
@@ -851,11 +923,19 @@
           </div>
 
           <div class="modal-footer-actions">
-            <button type="button" class="secondary-btn" (click)="closeAddItem()">
+            <button
+              type="button"
+              class="secondary-btn"
+              (click)="closeAddItem()"
+            >
               Cancel
             </button>
 
-            <button type="button" class="primary-btn" (click)="addAllSelectedItems()">
+            <button
+              type="button"
+              class="primary-btn"
+              (click)="addAllSelectedItems()"
+            >
               Add Selected Items
             </button>
           </div>
@@ -865,9 +945,7 @@
     </div>
 
 
-    <!-- =====================================================
-         PAYMENT POPUP
-    ====================================================== -->
+    <!-- PAYMENT POPUP -->
     <div
       class="payment-overlay"
       *ngIf="showPaymentModal"
@@ -940,7 +1018,9 @@
             >
           </div>
 
-          <small>Enter the amount of money received from the customer.</small>
+          <small>
+            Enter the amount of money received from the customer.
+          </small>
         </div>
 
         <div class="payment-calculation">
@@ -970,7 +1050,9 @@
           [class.payment-success]="paymentReceived >= paymentAmountDue && paymentAmountDue > 0"
           [class.payment-warning]="paymentReceived < paymentAmountDue"
         >
-          <ng-container *ngIf="paymentReceived >= paymentAmountDue && paymentAmountDue > 0">
+          <ng-container
+            *ngIf="paymentReceived >= paymentAmountDue && paymentAmountDue > 0"
+          >
             <strong>Payment Amount Sufficient</strong>
             <span>Ready to confirm payment.</span>
           </ng-container>
@@ -996,6 +1078,7 @@
           <button
             type="button"
             class="confirm-payment-btn"
+            [disabled]="paymentReceived < paymentAmountDue || paymentAmountDue <= 0"
             (click)="confirmPayment()"
           >
             Confirm Payment
@@ -1006,9 +1089,7 @@
     </div>
 
 
-    <!-- =====================================================
-         PAYMENT RECEIPT POPUP
-    ====================================================== -->
+    <!-- PAYMENT RECEIPT POPUP -->
     <div
       class="receipt-overlay"
       *ngIf="showReceiptModal && paymentReceipt as receipt"
@@ -1040,7 +1121,6 @@
             Print Receipt
           </button>
         </div>
-
 
         <!-- RECEIPT PAPER -->
         <div class="receipt-paper" id="customer-payment-receipt">
