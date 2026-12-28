@@ -3,7 +3,8 @@ import {
   Component,
   computed,
   inject,
-  signal
+  signal,
+  OnInit
 } from '@angular/core';
 
 import { CommonModule } from '@angular/common';
@@ -26,12 +27,32 @@ import { UserManagementService } from '../../core/services/user-management.servi
   templateUrl: './roles-permissions.html',
   styleUrl: './roles-permissions.css'
 })
-export class RolesPermissions {
+export class RolesPermissions implements OnInit {
+
   private readonly roleService = inject(RoleService);
   private readonly permissionService = inject(PermissionService);
   private readonly userStore = inject(UserManagementService);
 
+  // =====================================================
+  // STATUS / NOTIFICATIONS
+  // =====================================================
+
+  loading = signal(false);
+  saving = signal(false);
+
+  message = signal('');
+  messageType = signal<'success' | 'error'>('success');
+
+  private permissionList = signal<Permission[]>([]);
+
+  get allPermissions(): Permission[] {
+    return this.permissionList();
+  }
+
+  // =====================================================
   // ROLES
+  // =====================================================
+
   roles = computed(() => this.roleService.getRoles());
 
   selectedRoleId = signal<number>(1);
@@ -40,16 +61,22 @@ export class RolesPermissions {
     this.roles().find(role => role.id === this.selectedRoleId()) ?? null
   );
 
+  // =====================================================
   // PERMISSIONS
-  allPermissions = this.roleService.getAllPermissions();
+  // =====================================================
 
   selectedPermissionCodes = signal<string[]>([]);
 
   permissionModules = computed(() => [
-    ...new Set(this.allPermissions.map(permission => permission.module))
+    ...new Set(
+      this.permissionList().map(permission => permission.module)
+    )
   ]);
 
+  // =====================================================
   // ROLE FORM
+  // =====================================================
+
   showRoleModal = signal(false);
   isRoleEditMode = signal(false);
   editingRoleId = signal<number | null>(null);
@@ -57,21 +84,90 @@ export class RolesPermissions {
   roleFormName = '';
   roleFormDescription = '';
 
+  // =====================================================
+  // INITIALIZATION
+  // =====================================================
+
+  async ngOnInit(): Promise<void> {
+    await this.loadData();
+  }
+
+  async loadData(): Promise<void> {
+    this.loading.set(true);
+    this.clearMessage();
+
+    try {
+      await this.roleService.loadRolesFromApi();
+
+      this.permissionList.set(
+        this.roleService.getAllPermissions()
+      );
+
+      const availableRoles = this.roleService.getRoles();
+
+      if (availableRoles.length > 0) {
+        const adminRole = availableRoles.find(
+          role => role.name.toLowerCase() === 'admin'
+        );
+
+        const initialRole = adminRole ?? availableRoles[0];
+
+        this.selectedRoleId.set(initialRole.id);
+        this.loadSelectedRolePermissions();
+      } else {
+        this.selectedRoleId.set(0);
+        this.selectedPermissionCodes.set([]);
+      }
+
+    } catch (error) {
+      console.error('Failed to load roles and permissions:', error);
+
+      this.showMessage(
+        'Unable to load roles and permissions. Please try again.',
+        'error'
+      );
+    } finally {
+      this.loading.set(false);
+    }
+  }
+
+  // =====================================================
+  // MESSAGE HANDLING
+  // =====================================================
+
+  private showMessage(
+    text: string,
+    type: 'success' | 'error' = 'success'
+  ): void {
+    this.message.set(text);
+    this.messageType.set(type);
+  }
+
+  private clearMessage(): void {
+    this.message.set('');
+  }
+
+  // =====================================================
+  // PERMISSION CHECKS
+  // =====================================================
+
   canManageRoles(): boolean {
-    return this.permissionService.canAssignRoles();
+    return this.permissionService.canManageRoles();
   }
 
   isAdminRole(): boolean {
-    return this.selectedRoleId() === 1;
+    const role = this.selectedRole();
+
+    return role?.name?.toLowerCase() === 'admin';
   }
 
-  constructor() {
-    this.loadSelectedRolePermissions();
-  }
-
+  // =====================================================
   // SELECT ROLE
+  // =====================================================
+
   selectRole(role: Role): void {
     this.selectedRoleId.set(role.id);
+    this.clearMessage();
     this.loadSelectedRolePermissions();
   }
 
@@ -79,56 +175,100 @@ export class RolesPermissions {
     const role = this.selectedRole();
 
     this.selectedPermissionCodes.set(
-      role ? role.permissions.map(permission => permission.code) : []
+      role
+        ? role.permissions.map(permission => permission.code)
+        : []
     );
   }
 
+  // =====================================================
   // CREATE ROLE
+  // =====================================================
+
   openCreateRole(): void {
     if (!this.canManageRoles()) {
-      alert('You do not have permission to create roles.');
+      this.showMessage(
+        'You do not have permission to create roles.',
+        'error'
+      );
       return;
     }
 
+    this.clearMessage();
     this.isRoleEditMode.set(false);
     this.editingRoleId.set(null);
+
     this.roleFormName = '';
     this.roleFormDescription = '';
+
     this.showRoleModal.set(true);
   }
 
+  // =====================================================
   // EDIT ROLE
+  // =====================================================
+
   openEditRole(): void {
     const role = this.selectedRole();
 
     if (!this.canManageRoles()) {
-      alert('You do not have permission to edit roles.');
+      this.showMessage(
+        'You do not have permission to edit roles.',
+        'error'
+      );
       return;
     }
 
-    if (!role || role.id === 1 || role.name === 'Admin') {
-      alert('The Admin role cannot be modified.');
+    if (!role) {
+      this.showMessage('Please select a role.', 'error');
       return;
     }
+
+    if (role.name.toLowerCase() === 'admin') {
+      this.showMessage(
+        'The Admin role cannot be modified.',
+        'error'
+      );
+      return;
+    }
+
+    this.clearMessage();
 
     this.isRoleEditMode.set(true);
     this.editingRoleId.set(role.id);
+
     this.roleFormName = role.name;
     this.roleFormDescription = role.description;
+
     this.showRoleModal.set(true);
   }
 
+  // =====================================================
+  // CLOSE ROLE MODAL
+  // =====================================================
+
   closeRoleModal(): void {
     this.showRoleModal.set(false);
+
     this.roleFormName = '';
     this.roleFormDescription = '';
+
     this.editingRoleId.set(null);
     this.isRoleEditMode.set(false);
   }
 
-  saveRole(): void {
+  // =====================================================
+  // SAVE ROLE
+  // =====================================================
+
+  async saveRole(): Promise<void> {
+    if (this.saving()) return;
+
     if (!this.canManageRoles()) {
-      alert('You do not have permission to manage roles.');
+      this.showMessage(
+        'You do not have permission to manage roles.',
+        'error'
+      );
       return;
     }
 
@@ -136,12 +276,15 @@ export class RolesPermissions {
     const description = this.roleFormDescription.trim();
 
     if (!name) {
-      alert('Please enter the role name.');
+      this.showMessage('Please enter the role name.', 'error');
       return;
     }
 
     if (name.toLowerCase() === 'admin') {
-      alert('The name Admin is reserved for the protected administrator role.');
+      this.showMessage(
+        'The name Admin is reserved for the protected administrator role.',
+        'error'
+      );
       return;
     }
 
@@ -151,7 +294,10 @@ export class RolesPermissions {
     );
 
     if (duplicate) {
-      alert('A role with this name already exists.');
+      this.showMessage(
+        'A role with this name already exists.',
+        'error'
+      );
       return;
     }
 
@@ -159,99 +305,217 @@ export class RolesPermissions {
       const id = this.editingRoleId();
 
       if (id === null) {
-        alert('No role was selected for editing.');
+        this.showMessage(
+          'No role was selected for editing.',
+          'error'
+        );
         return;
       }
 
-      const confirmed = confirm(`Save changes to the role "${name}"?`);
+      const confirmed = window.confirm(
+        `Save changes to the role "${name}"?`
+      );
+
       if (!confirmed) return;
 
-      const success = this.roleService.updateRoleDetails(
-        id,
+      this.saving.set(true);
+      this.clearMessage();
+
+      try {
+        const success = await this.roleService.updateRoleDetails(
+          id,
+          name,
+          description
+        );
+
+        if (!success) {
+          this.showMessage('Unable to update this role.', 'error');
+          return;
+        }
+
+        await this.roleService.loadRolesFromApi();
+
+        this.userStore.refreshUserRoles();
+
+        this.selectedRoleId.set(id);
+        this.loadSelectedRolePermissions();
+
+        this.closeRoleModal();
+
+        this.showMessage(
+          `Role "${name}" updated successfully.`,
+          'success'
+        );
+
+      } catch (error) {
+        console.error('Role update failed:', error);
+
+        this.showMessage(
+          'An error occurred while updating the role.',
+          'error'
+        );
+      } finally {
+        this.saving.set(false);
+      }
+
+      return;
+    }
+
+    const confirmed = window.confirm(
+      `Create the new role "${name}"?`
+    );
+
+    if (!confirmed) return;
+
+    this.saving.set(true);
+    this.clearMessage();
+
+    try {
+      const success = await this.roleService.addRole(
         name,
         description
       );
 
       if (!success) {
-        alert('Unable to update this role.');
+        this.showMessage(
+          'Unable to create the role. Please try again.',
+          'error'
+        );
         return;
       }
 
-      this.userStore.refreshUserRoles();
+      await this.roleService.loadRolesFromApi();
 
-      alert('Role updated successfully.');
+      const createdRole = this.roleService.getRoles().find(role =>
+        role.name.toLowerCase() === name.toLowerCase()
+      );
+
+      if (createdRole) {
+        this.selectedRoleId.set(createdRole.id);
+        this.loadSelectedRolePermissions();
+      }
+
       this.closeRoleModal();
-      return;
+
+      this.showMessage(
+        `Role "${name}" created successfully.`,
+        'success'
+      );
+
+    } catch (error) {
+      console.error('Role creation failed:', error);
+
+      this.showMessage(
+        'An error occurred while creating the role.',
+        'error'
+      );
+    } finally {
+      this.saving.set(false);
     }
-
-    const confirmed = confirm(`Create the new role "${name}"?`);
-    if (!confirmed) return;
-
-    this.roleService.addRole(name, description);
-
-    const createdRole = this.roleService.getRoles().find(role =>
-      role.name.toLowerCase() === name.toLowerCase()
-    );
-
-    if (!createdRole) {
-      alert('Unable to create the role. Please try again.');
-      return;
-    }
-
-    this.selectedRoleId.set(createdRole.id);
-    this.loadSelectedRolePermissions();
-
-    alert(`Role "${name}" created successfully.`);
-    this.closeRoleModal();
   }
 
+  // =====================================================
   // DELETE ROLE
-  deleteSelectedRole(): void {
+  // =====================================================
+
+  async deleteSelectedRole(): Promise<void> {
+    if (this.saving()) return;
+
     if (!this.canManageRoles()) {
-      alert('You do not have permission to delete roles.');
+      this.showMessage(
+        'You do not have permission to delete roles.',
+        'error'
+      );
       return;
     }
 
     const role = this.selectedRole();
 
     if (!role) {
-      alert('Please select a role.');
+      this.showMessage('Please select a role.', 'error');
       return;
     }
 
-    if (role.id === 1 || role.name === 'Admin') {
-      alert('The Admin role cannot be deleted.');
+    if (role.name.toLowerCase() === 'admin') {
+      this.showMessage(
+        'The Admin role cannot be deleted.',
+        'error'
+      );
       return;
     }
 
     const assignedUsers = this.userStore.getAssignedUserCount(role.id);
 
     if (assignedUsers > 0) {
-      alert(
-        `This role is assigned to ${assignedUsers} employee(s). ` +
-        'Reassign those employees to another role before deleting it.'
+      this.showMessage(
+        `This role is assigned to ${assignedUsers} employee(s). Reassign those employees to another role before deleting it.`,
+        'error'
       );
       return;
     }
 
-    if (!confirm(`Are you sure you want to delete "${role.name}"?`)) {
-      return;
+    const confirmed = window.confirm(
+      `Are you sure you want to delete "${role.name}"?`
+    );
+
+    if (!confirmed) return;
+
+    this.saving.set(true);
+    this.clearMessage();
+
+    try {
+      const success = await this.roleService.deleteRole(
+        role.id,
+        assignedUsers
+      );
+
+      if (!success) {
+        this.showMessage(
+          'Unable to delete this role.',
+          'error'
+        );
+        return;
+      }
+
+      await this.roleService.loadRolesFromApi();
+
+      const remainingRoles = this.roleService.getRoles();
+
+      if (remainingRoles.length > 0) {
+        const adminRole = remainingRoles.find(
+          item => item.name.toLowerCase() === 'admin'
+        );
+
+        this.selectedRoleId.set(
+          adminRole?.id ?? remainingRoles[0].id
+        );
+      } else {
+        this.selectedRoleId.set(0);
+      }
+
+      this.loadSelectedRolePermissions();
+
+      this.showMessage(
+        `Role "${role.name}" deleted successfully.`,
+        'success'
+      );
+
+    } catch (error) {
+      console.error('Role deletion failed:', error);
+
+      this.showMessage(
+        'An error occurred while deleting the role.',
+        'error'
+      );
+    } finally {
+      this.saving.set(false);
     }
-
-    const success = this.roleService.deleteRole(role.id, assignedUsers);
-
-    if (!success) {
-      alert('Unable to delete this role.');
-      return;
-    }
-
-    this.selectedRoleId.set(1);
-    this.loadSelectedRolePermissions();
-
-    alert('Role deleted successfully.');
   }
 
+  // =====================================================
   // PERMISSION MANAGEMENT
+  // =====================================================
+
   getPermissionsByModule(module: string): Permission[] {
     return this.allPermissions.filter(
       permission => permission.module === module
@@ -262,9 +526,15 @@ export class RolesPermissions {
     return this.selectedPermissionCodes().includes(permissionCode);
   }
 
-  togglePermission(permissionCode: string, checked: boolean): void {
+  togglePermission(
+    permissionCode: string,
+    checked: boolean
+  ): void {
     if (!this.canManageRoles()) {
-      alert('You do not have permission to manage roles.');
+      this.showMessage(
+        'You do not have permission to manage roles.',
+        'error'
+      );
       return;
     }
 
@@ -290,7 +560,10 @@ export class RolesPermissions {
       );
   }
 
-  toggleModulePermissions(module: string, checked: boolean): void {
+  toggleModulePermissions(
+    module: string,
+    checked: boolean
+  ): void {
     if (!this.canManageRoles() || this.isAdminRole()) return;
 
     const moduleCodes = this.getPermissionsByModule(module)
@@ -305,45 +578,93 @@ export class RolesPermissions {
     });
   }
 
-  savePermissions(): void {
+  // =====================================================
+  // SAVE PERMISSIONS
+  // =====================================================
+
+  async savePermissions(): Promise<void> {
+    if (this.saving()) return;
+
     if (!this.canManageRoles()) {
-      alert('You do not have permission to manage roles.');
+      this.showMessage(
+        'You do not have permission to manage roles.',
+        'error'
+      );
       return;
     }
 
     const role = this.selectedRole();
 
     if (!role) {
-      alert('Please select a role.');
+      this.showMessage('Please select a role.', 'error');
       return;
     }
 
-    if (role.id === 1) {
-      alert('Admin permissions cannot be modified.');
+    if (role.name.toLowerCase() === 'admin') {
+      this.showMessage(
+        'Admin permissions cannot be modified.',
+        'error'
+      );
       return;
     }
 
-    if (!confirm(`Save permission changes for "${role.name}"?`)) {
-      return;
-    }
-
-    const success = this.roleService.updateRolePermissions(
-      role.id,
-      this.selectedPermissionCodes()
+    const confirmed = window.confirm(
+      `Save permission changes for "${role.name}"?`
     );
 
-    if (success) {
-      this.userStore.refreshUserRoles();
-      this.loadSelectedRolePermissions();
-      alert(`${role.name} permissions updated successfully.`);
-    } else {
-      alert('Unable to update role permissions.');
+    if (!confirmed) return;
+
+    this.saving.set(true);
+    this.clearMessage();
+
+    try {
+      const success = await this.roleService.updateRolePermissions(
+        role.id,
+        this.selectedPermissionCodes()
+      );
+
+      if (success) {
+        await this.roleService.loadRolesFromApi();
+
+        this.userStore.refreshUserRoles();
+
+        this.loadSelectedRolePermissions();
+
+        this.showMessage(
+          `${role.name} permissions updated successfully.`,
+          'success'
+        );
+      } else {
+        this.showMessage(
+          'Unable to update role permissions.',
+          'error'
+        );
+      }
+
+    } catch (error) {
+      console.error('Permission update failed:', error);
+
+      this.showMessage(
+        'An error occurred while updating permissions.',
+        'error'
+      );
+    } finally {
+      this.saving.set(false);
     }
   }
+
+  // =====================================================
+  // RESET PERMISSIONS
+  // =====================================================
 
   resetPermissions(): void {
     this.loadSelectedRolePermissions();
+    this.clearMessage();
   }
+
+  // =====================================================
+  // COUNTS
+  // =====================================================
 
   getSelectedPermissionCount(): number {
     return this.selectedPermissionCodes().length;

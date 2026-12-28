@@ -1,20 +1,53 @@
 
-import {
-  Injectable,
-  inject,
-  signal,
-  PLATFORM_ID
-} from '@angular/core';
-
-import { isPlatformBrowser } from '@angular/common';
+import { Injectable, inject, signal } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
 
 import { User } from '../models/user';
 import { Role } from '../models/role';
+import { Permission } from '../models/permission';
+
+import { ApiService } from './api.service';
 import { RoleService } from './role.service';
 
-interface StoredUser extends Omit<User, 'role'> {
-  roleId?: number;
-  roleName?: string;
+interface ApiUser {
+  id: number;
+  username: string;
+  email: string;
+  first_name: string;
+  last_name: string;
+
+  role_id: number | null;
+  role_name: string | null;
+
+  permissions: string[];
+  is_active: boolean;
+
+  employee_number?: string;
+  phone_number?: string;
+  job_title?: string;
+  pf_number?: string;
+  sub_department?: string;
+  branch?: string;
+}
+
+interface PaginatedResponse<T> {
+  count: number;
+  next: string | null;
+  previous: string | null;
+  results: T[];
+}
+
+interface CreateUserPayload {
+  username: string;
+  email: string;
+  first_name: string;
+  last_name: string;
+  password: string;
+}
+
+interface AssignRoleResponse {
+  message: string;
+  user: ApiUser;
 }
 
 @Injectable({
@@ -22,364 +55,480 @@ interface StoredUser extends Omit<User, 'role'> {
 })
 export class UserManagementService {
 
+  private readonly api = inject(ApiService);
   private readonly roleService = inject(RoleService);
-  private readonly platformId = inject(PLATFORM_ID);
 
-  private readonly storageKey = 'medics_employees';
-
-  private nextUserId = 4;
-
-  // =====================================================
-  // GET ROLE
-  // =====================================================
-
-  private getRole(roleName: string): Role {
-    const role = this.roleService.getRoleByName(roleName);
-
-    if (!role) {
-      throw new Error(`Role "${roleName}" was not found.`);
-    }
-
-    return role;
-  }
-
-  // =====================================================
-  // DEFAULT USERS
-  // =====================================================
-
-  private createDefaultUsers(): User[] {
-    return [
-      {
-        id: 1,
-        username: 'admin',
-        firstName: 'System',
-        lastName: 'Administrator',
-        email: 'admin@medics.com',
-        role: this.getRole('Admin'),
-        permissions: [],
-        isActive: true
-      },
-      {
-        id: 2,
-        username: 'manager',
-        firstName: 'John',
-        lastName: 'Manager',
-        email: 'manager@medics.com',
-        role: this.getRole('Manager'),
-        permissions: [],
-        isActive: true
-      },
-      {
-        id: 3,
-        username: 'dispenser',
-        firstName: 'Asha',
-        lastName: 'Dispenser',
-        email: 'dispenser@medics.com',
-        role: this.getRole('Dispenser'),
-        permissions: [],
-        isActive: true
-      }
-    ];
-  }
-
-  // =====================================================
-  // EMPLOYEE SIGNAL
-  // =====================================================
-
-  readonly users = signal<User[]>(this.createDefaultUsers());
+  readonly users = signal<User[]>([]);
+  readonly loading = signal(false);
+  readonly error = signal<string | null>(null);
 
   constructor() {
-    this.restoreEmployees();
+    void this.loadUsers();
   }
 
   // =====================================================
-  // SAVE EMPLOYEES
+  // PERMISSIONS MAPPING
   // =====================================================
 
-  private saveEmployees(): void {
-    if (!isPlatformBrowser(this.platformId)) {
-      return;
+  private mapPermission(
+    code: string,
+    index: number
+  ): Permission {
+    return {
+      id: index + 1,
+      code,
+      name: code,
+      description: code,
+      module: code.split('.')[0] || 'General'
+    };
+  }
+
+  // =====================================================
+  // ROLE MAPPING
+  // =====================================================
+
+  private resolveRole(item: ApiUser): Role | undefined {
+
+    if (!item.role_id) {
+      return undefined;
     }
 
-    const storedUsers: StoredUser[] = this.users().map(user => {
-      const {
-        role,
-        ...userDetails
-      } = user;
+    const role = this.roleService.getRoleById(item.role_id);
 
+    if (!role) {
       return {
-        ...userDetails,
-        roleId: role?.id,
-        roleName: role?.name
-      };
-    });
+        id: item.role_id,
+        name: item.role_name || 'Unknown Role',
+        description: '',
+        permissions: [],
+        isActive: true
+      } as Role;
+    }
+
+    return {
+      ...role,
+      name: item.role_name || role.name
+    };
+  }
+
+  // =====================================================
+  // API USER MAPPING
+  // =====================================================
+
+  private mapApiUser(item: ApiUser): User {
+
+    return {
+      id: item.id,
+
+      username: item.username,
+      email: item.email,
+
+      firstName: item.first_name || '',
+      lastName: item.last_name || '',
+
+      employeeNumber: item.employee_number,
+      phoneNumber: item.phone_number,
+      jobTitle: item.job_title,
+      pfNumber: item.pf_number,
+      subDepartment: item.sub_department,
+      branch: item.branch,
+
+      role: this.resolveRole(item),
+
+      permissions: (item.permissions || []).map(
+        (code, index) => this.mapPermission(code, index)
+      ),
+
+      isActive: item.is_active
+    };
+  }
+
+  // =====================================================
+  // LOAD USERS
+  // =====================================================
+
+  async loadUsers(): Promise<void> {
+
+    this.loading.set(true);
+    this.error.set(null);
 
     try {
-      localStorage.setItem(
-        this.storageKey,
-        JSON.stringify(storedUsers)
-      );
-    } catch (error) {
-      console.error(
-        'Unable to save employee records.',
-        error
-      );
-    }
-  }
 
-  // =====================================================
-  // RESTORE EMPLOYEES
-  // =====================================================
-
-  private restoreEmployees(): void {
-    if (!isPlatformBrowser(this.platformId)) {
-      return;
-    }
-
-    const savedEmployees = localStorage.getItem(this.storageKey);
-
-    if (!savedEmployees) {
-      return;
-    }
-
-    try {
-      const storedUsers = JSON.parse(savedEmployees) as StoredUser[];
-
-      if (!Array.isArray(storedUsers)) {
-        console.error('Invalid employee storage format.');
-        return;
-      }
-
-      const restoredUsers: User[] = storedUsers.map(storedUser => {
-        const {
-          roleId,
-          roleName,
-          ...userDetails
-        } = storedUser;
-
-        // Prefer stable role ID so renaming a role does not
-        // break employee assignments.
-        const role = roleId !== undefined
-          ? this.roleService.getRoleById(roleId)
-          : undefined;
-
-        // Backward compatibility with older saved records.
-        const resolvedRole = role ??
-          (roleName
-            ? this.roleService.getRoleByName(roleName)
-            : undefined);
-
-        return {
-          ...userDetails,
-          role: resolvedRole
-        };
-      });
-
-      if (restoredUsers.length === 0) {
-        return;
-      }
-
-      this.users.set(restoredUsers);
-
-      this.nextUserId = Math.max(
-        4,
-        ...restoredUsers.map(user => user.id + 1)
+      const response = await firstValueFrom(
+        this.api.get<ApiUser[] | PaginatedResponse<ApiUser>>(
+          'accounts/users/'
+        )
       );
 
-    } catch (error) {
-      console.error(
-        'Unable to restore saved employee records.',
-        error
+      const results = Array.isArray(response)
+        ? response
+        : response?.results || [];
+
+      this.users.set(
+        results.map(item => this.mapApiUser(item))
       );
+
+    } catch (error: unknown) {
+
+      console.error('Failed to load users:', error);
+
+      this.error.set(
+        this.getErrorMessage(
+          error,
+          'Unable to load users from the database.'
+        )
+      );
+
+    } finally {
+
+      this.loading.set(false);
+
     }
   }
 
   // =====================================================
-  // REFRESH EMPLOYEE ROLE REFERENCES
+  // GET USER BY ID
   // =====================================================
 
-  refreshUserRoles(): void {
-    this.users.update(current =>
-      current.map(user => {
-        if (!user.role) {
-          return user;
-        }
+  getUserById(id: number): User | undefined {
 
-        const updatedRole = this.roleService.getRoleById(
-          user.role.id
-        );
-
-        return {
-          ...user,
-          role: updatedRole
-        };
-      })
-    );
-
-    this.saveEmployees();
-  }
-
-  // =====================================================
-  // COUNT EMPLOYEES ASSIGNED TO A ROLE
-  // =====================================================
-
-  getAssignedUserCount(roleId: number): number {
-    return this.users().filter(
-      user => user.role?.id === roleId
-    ).length;
-  }
-
-  // =====================================================
-  // GENERATE NEXT USER ID
-  // =====================================================
-
-  getNextUserId(): number {
-    const currentMaximumId = Math.max(
-      0,
-      ...this.users().map(user => user.id)
-    );
-
-    this.nextUserId = Math.max(
-      this.nextUserId,
-      currentMaximumId + 1
-    );
-
-    return this.nextUserId++;
-  }
-
-  // =====================================================
-  // ADD EMPLOYEE
-  // =====================================================
-
-  addUser(user: User): void {
-    this.users.update(current => [
-      ...current,
-      user
-    ]);
-
-    this.saveEmployees();
-  }
-
-  // =====================================================
-  // UPDATE EMPLOYEE
-  // =====================================================
-
-  updateUser(updatedUser: User): void {
-    this.users.update(current =>
-      current.map(user =>
-        user.id === updatedUser.id
-          ? updatedUser
-          : user
-      )
-    );
-
-    this.saveEmployees();
-  }
-
-  // =====================================================
-  // DELETE EMPLOYEE
-  // =====================================================
-
-  deleteUser(userId: number): void {
-    if (userId === 1) {
-      return;
-    }
-
-    this.users.update(current =>
-      current.filter(user => user.id !== userId)
-    );
-
-    this.saveEmployees();
-  }
-
-  // =====================================================
-  // GET EMPLOYEE BY ID
-  // =====================================================
-
-  getUserById(userId: number): User | undefined {
     return this.users().find(
-      user => user.id === userId
+      user => user.id === id
     );
   }
 
   // =====================================================
-  // GET EMPLOYEE BY USERNAME
+  // GET USER BY USERNAME
   // =====================================================
 
   getUserByUsername(username: string): User | undefined {
-    const normalized = username.trim().toLowerCase();
 
-    return this.users().find(user =>
-      user.username?.toLowerCase() === normalized
+    const normalizedUsername = username.trim().toLowerCase();
+
+    return this.users().find(
+      user =>
+        user.username?.trim().toLowerCase() === normalizedUsername
     );
   }
 
   // =====================================================
-  // CHECK DUPLICATE USERNAME
+  // CHECK USERNAME EXISTS
   // =====================================================
 
   usernameExists(
     username: string,
-    excludeUserId?: number
+    excludeId?: number
   ): boolean {
-    const normalized = username.trim().toLowerCase();
+
+    const normalizedUsername = username.trim().toLowerCase();
 
     return this.users().some(user =>
-      user.username?.toLowerCase() === normalized &&
-      user.id !== excludeUserId
+      user.username?.trim().toLowerCase() === normalizedUsername &&
+      user.id !== excludeId
     );
+  }
+
+  // =====================================================
+  // NEXT USER ID
+  // =====================================================
+
+  getNextUserId(): number {
+
+    return Math.max(
+      0,
+      ...this.users().map(user => user.id)
+    ) + 1;
+  }
+
+  // =====================================================
+  // ADD USER
+  // =====================================================
+
+  async addUser(
+    payload: CreateUserPayload,
+    roleId?: number
+  ): Promise<User> {
+
+    try {
+
+      const response = await firstValueFrom(
+        this.api.post<ApiUser>(
+          'accounts/users/',
+          payload
+        )
+      );
+
+      let createdUser = response;
+
+      if (roleId !== undefined && roleId !== null) {
+
+        const assignment = await firstValueFrom(
+          this.api.post<AssignRoleResponse>(
+            `accounts/users/${response.id}/assign-role/`,
+            {
+              role_id: roleId
+            }
+          )
+        );
+
+        createdUser = assignment.user;
+      }
+
+      const user = this.mapApiUser(createdUser);
+
+      this.users.update(current => {
+
+        const existing = current.filter(
+          item => item.id !== user.id
+        );
+
+        return [...existing, user];
+
+      });
+
+      return user;
+
+    } catch (error: unknown) {
+
+      console.error('Failed to add user:', error);
+
+      throw error;
+
+    }
+  }
+
+  // =====================================================
+  // UPDATE USER
+  // =====================================================
+
+  async updateUser(
+    user: User,
+    roleId?: number,
+    password?: string
+  ): Promise<User> {
+
+    try {
+
+      const payload: Record<string, unknown> = {
+        username: user.username,
+        email: user.email,
+
+        first_name: user.firstName,
+        last_name: user.lastName,
+
+        is_active: user.isActive,
+
+        employee_number: user.employeeNumber,
+        phone_number: user.phoneNumber,
+        job_title: user.jobTitle,
+        pf_number: user.pfNumber,
+        sub_department: user.subDepartment,
+        branch: user.branch
+      };
+
+      // Send password only when a new password is provided.
+      // Never send an empty password.
+      if (password && password.trim().length > 0) {
+        payload['password'] = password;
+      }
+
+      const response = await firstValueFrom(
+        this.api.patch<ApiUser>(
+          `accounts/users/${user.id}/`,
+          payload
+        )
+      );
+
+      let updatedUser = response;
+
+      // Update role if roleId is provided
+      if (roleId !== undefined && roleId !== null) {
+
+        const assignment = await firstValueFrom(
+          this.api.post<AssignRoleResponse>(
+            `accounts/users/${user.id}/assign-role/`,
+            {
+              role_id: roleId
+            }
+          )
+        );
+
+        updatedUser = assignment.user;
+      }
+
+      const mappedUser = this.mapApiUser(updatedUser);
+
+      this.users.update(current =>
+        current.map(item =>
+          item.id === mappedUser.id
+            ? mappedUser
+            : item
+        )
+      );
+
+      return mappedUser;
+
+    } catch (error: unknown) {
+
+      console.error('Failed to update user:', error);
+
+      throw error;
+
+    }
+  }
+
+  // =====================================================
+  // DELETE USER
+  // =====================================================
+
+  async deleteUser(id: number): Promise<void> {
+
+    try {
+
+      await firstValueFrom(
+        this.api.delete<void>(
+          `accounts/users/${id}/`
+        )
+      );
+
+      this.users.update(current =>
+        current.filter(user => user.id !== id)
+      );
+
+    } catch (error: unknown) {
+
+      console.error('Failed to delete user:', error);
+
+      throw error;
+
+    }
   }
 
   // =====================================================
   // ASSIGN ROLE
   // =====================================================
 
-  assignRole(
+  async assignRole(
     userId: number,
-    roleName: string
-  ): boolean {
-    const user = this.getUserById(userId);
-    const role = this.roleService.getRoleByName(roleName);
+    roleId: number
+  ): Promise<User> {
 
-    if (!user || !role) {
-      return false;
+    try {
+
+      const response = await firstValueFrom(
+        this.api.post<AssignRoleResponse>(
+          `accounts/users/${userId}/assign-role/`,
+          {
+            role_id: roleId
+          }
+        )
+      );
+
+      const user = this.mapApiUser(response.user);
+
+      this.users.update(current =>
+        current.map(item =>
+          item.id === user.id
+            ? user
+            : item
+        )
+      );
+
+      return user;
+
+    } catch (error: unknown) {
+
+      console.error('Failed to assign role:', error);
+
+      throw error;
+
     }
-
-    this.updateUser({
-      ...user,
-      role
-    });
-
-    return true;
   }
 
   // =====================================================
-  // ASSIGN PERMISSIONS
+  // COUNT USERS BY ROLE
   // =====================================================
 
-  assignPermissions(
-    userId: number,
-    permissionCodes: string[]
-  ): boolean {
-    const user = this.getUserById(userId);
+  getAssignedUserCount(roleId: number): number {
 
-    if (!user || user.role?.id === 1) {
-      return false;
-    }
+    return this.users().filter(
+      user => user.role?.id === roleId
+    ).length;
+  }
 
-    const allPermissions =
-      this.roleService.getAllPermissions();
+  // =====================================================
+  // REFRESH USER ROLES
+  // =====================================================
 
-    const selectedPermissions = allPermissions.filter(
-      permission =>
-        permissionCodes.includes(permission.code)
+  async refreshUserRoles(): Promise<void> {
+
+    await this.roleService.loadRolesFromApi();
+
+    this.users.update(current =>
+      current.map(user => {
+
+        const roleId = user.role?.id;
+
+        if (!roleId) {
+          return user;
+        }
+
+        const role = this.roleService.getRoleById(roleId);
+
+        return {
+          ...user,
+          role: role
+            ? { ...role }
+            : user.role
+        };
+
+      })
     );
 
-    this.updateUser({
-      ...user,
-      permissions: selectedPermissions
-    });
+  }
 
-    return true;
+  // =====================================================
+  // ERROR MESSAGE HANDLER
+  // =====================================================
+
+  private getErrorMessage(
+    error: unknown,
+    fallback: string
+  ): string {
+
+    const err = error as {
+      message?: string;
+      error?: Record<string, unknown> | string;
+    };
+
+    const body = err?.error;
+
+    if (typeof body === 'string') {
+      return body;
+    }
+
+    if (body && typeof body === 'object') {
+
+      if (body['detail']) {
+        return String(body['detail']);
+      }
+
+      if (body['message']) {
+        return String(body['message']);
+      }
+
+      for (const [key, value] of Object.entries(body)) {
+
+        if (Array.isArray(value) && value.length > 0) {
+          return `${key}: ${String(value[0])}`;
+        }
+
+        if (typeof value === 'string') {
+          return `${key}: ${value}`;
+        }
+      }
+    }
+
+    return err?.message || fallback;
   }
 }

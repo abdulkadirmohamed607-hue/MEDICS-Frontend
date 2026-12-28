@@ -4,665 +4,629 @@
   <app-topbar></app-topbar>
 
   <div class="users-body">
-  <!-- =====================================================
-       SIDEBAR
-  ====================================================== -->
 
-  <aside class="users-sidebar">
+    <!-- SIDEBAR -->
+    <aside class="users-sidebar">
 
-    <div class="sidebar-brand">
-
-      <div class="sidebar-icon">
-        <i class="bi bi-shield-lock"></i>
-      </div>
-
-      <div>
-        <strong>Administration</strong>
-        <span>User Management</span>
-      </div>
-
-    </div>
-
-    <nav class="users-nav">
-
-      <!-- DASHBOARD -->
-
-      <a
-        routerLink="/dashboard"
-        class="nav-item">
-
-        <i class="bi bi-grid-1x2"></i>
-        <span>Dashboard</span>
-
-      </a>
-
-      <!-- USERS -->
-
-      <a
-        routerLink="/user-management/users"
-        class="nav-item active"
-        aria-current="page">
-
-        <i class="bi bi-people"></i>
-        <span>Users</span>
-
-      </a>
-
-      <!-- ROLES AND PERMISSIONS -->
-
-      <a
-        routerLink="/user-management/roles-permissions"
-        class="nav-item">
-
-        <i class="bi bi-shield-lock"></i>
-        <span>Roles &amp; Permissions</span>
-
-      </a>
-
-    </nav>
-
-    <div class="sidebar-footer">
-
-      <a
-        routerLink="/dashboard"
-        class="dashboard-link">
-
-        <i class="bi bi-arrow-left"></i>
-        <span>Back to Dashboard</span>
-
-      </a>
-
-    </div>
-
-  </aside>
-
-
-  <!-- =====================================================
-       MAIN CONTENT
-  ====================================================== -->
-
-  <main class="users-content">
-
-    <div class="users-page">
-
-      <!-- BREADCRUMB -->
-
-      <div class="users-breadcrumb">
-
-        <a routerLink="/dashboard">
-          Home
-        </a>
-
-        <i class="bi bi-chevron-right"></i>
-
-        <span>
-          Administration
-        </span>
-
-        <i class="bi bi-chevron-right"></i>
-
-        <strong>
-          Users
-        </strong>
-
-      </div>
-
-
-      <!-- =================================================
-           PAGE HEADER
-      ================================================== -->
-
-      <div class="page-header">
-
-        <div class="page-title">
-
-          <h1>Users</h1>
-
-          <p>
-            Manage system users and their accounts.
-          </p>
-
+      <div class="sidebar-brand">
+        <div class="sidebar-icon">
+          <i class="bi bi-shield-lock"></i>
         </div>
 
-        <div class="header-actions">
+        <div>
+          <strong>Administration</strong>
+          <span>User Management</span>
+        </div>
+      </div>
 
-          @if (canCreateUsers()) {
+      <nav class="users-nav">
+
+        <a routerLink="/dashboard" class="nav-item">
+          <i class="bi bi-grid-1x2"></i>
+          <span>Dashboard</span>
+        </a>
+
+        <a
+          routerLink="/user-management/users"
+          class="nav-item active"
+          aria-current="page">
+          <i class="bi bi-people"></i>
+          <span>Users</span>
+        </a>
+
+        <a
+          routerLink="/user-management/roles-permissions"
+          class="nav-item">
+          <i class="bi bi-shield-lock"></i>
+          <span>Roles &amp; Permissions</span>
+        </a>
+
+      </nav>
+
+      <div class="sidebar-footer">
+        <a routerLink="/dashboard" class="dashboard-link">
+          <i class="bi bi-arrow-left"></i>
+          <span>Back to Dashboard</span>
+        </a>
+      </div>
+
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="users-content">
+
+      <div class="users-page">
+
+        <!-- NOTIFICATION -->
+        @if (notification()) {
+          <div
+            class="users-notification"
+            [class.success]="notificationType() === 'success'"
+            [class.error]="notificationType() === 'error'"
+            [class.warning]="notificationType() === 'warning'">
+
+            <span>{{ notification() }}</span>
 
             <button
               type="button"
-              class="btn-primary"
-              (click)="openAddUser()">
-
-              <i class="bi bi-person-plus"></i>
-
-              <span>Add User</span>
-
+              (click)="notification.set('')"
+              aria-label="Close notification">
+              <i class="bi bi-x-lg"></i>
             </button>
 
-          }
+          </div>
+        }
+
+        <!-- BREADCRUMB -->
+        <div class="users-breadcrumb">
+
+          <a routerLink="/dashboard">Home</a>
+
+          <i class="bi bi-chevron-right"></i>
+
+          <span>Administration</span>
+
+          <i class="bi bi-chevron-right"></i>
+
+          <strong>Users</strong>
 
         </div>
 
-      </div>
+        <!-- PAGE HEADER -->
+        <div class="page-header">
 
+          <div class="page-title">
+            <h1>Users</h1>
 
-      <!-- =================================================
-           SEARCH TOOLBAR
-      ================================================== -->
+            <p>
+              Manage system users and their accounts.
+            </p>
+          </div>
 
-      <div class="toolbar">
+          <div class="header-actions">
 
-        <div class="search-box">
-
-          <i class="bi bi-search"></i>
-
-          <input
-            type="text"
-            placeholder="Search users..."
-            [ngModel]="searchTerm()"
-            (ngModelChange)="searchTerm.set($event)"
-            aria-label="Search users"
-          />
-
-        </div>
-
-      </div>
-
-
-      <!-- =================================================
-           USERS TABLE
-      ================================================== -->
-
-      <div class="table-card">
-
-        <div class="table-wrapper">
-
-          <table>
-
-            <thead>
-
-              <tr>
-
-                <th>User</th>
-
-                <th>Email</th>
-
-                <th>Role</th>
-
-                <th>Status</th>
-
-                <th class="actions-column">
-                  Actions
-                </th>
-
-              </tr>
-
-            </thead>
-
-            <tbody>
-
-              @for (
-                user of filteredUsers();
-                track user.id
-              ) {
-
-                <tr>
-
-                  <!-- USER INFORMATION -->
-
-                  <td>
-
-                    <div class="user-cell">
-
-                      <div class="avatar">
-                        {{ getInitials(user) }}
-                      </div>
-
-                      <div class="user-info">
-
-                        <strong>
-                          {{ user.firstName }}
-                          {{ user.lastName }}
-                        </strong>
-
-                        <span>
-                          User ID: {{ user.id }}
-                        </span>
-
-                      </div>
-
-                    </div>
-
-                  </td>
-
-
-                  <!-- EMAIL -->
-
-                  <td>
-
-                    <span class="email-text">
-                      {{ user.email }}
-                    </span>
-
-                  </td>
-
-
-                  <!-- ROLE -->
-
-                  <td>
-
-                    <span
-                      class="role-badge"
-                      [class.admin]="user.role?.name === 'Admin'"
-                      [class.manager]="user.role?.name === 'Manager'"
-                      [class.dispenser]="user.role?.name === 'Dispenser'"
-                      [class.unassigned]="!user.role">
-
-                      {{ user.role?.name ?? 'Not Assigned' }}
-
-                    </span>
-
-                  </td>
-
-
-                  <!-- STATUS -->
-
-                  <td>
-
-                    @if (user.isActive) {
-
-                      <span class="status active">
-
-                        <span class="status-dot"></span>
-
-                        Active
-
-                      </span>
-
-                    } @else {
-
-                      <span class="status inactive">
-
-                        <span class="status-dot"></span>
-
-                        Inactive
-
-                      </span>
-
-                    }
-
-                  </td>
-
-
-                  <!-- ACTIONS -->
-
-                  <td>
-
-                    <div class="actions">
-
-                      <!-- EDIT USER -->
-
-                      @if (canEditUsers()) {
-
-                        <button
-                          type="button"
-                          class="action-btn edit-btn"
-                          title="Edit User"
-                          aria-label="Edit User"
-                          (click)="openEditUser(user)">
-
-                          <i class="bi bi-pencil"></i>
-
-                        </button>
-
-                      }
-
-
-                      <!-- ACTIVATE / DEACTIVATE -->
-
-                      @if (
-                        canChangeUserStatus()
-                        && user.id !== 1
-                      ) {
-
-                        <button
-                          type="button"
-                          class="action-btn status-btn"
-                          [title]="
-                            user.isActive
-                              ? 'Deactivate User'
-                              : 'Activate User'
-                          "
-                          [attr.aria-label]="
-                            user.isActive
-                              ? 'Deactivate User'
-                              : 'Activate User'
-                          "
-                          (click)="toggleUserStatus(user)">
-
-                          @if (user.isActive) {
-
-                            <i class="bi bi-person-slash"></i>
-
-                          } @else {
-
-                            <i class="bi bi-person-check"></i>
-
-                          }
-
-                        </button>
-
-                      }
-
-
-                      <!-- DELETE USER -->
-
-                      @if (
-                        canDeleteUsers()
-                        && user.id !== 1
-                      ) {
-
-                        <button
-                          type="button"
-                          class="action-btn delete-btn"
-                          title="Delete User"
-                          aria-label="Delete User"
-                          (click)="deleteUser(user)">
-
-                          <i class="bi bi-trash"></i>
-
-                        </button>
-
-                      }
-
-                    </div>
-
-                  </td>
-
-                </tr>
-
-              }
-
-
-              <!-- =================================================
-                   EMPTY STATE
-              ================================================== -->
-
-              @if (filteredUsers().length === 0) {
-
-                <tr>
-
-                  <td
-                    colspan="5"
-                    class="empty-state">
-
-                    <div class="empty-icon">
-
-                      <i class="bi bi-people"></i>
-
-                    </div>
-
-                    <h3>No users found</h3>
-
-                    <p>
-                      No users match your search.
-                      Try changing your search criteria.
-                    </p>
-
-                  </td>
-
-                </tr>
-
-              }
-
-            </tbody>
-
-          </table>
-
-        </div>
-
-      </div>
-
-
-      <!-- =====================================================
-           ADD / EDIT USER MODAL
-      ====================================================== -->
-
-      @if (showUserModal()) {
-
-        <div
-          class="modal-backdrop"
-          (click)="closeModal()">
-
-          <div
-            class="modal-card"
-            (click)="$event.stopPropagation()">
-
-            <!-- MODAL HEADER -->
-
-            <div class="modal-header">
-
-              <div>
-
-                <div class="modal-title-row">
-
-                  <div class="modal-icon">
-
-                    <i
-                      class="bi"
-                      [class.bi-person-plus]="!isEditMode()"
-                      [class.bi-person-gear]="isEditMode()">
-                    </i>
-
-                  </div>
-
-                  <div>
-
-                    <h2>
-
-                      @if (isEditMode()) {
-                        Edit User
-                      } @else {
-                        Add User
-                      }
-
-                    </h2>
-
-                    <p>
-                      Enter user account information.
-                    </p>
-
-                  </div>
-
-                </div>
-
-              </div>
-
-              <button
-                type="button"
-                class="modal-close"
-                aria-label="Close"
-                (click)="closeModal()">
-
-                <i class="bi bi-x-lg"></i>
-
-              </button>
-
-            </div>
-
-
-            <!-- MODAL BODY -->
-
-            <div class="modal-body">
-
-              <div class="form-grid">
-
-                <!-- FIRST NAME -->
-
-                <div class="form-group">
-
-                  <label for="userFirstName">
-                    First Name
-                  </label>
-
-                  <input
-                    id="userFirstName"
-                    type="text"
-                    [(ngModel)]="formFirstName"
-                    placeholder="Enter first name"
-                  />
-
-                </div>
-
-
-                <!-- LAST NAME -->
-
-                <div class="form-group">
-
-                  <label for="userLastName">
-                    Last Name
-                  </label>
-
-                  <input
-                    id="userLastName"
-                    type="text"
-                    [(ngModel)]="formLastName"
-                    placeholder="Enter last name"
-                  />
-
-                </div>
-
-
-                <!-- EMAIL -->
-
-                <div class="form-group full">
-
-                  <label for="userEmail">
-                    Email
-                  </label>
-
-                  <input
-                    id="userEmail"
-                    type="email"
-                    [(ngModel)]="formEmail"
-                    placeholder="Enter email address"
-                  />
-
-                </div>
-
-
-                <!-- ROLE -->
-
-                <div class="form-group">
-
-                  <label for="userRole">
-                    Role
-                  </label>
-
-                  <select
-                    id="userRole"
-                    [(ngModel)]="formRole"
-                    [disabled]="!canAssignRoles()">
-
-                    <option value="Admin">
-                      Admin
-                    </option>
-
-                    <option value="Manager">
-                      Manager
-                    </option>
-
-                    <option value="Dispenser">
-                      Dispenser
-                    </option>
-
-                  </select>
-
-                  @if (!canAssignRoles()) {
-
-                    <small>
-                      Your account cannot assign roles.
-                    </small>
-
-                  }
-
-                </div>
-
-
-                <!-- STATUS -->
-
-                <div class="form-group">
-
-                  <label for="userStatus">
-                    Status
-                  </label>
-
-                  <select
-                    id="userStatus"
-                    [(ngModel)]="formStatus">
-
-                    <option [ngValue]="true">
-                      Active
-                    </option>
-
-                    <option [ngValue]="false">
-                      Inactive
-                    </option>
-
-                  </select>
-
-                </div>
-
-              </div>
-
-            </div>
-
-
-            <!-- MODAL FOOTER -->
-
-            <div class="modal-footer">
-
-              <button
-                type="button"
-                class="btn-secondary"
-                (click)="closeModal()">
-
-                Cancel
-
-              </button>
-
+            @if (canCreateUsers()) {
               <button
                 type="button"
                 class="btn-primary"
-                (click)="saveUser()">
+                (click)="openAddUser()">
 
-                @if (isEditMode()) {
-
-                  <i class="bi bi-check-lg"></i>
-
-                  Update User
-
-                } @else {
-
-                  <i class="bi bi-person-plus"></i>
-
-                  Create User
-
-                }
+                <i class="bi bi-person-plus"></i>
+                <span>Add User</span>
 
               </button>
-
-            </div>
+            }
 
           </div>
 
         </div>
 
-      }
+        <!-- SEARCH TOOLBAR -->
+        <div class="toolbar">
 
-    </div>
+          <div class="search-box">
 
-  </main>
+            <i class="bi bi-search"></i>
+
+            <input
+              type="text"
+              placeholder="Search users..."
+              [ngModel]="searchTerm()"
+              (ngModelChange)="searchTerm.set($event)"
+              aria-label="Search users"
+            />
+
+          </div>
+
+          <button
+            type="button"
+            class="btn-secondary"
+            (click)="refreshUsers()"
+            [disabled]="loading()">
+
+            <i class="bi bi-arrow-clockwise"></i>
+            Refresh
+
+          </button>
+
+        </div>
+
+        <!-- LOADING -->
+        @if (loading()) {
+          <div class="table-card">
+            <div class="empty-state">
+              <i class="bi bi-arrow-repeat"></i>
+              <h3>Loading users...</h3>
+              <p>Please wait while users are loaded from the database.</p>
+            </div>
+          </div>
+        }
+
+        <!-- USERS TABLE -->
+        @if (!loading()) {
+
+          <div class="table-card">
+
+            <div class="table-wrapper">
+
+              <table>
+
+                <thead>
+                  <tr>
+                    <th>User</th>
+                    <th>Email</th>
+                    <th>Role</th>
+                    <th>Status</th>
+                    <th class="actions-column">Actions</th>
+                  </tr>
+                </thead>
+
+                <tbody>
+
+                  @for (
+                    user of filteredUsers();
+                    track user.id
+                  ) {
+
+                    <tr>
+
+                      <!-- USER INFORMATION -->
+                      <td>
+                        <div class="user-cell">
+
+                          <div class="avatar">
+                            {{ getInitials(user) }}
+                          </div>
+
+                          <div class="user-info">
+
+                            <strong>
+                              {{ user.firstName }}
+                              {{ user.lastName }}
+                            </strong>
+
+                            <span>
+                              {{ user.username }}
+                            </span>
+
+                            <span>
+                              User ID: {{ user.id }}
+                            </span>
+
+                          </div>
+
+                        </div>
+                      </td>
+
+                      <!-- EMAIL -->
+                      <td>
+                        <span class="email-text">
+                          {{ user.email }}
+                        </span>
+                      </td>
+
+                      <!-- ROLE -->
+                      <td>
+
+                        <span
+                          class="role-badge"
+                          [class.admin]="user.role?.name === 'Admin'"
+                          [class.manager]="user.role?.name === 'Manager'"
+                          [class.dispenser]="user.role?.name === 'Dispenser'"
+                          [class.unassigned]="!user.role">
+
+                          {{ user.role?.name ?? 'Not Assigned' }}
+
+                        </span>
+
+                      </td>
+
+                      <!-- STATUS -->
+                      <td>
+
+                        @if (user.isActive) {
+                          <span class="status active">
+                            <span class="status-dot"></span>
+                            Active
+                          </span>
+                        } @else {
+                          <span class="status inactive">
+                            <span class="status-dot"></span>
+                            Inactive
+                          </span>
+                        }
+
+                      </td>
+
+                      <!-- ACTIONS -->
+                      <td>
+
+                        <div class="actions">
+
+                          @if (canEditUsers()) {
+                            <button
+                              type="button"
+                              class="action-btn edit-btn"
+                              title="Edit User"
+                              aria-label="Edit User"
+                              (click)="openEditUser(user)">
+
+                              <i class="bi bi-pencil"></i>
+
+                            </button>
+                          }
+
+                          @if (canChangeUserStatus()) {
+                            <button
+                              type="button"
+                              class="action-btn status-btn"
+                              [title]="user.isActive ? 'Deactivate User' : 'Activate User'"
+                              [attr.aria-label]="user.isActive ? 'Deactivate User' : 'Activate User'"
+                              (click)="toggleUserStatus(user)">
+
+                              @if (user.isActive) {
+                                <i class="bi bi-person-slash"></i>
+                              } @else {
+                                <i class="bi bi-person-check"></i>
+                              }
+
+                            </button>
+                          }
+
+                          @if (canDeleteUsers()) {
+                            <button
+                              type="button"
+                              class="action-btn delete-btn"
+                              title="Delete User"
+                              aria-label="Delete User"
+                              (click)="deleteUser(user)">
+
+                              <i class="bi bi-trash"></i>
+
+                            </button>
+                          }
+
+                        </div>
+
+                      </td>
+
+                    </tr>
+
+                  }
+
+                  <!-- EMPTY STATE -->
+                  @if (filteredUsers().length === 0) {
+
+                    <tr>
+                      <td colspan="5" class="empty-state">
+
+                        <div class="empty-icon">
+                          <i class="bi bi-people"></i>
+                        </div>
+
+                        <h3>No users found</h3>
+
+                        <p>
+                          No users match your search.
+                          Try changing your search criteria.
+                        </p>
+
+                      </td>
+                    </tr>
+
+                  }
+
+                </tbody>
+
+              </table>
+
+            </div>
+
+          </div>
+
+        }
+
+        <!-- ADD / EDIT USER MODAL -->
+        @if (showUserModal()) {
+
+          <div
+            class="modal-backdrop"
+            (click)="closeModal()">
+
+            <div
+              class="modal-card"
+              (click)="$event.stopPropagation()">
+
+              <!-- MODAL HEADER -->
+              <div class="modal-header">
+
+                <div>
+
+                  <div class="modal-title-row">
+
+                    <div class="modal-icon">
+                      <i
+                        class="bi"
+                        [class.bi-person-plus]="!isEditMode()"
+                        [class.bi-person-gear]="isEditMode()">
+                      </i>
+                    </div>
+
+                    <div>
+
+                      <h2>
+                        @if (isEditMode()) {
+                          Edit User
+                        } @else {
+                          Add User
+                        }
+                      </h2>
+
+                      <p>
+                        Enter user account information.
+                      </p>
+
+                    </div>
+
+                  </div>
+
+                </div>
+
+                <button
+                  type="button"
+                  class="modal-close"
+                  aria-label="Close"
+                  (click)="closeModal()">
+
+                  <i class="bi bi-x-lg"></i>
+
+                </button>
+
+              </div>
+
+              <!-- MODAL BODY -->
+              <div class="modal-body">
+
+                <div class="form-grid">
+
+                  <!-- USERNAME -->
+                  <div class="form-group full">
+
+                    <label for="userUsername">
+                      Username
+                    </label>
+
+                    <input
+                      id="userUsername"
+                      type="text"
+                      [(ngModel)]="formUsername"
+                      placeholder="Enter username"
+                      autocomplete="username"
+                    />
+
+                  </div>
+
+                  <!-- FIRST NAME -->
+                  <div class="form-group">
+
+                    <label for="userFirstName">
+                      First Name
+                    </label>
+
+                    <input
+                      id="userFirstName"
+                      type="text"
+                      [(ngModel)]="formFirstName"
+                      placeholder="Enter first name"
+                    />
+
+                  </div>
+
+                  <!-- LAST NAME -->
+                  <div class="form-group">
+
+                    <label for="userLastName">
+                      Last Name
+                    </label>
+
+                    <input
+                      id="userLastName"
+                      type="text"
+                      [(ngModel)]="formLastName"
+                      placeholder="Enter last name"
+                    />
+
+                  </div>
+
+                  <!-- EMAIL -->
+                  <div class="form-group full">
+
+                    <label for="userEmail">
+                      Email
+                    </label>
+
+                    <input
+                      id="userEmail"
+                      type="email"
+                      [(ngModel)]="formEmail"
+                      placeholder="Enter email address"
+                      autocomplete="email"
+                    />
+
+                  </div>
+
+                  <!-- PASSWORD: CREATE ONLY -->
+                  @if (!isEditMode()) {
+
+                    <div class="form-group">
+
+                      <label for="userPassword">
+                        Password
+                      </label>
+
+                      <input
+                        id="userPassword"
+                        type="password"
+                        [(ngModel)]="formPassword"
+                        placeholder="Minimum 8 characters"
+                        autocomplete="new-password"
+                      />
+
+                    </div>
+
+                    <!-- CONFIRM PASSWORD -->
+                    <div class="form-group">
+
+                      <label for="userConfirmPassword">
+                        Confirm Password
+                      </label>
+
+                      <input
+                        id="userConfirmPassword"
+                        type="password"
+                        [(ngModel)]="formConfirmPassword"
+                        placeholder="Confirm password"
+                        autocomplete="new-password"
+                      />
+
+                    </div>
+
+                  }
+
+                  <!-- ROLE -->
+                  <div class="form-group">
+
+                    <label for="userRole">
+                      Role
+                    </label>
+
+                    <select
+                      id="userRole"
+                      [(ngModel)]="formRoleId"
+                      [disabled]="!canAssignRoles() || rolesLoading()">
+
+                      <option [ngValue]="null">
+                        Not Assigned
+                      </option>
+
+                      @for (role of roles(); track role.id) {
+                        <option [ngValue]="role.id">
+                          {{ role.name }}
+                        </option>
+                      }
+
+                    </select>
+
+                    @if (!canAssignRoles()) {
+                      <small>
+                        Your account cannot assign roles.
+                      </small>
+                    }
+
+                    @if (rolesLoading()) {
+                      <small>
+                        Loading roles...
+                      </small>
+                    }
+
+                  </div>
+
+                  <!-- STATUS -->
+                  <div class="form-group">
+
+                    <label for="userStatus">
+                      Status
+                    </label>
+
+                    <select
+                      id="userStatus"
+                      [(ngModel)]="formStatus">
+
+                      <option [ngValue]="true">
+                        Active
+                      </option>
+
+                      <option [ngValue]="false">
+                        Inactive
+                      </option>
+
+                    </select>
+
+                  </div>
+
+                </div>
+
+              </div>
+
+              <!-- MODAL FOOTER -->
+              <div class="modal-footer">
+
+                <button
+                  type="button"
+                  class="btn-secondary"
+                  (click)="closeModal()"
+                  [disabled]="saving()">
+
+                  Cancel
+
+                </button>
+
+                <button
+                  type="button"
+                  class="btn-primary"
+                  (click)="saveUser()"
+                  [disabled]="saving()">
+
+                  @if (saving()) {
+
+                    <i class="bi bi-arrow-repeat"></i>
+                    Saving...
+
+                  } @else if (isEditMode()) {
+
+                    <i class="bi bi-check-lg"></i>
+                    Update User
+
+                  } @else {
+
+                    <i class="bi bi-person-plus"></i>
+                    Create User
+
+                  }
+
+                </button>
+
+              </div>
+
+            </div>
+
+          </div>
+
+        }
+
+      </div>
+
+    </main>
 
   </div>
 

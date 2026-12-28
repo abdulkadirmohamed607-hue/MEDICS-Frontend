@@ -1,7 +1,9 @@
+
 import { isPlatformBrowser } from '@angular/common';
 import { Component, Inject, PLATFORM_ID } from '@angular/core';
 import { Router } from '@angular/router';
 import { TopbarComponent } from '../../shared/components/topbar/topbar';
+import { PermissionService } from '../../core/services/permission.service';
 
 interface LoggedInUser {
   username: string;
@@ -22,28 +24,22 @@ export class Dashboard {
 
   constructor(
     private router: Router,
+    private permissionService: PermissionService,
     @Inject(PLATFORM_ID) private platformId: object
   ) {
     this.loadUser();
   }
 
   /**
-   * Load logged-in user
+   * Load logged-in user.
    */
   private loadUser(): void {
-    /*
-     * localStorage only exists in browser.
-     * Prevent SSR from accessing it.
-     */
     if (!isPlatformBrowser(this.platformId)) {
       return;
     }
 
     const storedUser = localStorage.getItem('medics_user');
 
-    /*
-     * No logged-in user
-     */
     if (!storedUser) {
       this.router.navigate(['/login']);
       return;
@@ -63,14 +59,13 @@ export class Dashboard {
   }
 
   /**
-   * Check whether current user can access a specific module.
+   * Check module access using assigned role permissions.
    */
   canAccess(module: string): boolean {
+
+    // Admin always has full access.
     const currentRole = this.role.trim().toLowerCase();
 
-    /*
-     * ADMIN - full access
-     */
     if (
       currentRole === 'admin' ||
       currentRole === 'administrator'
@@ -78,37 +73,60 @@ export class Dashboard {
       return true;
     }
 
-    /*
-     * MANAGER
-     */
-    if (currentRole === 'manager') {
-      const managerModules = [
-        'Storage',
-        'POS',
-        'Stock Taking',
-        'Receiving',
-        'Revenue',
-        'Reports'
-      ];
+    switch (module) {
 
-      return managerModules.includes(module);
+      case 'Storage':
+        return this.permissionService.hasPermission(
+          'accounts.storage_view'
+        );
+
+      case 'POS':
+        return this.permissionService.hasAnyPermission([
+          'accounts.customers_view',
+          'accounts.billing_view',
+          'accounts.sales_view'
+        ]);
+
+      case 'Reports':
+        return this.permissionService.hasPermission(
+          'accounts.reports_view'
+        );
+
+      case 'Users':
+        return this.permissionService.hasPermission(
+          'accounts.users_view'
+        );
+
+      case 'Administration':
+        return this.permissionService.hasPermission(
+          'accounts.administration_view'
+        );
+
+      case 'Stock Taking':
+        return this.permissionService.hasPermission(
+          'accounts.stock_taking_manage'
+        );
+
+      case 'Receiving':
+        return this.permissionService.hasPermission(
+          'accounts.inventory_manage'
+        );
+
+      case 'Revenue':
+        return this.permissionService.hasPermission(
+          'accounts.sales_view'
+        );
+
+      default:
+        return false;
     }
-
-    /*
-     * DISPENSER
-     */
-    if (currentRole === 'dispenser') {
-      return module === 'POS';
-    }
-
-    // Unknown role: deny access by default.
-    return false;
   }
 
   /**
-   * Open selected module.
+   * Open selected module only when permission is granted.
    */
   openModule(module: string, route: string): void {
+
     if (!this.canAccess(module)) {
       console.warn(
         `${this.role} does not have access to ${module}`
@@ -120,8 +138,7 @@ export class Dashboard {
   }
 
   /**
-   * Logout current user.
-   * Kept available for compatibility with existing dashboard logic.
+   * Logout.
    */
   logout(): void {
     if (!isPlatformBrowser(this.platformId)) {

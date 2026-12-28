@@ -18,8 +18,6 @@ import { RoleService } from '../../core/services/role.service';
 import { UserManagementService } from '../../core/services/user-management.service';
 import { TopbarComponent } from '../../shared/components/topbar/topbar';
 
-type UserRoleName = 'Admin' | 'Manager' | 'Dispenser';
-
 @Component({
   selector: 'app-users',
   standalone: true,
@@ -34,23 +32,19 @@ type UserRoleName = 'Admin' | 'Manager' | 'Dispenser';
 })
 export class Users {
 
-  // =========================================================
-  // SERVICES
-  // =========================================================
-
   private readonly permissionService = inject(PermissionService);
   private readonly roleService = inject(RoleService);
   private readonly userStore = inject(UserManagementService);
 
   // =========================================================
-  // SHARED USERS
+  // DATA
   // =========================================================
 
   users = this.userStore.users;
+  loading = this.userStore.loading;
+  rolesLoading = this.roleService.loading;
 
-  // =========================================================
-  // SEARCH AND FILTER
-  // =========================================================
+  roles = computed(() => this.roleService.getRoles());
 
   searchTerm = signal('');
 
@@ -65,11 +59,13 @@ export class Users {
       const fullName =
         `${user.firstName} ${user.lastName}`.toLowerCase();
 
+      const username = (user.username ?? '').toLowerCase();
       const email = (user.email ?? '').toLowerCase();
       const roleName = (user.role?.name ?? '').toLowerCase();
 
       return (
         fullName.includes(search) ||
+        username.includes(search) ||
         email.includes(search) ||
         roleName.includes(search)
       );
@@ -77,25 +73,51 @@ export class Users {
   });
 
   // =========================================================
-  // USER MODAL
+  // MODAL AND FORM
   // =========================================================
 
   showUserModal = signal(false);
   isEditMode = signal(false);
   selectedUserId = signal<number | null>(null);
 
-  // =========================================================
-  // USER FORM
-  // =========================================================
-
+  formUsername = '';
   formFirstName = '';
   formLastName = '';
   formEmail = '';
-  formRole: UserRoleName = 'Dispenser';
+  formPassword = '';
+  formConfirmPassword = '';
+  formRoleId: number | null = null;
   formStatus = true;
 
+  saving = signal(false);
+
   // =========================================================
-  // PERMISSION CHECKS
+  // NOTIFICATIONS
+  // =========================================================
+
+  notification = signal('');
+  notificationType = signal<'success' | 'error' | 'warning'>('success');
+
+  private notificationTimeout?: ReturnType<typeof setTimeout>;
+
+  showNotification(
+    message: string,
+    type: 'success' | 'error' | 'warning' = 'success'
+  ): void {
+    this.notification.set(message);
+    this.notificationType.set(type);
+
+    if (this.notificationTimeout) {
+      clearTimeout(this.notificationTimeout);
+    }
+
+    this.notificationTimeout = setTimeout(() => {
+      this.notification.set('');
+    }, 5000);
+  }
+
+  // =========================================================
+  // PERMISSIONS
   // =========================================================
 
   hasPermission(permission: string): boolean {
@@ -139,29 +161,29 @@ export class Users {
   }
 
   // =========================================================
-  // ROLES
+  // ROLES FROM DATABASE
   // =========================================================
 
   getRoles(): Role[] {
-    const allowedRoles: UserRoleName[] = [
-      'Admin',
-      'Manager',
-      'Dispenser'
-    ];
-
-    return this.roleService.getRoles().filter(role =>
-      allowedRoles.includes(role.name as UserRoleName)
-    );
+    return this.roleService.getRoles();
   }
 
-  getRole(roleName: UserRoleName): Role {
-    const role = this.roleService.getRoleByName(roleName);
-
-    if (!role) {
-      throw new Error(`Role "${roleName}" was not found.`);
+  getRoleName(roleId: number | null): string {
+    if (roleId === null) {
+      return 'Not Assigned';
     }
 
-    return role;
+    return this.getRoles().find(role => role.id === roleId)?.name
+      ?? 'Not Assigned';
+  }
+
+  // =========================================================
+  // REFRESH DATA
+  // =========================================================
+
+  async refreshUsers(): Promise<void> {
+    await this.userStore.loadUsers();
+    await this.roleService.loadRolesFromApi();
   }
 
   // =========================================================
@@ -170,7 +192,10 @@ export class Users {
 
   openAddUser(): void {
     if (!this.canCreateUsers()) {
-      alert('You do not have permission to create users.');
+      this.showNotification(
+        'You do not have permission to create users.',
+        'error'
+      );
       return;
     }
 
@@ -187,45 +212,27 @@ export class Users {
 
   openEditUser(user: User): void {
     if (!this.canEditUsers()) {
-      alert('You do not have permission to edit users.');
+      this.showNotification(
+        'You do not have permission to edit users.',
+        'error'
+      );
       return;
     }
 
     this.isEditMode.set(true);
     this.selectedUserId.set(user.id);
 
+    this.formUsername = user.username ?? '';
     this.formFirstName = user.firstName;
     this.formLastName = user.lastName;
     this.formEmail = user.email;
-
-    this.formRole = user.role
-      ? this.normalizeRole(user.role.name)
-      : 'Dispenser';
-
+    this.formRoleId = user.role?.id ?? null;
     this.formStatus = user.isActive;
 
+    this.formPassword = '';
+    this.formConfirmPassword = '';
+
     this.showUserModal.set(true);
-  }
-
-  // =========================================================
-  // NORMALIZE ROLE
-  // =========================================================
-
-  private normalizeRole(roleName: string): UserRoleName {
-    const normalized = roleName.trim().toLowerCase();
-
-    if (
-      normalized === 'admin' ||
-      normalized === 'administrator'
-    ) {
-      return 'Admin';
-    }
-
-    if (normalized === 'manager') {
-      return 'Manager';
-    }
-
-    return 'Dispenser';
   }
 
   // =========================================================
@@ -233,6 +240,10 @@ export class Users {
   // =========================================================
 
   closeModal(): void {
+    if (this.saving()) {
+      return;
+    }
+
     this.showUserModal.set(false);
     this.resetForm();
 
@@ -245,41 +256,61 @@ export class Users {
   // =========================================================
 
   resetForm(): void {
+    this.formUsername = '';
     this.formFirstName = '';
     this.formLastName = '';
     this.formEmail = '';
-    this.formRole = 'Dispenser';
+    this.formPassword = '';
+    this.formConfirmPassword = '';
+    this.formRoleId = null;
     this.formStatus = true;
   }
 
   // =========================================================
-  // VALIDATE USER FORM
+  // VALIDATE FORM
   // =========================================================
 
   private validateUserForm(): boolean {
+    const username = this.formUsername.trim();
     const firstName = this.formFirstName.trim();
     const lastName = this.formLastName.trim();
     const email = this.formEmail.trim().toLowerCase();
 
+    if (!username) {
+      this.showNotification('Please enter username.', 'warning');
+      return false;
+    }
+
+    if (!/^[a-zA-Z0-9._-]+$/.test(username)) {
+      this.showNotification(
+        'Username may contain letters, numbers, dots, underscores and hyphens only.',
+        'warning'
+      );
+      return false;
+    }
+
     if (!firstName) {
-      alert('Please enter first name.');
+      this.showNotification('Please enter first name.', 'warning');
       return false;
     }
 
     if (!lastName) {
-      alert('Please enter last name.');
+      this.showNotification('Please enter last name.', 'warning');
       return false;
     }
 
     if (!email) {
-      alert('Please enter email.');
+      this.showNotification('Please enter email.', 'warning');
       return false;
     }
 
     const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
     if (!emailPattern.test(email)) {
-      alert('Please enter a valid email address.');
+      this.showNotification(
+        'Please enter a valid email address.',
+        'warning'
+      );
       return false;
     }
 
@@ -289,7 +320,55 @@ export class Users {
     );
 
     if (duplicateEmail) {
-      alert('A user with this email address already exists.');
+      this.showNotification(
+        'A user with this email address already exists.',
+        'warning'
+      );
+      return false;
+    }
+
+    const duplicateUsername = this.users().some(user =>
+      (user.username ?? '').toLowerCase() === username.toLowerCase() &&
+      user.id !== this.selectedUserId()
+    );
+
+    if (duplicateUsername) {
+      this.showNotification(
+        'This username is already in use.',
+        'warning'
+      );
+      return false;
+    }
+
+    if (!this.isEditMode()) {
+      if (!this.formPassword) {
+        this.showNotification('Please enter password.', 'warning');
+        return false;
+      }
+
+      if (this.formPassword.length < 8) {
+        this.showNotification(
+          'Password must contain at least 8 characters.',
+          'warning'
+        );
+        return false;
+      }
+
+      if (this.formPassword !== this.formConfirmPassword) {
+        this.showNotification(
+          'Password and confirm password do not match.',
+          'warning'
+        );
+        return false;
+      }
+    }
+
+    if (
+      this.canAssignRoles() &&
+      this.formRoleId !== null &&
+      !this.getRoles().some(role => role.id === this.formRoleId)
+    ) {
+      this.showNotification('Please select a valid role.', 'warning');
       return false;
     }
 
@@ -300,155 +379,219 @@ export class Users {
   // SAVE USER
   // =========================================================
 
-  saveUser(): void {
-    if (!this.validateUserForm()) {
+  async saveUser(): Promise<void> {
+    if (this.saving() || !this.validateUserForm()) {
       return;
     }
 
-    const selectedRole: UserRoleName = this.canAssignRoles()
-      ? this.formRole
-      : 'Dispenser';
+    this.saving.set(true);
 
-    // -------------------------------------------------------
-    // EDIT USER
-    // -------------------------------------------------------
+    try {
+      const email = this.formEmail.trim().toLowerCase();
 
-    if (this.isEditMode()) {
-      const id = this.selectedUserId();
+      // -----------------------------------------------------
+      // UPDATE EXISTING USER
+      // -----------------------------------------------------
 
-      if (id === null) {
-        alert('No user was selected.');
+      if (this.isEditMode()) {
+        const id = this.selectedUserId();
+
+        if (id === null) {
+          this.showNotification('No user was selected.', 'error');
+          return;
+        }
+
+        const existingUser = this.userStore.getUserById(id);
+
+        if (!existingUser) {
+          this.showNotification(
+            'The selected user could not be found.',
+            'error'
+          );
+          return;
+        }
+
+        const oldRoleId = existingUser.role?.id ?? null;
+        const newRoleId = this.canAssignRoles()
+          ? this.formRoleId
+          : oldRoleId;
+
+        const roleChanged = oldRoleId !== newRoleId;
+
+        if (roleChanged && !this.canAssignRoles()) {
+          this.showNotification(
+            'You do not have permission to change user roles.',
+            'error'
+          );
+          return;
+        }
+
+        const updatedUser: User = {
+          ...existingUser,
+          username: this.formUsername.trim(),
+          firstName: this.formFirstName.trim(),
+          lastName: this.formLastName.trim(),
+          email,
+          isActive: this.formStatus
+        };
+
+        await this.userStore.updateUser(
+          updatedUser,
+          roleChanged && newRoleId !== null
+            ? newRoleId
+            : undefined
+        );
+
+        await this.userStore.loadUsers();
+
+        this.closeModal();
+
+        this.showNotification(
+          'User updated successfully.',
+          'success'
+        );
+
         return;
       }
 
-      const existingUser = this.userStore.getUserById(id);
+      // -----------------------------------------------------
+      // CREATE NEW USER
+      // -----------------------------------------------------
 
-      if (!existingUser) {
-        alert('The selected user could not be found.');
+      if (!this.canCreateUsers()) {
+        this.showNotification(
+          'You do not have permission to create users.',
+          'error'
+        );
         return;
       }
 
-      if (
-        existingUser.id === 1 &&
-        selectedRole !== 'Admin'
-      ) {
-        alert('The main administrator must remain Admin.');
-        return;
-      }
+      const payload = {
+        username: this.formUsername.trim(),
+        email,
+        first_name: this.formFirstName.trim(),
+        last_name: this.formLastName.trim(),
+        password: this.formPassword
+      };
 
-      const roleChanged =
-        existingUser.role?.name !== selectedRole;
+      // If user cannot assign roles, create without assigning one.
+      const roleId = this.canAssignRoles()
+        ? this.formRoleId ?? undefined
+        : undefined;
 
-      if (roleChanged && !this.canAssignRoles()) {
-        alert('You cannot change this user role.');
-        return;
-      }
+      await this.userStore.addUser(payload, roleId);
 
-      if (
-        roleChanged &&
-        !confirm(
-          `Change ${existingUser.firstName}'s role to ${selectedRole}?`
-        )
-      ) {
-        return;
-      }
-
-      this.userStore.updateUser({
-        ...existingUser,
-        firstName: this.formFirstName.trim(),
-        lastName: this.formLastName.trim(),
-        email: this.formEmail.trim().toLowerCase(),
-        role: this.getRole(selectedRole),
-        isActive: existingUser.id === 1
-          ? true
-          : this.formStatus
-      });
+      await this.userStore.loadUsers();
 
       this.closeModal();
-      return;
+
+      this.showNotification(
+        'User created successfully.',
+        'success'
+      );
+
+    } catch (error: any) {
+      console.error('User save failed:', error);
+
+      const backendMessage =
+        error?.error?.username?.[0] ??
+        error?.error?.email?.[0] ??
+        error?.error?.password?.[0] ??
+        error?.error?.detail ??
+        error?.error?.message;
+
+      this.showNotification(
+        backendMessage ??
+        'Unable to save user. Please check your permissions and try again.',
+        'error'
+      );
+
+    } finally {
+      this.saving.set(false);
     }
-
-    // -------------------------------------------------------
-    // CREATE USER
-    // -------------------------------------------------------
-
-    if (!this.canCreateUsers()) {
-      alert('You do not have permission to create users.');
-      return;
-    }
-
-    if (!this.canAssignRoles() && this.formRole !== 'Dispenser') {
-      alert('You can only create Dispenser accounts.');
-      return;
-    }
-
-    const newUser: User = {
-      id: this.userStore.getNextUserId(),
-      username: this.formEmail.trim().toLowerCase(),
-      firstName: this.formFirstName.trim(),
-      lastName: this.formLastName.trim(),
-      email: this.formEmail.trim().toLowerCase(),
-      role: this.getRole(selectedRole),
-      permissions: [],
-      isActive: this.formStatus
-    };
-
-    this.userStore.addUser(newUser);
-
-    this.closeModal();
   }
 
   // =========================================================
   // TOGGLE USER STATUS
   // =========================================================
 
-  toggleUserStatus(user: User): void {
+  async toggleUserStatus(user: User): Promise<void> {
     if (!this.canChangeUserStatus()) {
-      alert('You do not have permission to change user status.');
-      return;
-    }
-
-    if (user.id === 1) {
-      alert('The main administrator cannot be deactivated.');
+      this.showNotification(
+        'You do not have permission to change user status.',
+        'error'
+      );
       return;
     }
 
     const action = user.isActive ? 'deactivate' : 'activate';
 
-    if (!confirm(
+    if (!window.confirm(
       `Are you sure you want to ${action} ${user.firstName} ${user.lastName}?`
     )) {
       return;
     }
 
-    this.userStore.updateUser({
-      ...user,
-      isActive: !user.isActive
-    });
+    try {
+      await this.userStore.updateUser({
+        ...user,
+        isActive: !user.isActive
+      });
+
+      await this.userStore.loadUsers();
+
+      this.showNotification(
+        `User ${action}d successfully.`,
+        'success'
+      );
+
+    } catch (error: any) {
+      console.error('User status update failed:', error);
+
+      this.showNotification(
+        error?.error?.detail ??
+        'Unable to change user status.',
+        'error'
+      );
+    }
   }
 
   // =========================================================
   // DELETE USER
   // =========================================================
 
-  deleteUser(user: User): void {
+  async deleteUser(user: User): Promise<void> {
     if (!this.canDeleteUsers()) {
-      alert('You do not have permission to delete users.');
+      this.showNotification(
+        'You do not have permission to delete users.',
+        'error'
+      );
       return;
     }
 
-    if (user.id === 1) {
-      alert('The main administrator cannot be deleted.');
-      return;
-    }
-
-    if (!confirm(
+    if (!window.confirm(
       `Are you sure you want to delete ${user.firstName} ${user.lastName}?`
     )) {
       return;
     }
 
-    this.userStore.deleteUser(user.id);
+    try {
+      await this.userStore.deleteUser(user.id);
+
+      this.showNotification(
+        'User deleted successfully.',
+        'success'
+      );
+
+    } catch (error: any) {
+      console.error('User deletion failed:', error);
+
+      this.showNotification(
+        error?.error?.detail ??
+        'Unable to delete user.',
+        'error'
+      );
+    }
   }
 
   // =========================================================

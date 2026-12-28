@@ -75,7 +75,7 @@
 
       <div class="filter-field employee-search">
 
-        <label>Employee Name</label>
+        <label>Employee Name / Username</label>
 
         <div class="search-input">
 
@@ -84,7 +84,7 @@
           <input type="text"
                  [(ngModel)]="searchName"
                  (ngModelChange)="onFilterChange()"
-                 placeholder="Search employee name...">
+                 placeholder="Search employee name or username...">
 
         </div>
 
@@ -198,7 +198,7 @@
                        [alt]="getFullName(employee)">
 
                   <span *ngIf="!employee.photo">
-                    {{ employee.firstName.charAt(0) }}{{ employee.lastName.charAt(0) }}
+                    {{ employee.firstName?.charAt(0) || '' }}{{ employee.lastName?.charAt(0) || '' }}
                   </span>
 
                 </div>
@@ -406,6 +406,7 @@
 
       <button type="button"
               class="modal-close"
+              [disabled]="registrationLoading"
               (click)="closeRegistrationModal()">
 
         <span class="material-symbols-outlined">close</span>
@@ -436,6 +437,20 @@
             <input name="username"
                    [(ngModel)]="employeeForm.username"
                    placeholder="Enter username"
+                   autocomplete="username"
+                   required>
+
+          </div>
+
+          <div class="form-field">
+
+            <label>Email Address <span>*</span></label>
+
+            <input name="email"
+                   [(ngModel)]="employeeForm.email"
+                   type="email"
+                   placeholder="Enter email address"
+                   autocomplete="email"
                    required>
 
           </div>
@@ -698,6 +713,8 @@
                    [(ngModel)]="employeeForm.password"
                    type="password"
                    placeholder="Enter password"
+                   autocomplete="new-password"
+                   minlength="8"
                    required>
 
           </div>
@@ -710,6 +727,8 @@
                    [(ngModel)]="employeeForm.confirmPassword"
                    type="password"
                    placeholder="Confirm password"
+                   autocomplete="new-password"
+                   minlength="8"
                    required>
 
           </div>
@@ -741,6 +760,7 @@
 
         <button type="button"
                 class="cancel-btn"
+                [disabled]="registrationLoading"
                 (click)="closeRegistrationModal()">
 
           Cancel
@@ -749,10 +769,13 @@
 
         <button type="submit"
                 class="save-btn"
-                [disabled]="employeeRegistration.invalid">
+                [disabled]="employeeRegistration.invalid || registrationLoading">
 
-          <span class="material-symbols-outlined">save</span>
-          Register Employee
+          <span class="material-symbols-outlined">
+            {{ registrationLoading ? 'hourglass_top' : 'save' }}
+          </span>
+
+          {{ registrationLoading ? 'Registering...' : 'Register Employee' }}
 
         </button>
 
@@ -786,6 +809,7 @@
 
       <button type="button"
               class="modal-close"
+              [disabled]="editLoading"
               (click)="closeEditModal()">
 
         <span class="material-symbols-outlined">close</span>
@@ -860,6 +884,17 @@
 
           <div class="form-field">
 
+            <label>Email Address <span>*</span></label>
+
+            <input name="editEmail"
+                   [(ngModel)]="editEmployeeForm.email"
+                   type="email"
+                   required>
+
+          </div>
+
+          <div class="form-field">
+
             <label>First Name <span>*</span></label>
 
             <input name="editFirstName"
@@ -889,34 +924,31 @@
 
           <div class="form-field">
 
-            <label>Phone Number <span>*</span></label>
+            <label>Phone Number</label>
 
             <input name="editPhoneNumber"
                    type="tel"
-                   [(ngModel)]="editEmployeeForm.phoneNumber"
-                   required>
+                   [(ngModel)]="editEmployeeForm.phoneNumber">
 
           </div>
 
           <div class="form-field">
 
-            <label>Expiry Time <span>*</span></label>
+            <label>Expiry Time</label>
 
             <input name="editExpiryTime"
                    type="number"
                    min="1"
-                   [(ngModel)]="editEmployeeForm.expiryTime"
-                   required>
+                   [(ngModel)]="editEmployeeForm.expiryTime">
 
           </div>
 
           <div class="form-field">
 
-            <label>Expiry Format <span>*</span></label>
+            <label>Expiry Format</label>
 
             <select name="editExpiryFormat"
-                    [(ngModel)]="editEmployeeForm.expiryFormat"
-                    required>
+                    [(ngModel)]="editEmployeeForm.expiryFormat">
 
               <option value="Days">Days</option>
               <option value="Months">Months</option>
@@ -1029,11 +1061,55 @@
 
         </div>
 
+        <!-- CHANGE PASSWORD -->
+        <div class="form-section-title section-spaced">
+
+          <span class="material-symbols-outlined">lock_reset</span>
+          Change Employee Password
+
+        </div>
+
+        <div class="registration-grid password-grid">
+
+          <div class="form-field">
+
+            <label>New Password</label>
+
+            <input
+              name="editPassword"
+              [(ngModel)]="editEmployeeForm.password"
+              type="password"
+              placeholder="Enter new password"
+              autocomplete="new-password"
+              minlength="8">
+
+            <small>
+              Minimum 8 characters. Leave blank to keep the current password.
+            </small>
+
+          </div>
+
+          <div class="form-field">
+
+            <label>Confirm New Password</label>
+
+            <input
+              name="editConfirmPassword"
+              [(ngModel)]="editEmployeeForm.confirmPassword"
+              type="password"
+              placeholder="Confirm new password"
+              autocomplete="new-password">
+
+          </div>
+
+        </div>
+
         <div class="role-note">
 
-          <span class="material-symbols-outlined">lock</span>
+          <span class="material-symbols-outlined">security</span>
 
-          Password is not changed when editing employee information.
+          A new password will only be applied when you enter and confirm
+          a new password. Leaving both fields empty keeps the existing password.
 
         </div>
 
@@ -1054,7 +1130,8 @@
 
         <button type="button"
                 class="deactivate-btn"
-                *ngIf="editingEmployee?.isActive && editingEmployee?.id !== 1"
+                *ngIf="editingEmployee?.isActive"
+                [disabled]="editLoading"
                 (click)="toggleEmployeeStatus()">
 
           <span class="material-symbols-outlined">person_off</span>
@@ -1065,6 +1142,7 @@
         <button type="button"
                 class="activate-btn"
                 *ngIf="editingEmployee && !editingEmployee.isActive"
+                [disabled]="editLoading"
                 (click)="toggleEmployeeStatus()">
 
           <span class="material-symbols-outlined">person_check</span>
@@ -1074,6 +1152,7 @@
 
         <button type="button"
                 class="cancel-btn"
+                [disabled]="editLoading"
                 (click)="closeEditModal()">
 
           Cancel
@@ -1081,10 +1160,14 @@
         </button>
 
         <button type="submit"
-                class="save-btn">
+                class="save-btn"
+                [disabled]="editLoading">
 
-          <span class="material-symbols-outlined">save</span>
-          Save Changes
+          <span class="material-symbols-outlined">
+            {{ editLoading ? 'hourglass_top' : 'save' }}
+          </span>
+
+          {{ editLoading ? 'Saving...' : 'Save Changes' }}
 
         </button>
 

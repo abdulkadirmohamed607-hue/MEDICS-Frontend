@@ -1,437 +1,363 @@
 
-import {
-  Injectable,
-  signal,
-  PLATFORM_ID,
-  inject
-} from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
 
-import { isPlatformBrowser } from '@angular/common';
-
-import { Permission } from '../models/permission';
+import { ApiService } from './api.service';
 import { Role } from '../models/role';
+import { Permission } from '../models/permission';
+
+// =====================================================
+// API INTERFACES
+// =====================================================
+
+interface ApiPermission {
+  id: number;
+  name: string;
+  codename: string;
+  app_label: string;
+  full_name: string;
+}
+
+interface ApiRole {
+  id: number;
+  name: string;
+  description: string;
+  permissions: string[];
+  is_active?: boolean;
+}
+
+interface PaginatedResponse<T> {
+  count: number;
+  next: string | null;
+  previous: string | null;
+  results: T[];
+}
+
+// =====================================================
+// ROLE SERVICE
+// =====================================================
 
 @Injectable({
   providedIn: 'root'
 })
 export class RoleService {
 
-  private readonly platformId = inject(PLATFORM_ID);
+  private readonly api = inject(ApiService);
 
-  private readonly storageKey = 'medics_roles';
+  // =====================================================
+  // STATE
+  // =====================================================
 
-  // =========================================================
-  // ALL SYSTEM PERMISSIONS
-  // =========================================================
+  private readonly roles = signal<Role[]>([]);
+  private readonly allPermissions = signal<Permission[]>([]);
+  private readonly apiPermissions = signal<ApiPermission[]>([]);
 
-  private readonly allPermissions: Permission[] = [
+  readonly loading = signal(false);
 
-    {
-      id: 1,
-      code: 'dashboard.view',
-      name: 'View Dashboard',
-      description: 'Allow user to access dashboard',
-      module: 'Dashboard'
-    },
+  private readonly rolesEndpoint = 'accounts/roles/';
+  private readonly permissionsEndpoint = 'accounts/permissions/';
 
-    {
-      id: 10,
-      code: 'users.view',
-      name: 'View Users',
-      description: 'Allow user to view system users',
-      module: 'Users'
-    },
-    {
-      id: 11,
-      code: 'users.create',
-      name: 'Create Users',
-      description: 'Allow user to create new users',
-      module: 'Users'
-    },
-    {
-      id: 12,
-      code: 'users.edit',
-      name: 'Edit Users',
-      description: 'Allow user to edit users',
-      module: 'Users'
-    },
-    {
-      id: 13,
-      code: 'users.delete',
-      name: 'Delete Users',
-      description: 'Allow user to delete users',
-      module: 'Users'
-    },
-    {
-      id: 14,
-      code: 'users.assign-role',
-      name: 'Assign Roles',
-      description: 'Allow user to assign roles to users',
-      module: 'Users'
-    },
-    {
-      id: 15,
-      code: 'users.change-status',
-      name: 'Change User Status',
-      description: 'Allow user to activate or deactivate users',
-      module: 'Users'
-    },
+  // =====================================================
+  // GETTERS
+  // =====================================================
 
-    {
-      id: 20,
-      code: 'storage.view',
-      name: 'View Storage',
-      description: 'Allow user to view medicines and stock',
-      module: 'Storage'
-    },
-    {
-      id: 21,
-      code: 'storage.create',
-      name: 'Add Medicine',
-      description: 'Allow user to add medicines',
-      module: 'Storage'
-    },
-    {
-      id: 22,
-      code: 'storage.edit',
-      name: 'Edit Medicine',
-      description: 'Allow user to edit medicines',
-      module: 'Storage'
-    },
-    {
-      id: 23,
-      code: 'storage.delete',
-      name: 'Delete Medicine',
-      description: 'Allow user to delete medicines',
-      module: 'Storage'
-    },
-
-    {
-      id: 30,
-      code: 'receiving.view',
-      name: 'View Receiving',
-      description: 'Allow user to view receiving records',
-      module: 'Receiving'
-    },
-    {
-      id: 31,
-      code: 'receiving.create',
-      name: 'Create Receiving',
-      description: 'Allow user to receive medicines',
-      module: 'Receiving'
-    },
-    {
-      id: 32,
-      code: 'receiving.edit',
-      name: 'Edit Receiving',
-      description: 'Allow user to edit receiving records',
-      module: 'Receiving'
-    },
-
-    {
-      id: 40,
-      code: 'pos.view',
-      name: 'View POS',
-      description: 'Allow user to access point of sale',
-      module: 'POS'
-    },
-    {
-      id: 41,
-      code: 'pos.create',
-      name: 'Create Sale',
-      description: 'Allow user to make sales',
-      module: 'POS'
-    },
-    {
-      id: 42,
-      code: 'pos.cancel',
-      name: 'Cancel Sale',
-      description: 'Allow user to cancel sales',
-      module: 'POS'
-    },
-
-    {
-      id: 50,
-      code: 'stock-taking.view',
-      name: 'View Stock Taking',
-      description: 'Allow user to view stock taking',
-      module: 'Stock Taking'
-    },
-    {
-      id: 51,
-      code: 'stock-taking.create',
-      name: 'Create Stock Taking',
-      description: 'Allow user to create stock taking',
-      module: 'Stock Taking'
-    },
-    {
-      id: 52,
-      code: 'stock-taking.edit',
-      name: 'Edit Stock Taking',
-      description: 'Allow user to edit stock taking',
-      module: 'Stock Taking'
-    },
-
-    {
-      id: 60,
-      code: 'revenue.view',
-      name: 'View Revenue',
-      description: 'Allow user to view revenue',
-      module: 'Revenue'
-    },
-
-    {
-      id: 70,
-      code: 'reports.view',
-      name: 'View Reports',
-      description: 'Allow user to view reports',
-      module: 'Reports'
-    },
-    {
-      id: 71,
-      code: 'reports.sales',
-      name: 'Sales Reports',
-      description: 'Allow user to view sales reports',
-      module: 'Reports'
-    },
-    {
-      id: 72,
-      code: 'reports.stock',
-      name: 'Stock Reports',
-      description: 'Allow user to view stock reports',
-      module: 'Reports'
-    },
-    {
-      id: 73,
-      code: 'reports.receiving',
-      name: 'Receiving Reports',
-      description: 'Allow user to view receiving reports',
-      module: 'Reports'
-    }
-  ];
-
-  // =========================================================
-  // DEFAULT ROLES
-  // =========================================================
-
-  private readonly defaultRoles: Role[] = [
-
-    {
-      id: 1,
-      name: 'Admin',
-      description:
-        'Full system administrator with access to all modules and permissions.',
-      permissions: [...this.allPermissions]
-    },
-
-    {
-      id: 2,
-      name: 'Manager',
-      description:
-        'Manage pharmacy operations without access to user administration.',
-      permissions: this.getPermissions([
-        'dashboard.view',
-        'storage.view',
-        'storage.create',
-        'storage.edit',
-        'receiving.view',
-        'receiving.create',
-        'receiving.edit',
-        'pos.view',
-        'pos.create',
-        'pos.cancel',
-        'stock-taking.view',
-        'stock-taking.create',
-        'stock-taking.edit',
-        'revenue.view'
-      ])
-    },
-
-    {
-      id: 3,
-      name: 'Dispenser',
-      description:
-        'Handle medicine dispensing and sales operations.',
-      permissions: this.getPermissions([
-        'dashboard.view',
-        'storage.view',
-        'pos.view',
-        'pos.create'
-      ])
-    }
-  ];
-
-  // =========================================================
-  // ROLES SIGNAL
-  // =========================================================
-
-  private readonly rolesSignal = signal<Role[]>([]);
-
-  constructor() {
-    this.initializeRoles();
+  getRoles(): Role[] {
+    return this.roles();
   }
 
-  // =========================================================
-  // INITIALIZE AND RESTORE ROLES
-  // =========================================================
-
-  private initializeRoles(): void {
-    if (!isPlatformBrowser(this.platformId)) {
-      this.rolesSignal.set(this.cloneDefaultRoles());
-      return;
-    }
-
-    try {
-      const savedData = localStorage.getItem(this.storageKey);
-
-      if (!savedData) {
-        this.rolesSignal.set(this.cloneDefaultRoles());
-        this.persistRoles();
-        return;
-      }
-
-      const parsed: unknown = JSON.parse(savedData);
-
-      if (!Array.isArray(parsed)) {
-        throw new Error('Invalid saved roles data.');
-      }
-
-      const restoredRoles: Role[] = parsed
-        .filter((item: any) =>
-          item &&
-          typeof item.id === 'number' &&
-          typeof item.name === 'string' &&
-          typeof item.description === 'string' &&
-          Array.isArray(item.permissionCodes)
-        )
-        .map((item: any) => ({
-          id: item.id,
-          name: item.name,
-          description: item.description,
-          permissions: this.getPermissions(item.permissionCodes)
-        }));
-
-      // Always restore the protected default Admin.
-      const admin = this.cloneDefaultRoles()
-        .find(role => role.id === 1)!;
-
-      const otherRoles = restoredRoles.filter(
-        role => role.id !== 1 &&
-          role.name.trim().toLowerCase() !== 'admin'
-      );
-
-      this.rolesSignal.set([
-        admin,
-        ...otherRoles
-      ]);
-
-      this.persistRoles();
-
-    } catch (error) {
-      console.error('Unable to restore roles:', error);
-
-      this.rolesSignal.set(this.cloneDefaultRoles());
-      this.persistRoles();
-    }
+  getAllPermissions(): Permission[] {
+    return this.allPermissions();
   }
 
-  private cloneDefaultRoles(): Role[] {
-    return this.defaultRoles.map(role => ({
-      ...role,
-      permissions: [...role.permissions]
-    }));
-  }
-
-  // =========================================================
-  // SAVE ROLES TO LOCAL STORAGE
-  // =========================================================
-
-  private persistRoles(): void {
-    if (!isPlatformBrowser(this.platformId)) {
-      return;
-    }
-
-    try {
-      const data = this.rolesSignal().map(role => ({
-        id: role.id,
-        name: role.name,
-        description: role.description,
-        permissionCodes: role.permissions.map(
-          permission => permission.code
-        )
-      }));
-
-      localStorage.setItem(
-        this.storageKey,
-        JSON.stringify(data)
-      );
-
-    } catch (error) {
-      console.error('Unable to save roles:', error);
-    }
-  }
-
-  // =========================================================
-  // GET PERMISSIONS BY CODE
-  // =========================================================
-
-  private getPermissions(codes: string[]): Permission[] {
-    return this.allPermissions.filter(
-      permission => codes.includes(permission.code)
+  getPermissionByCode(code: string): Permission | undefined {
+    return this.allPermissions().find(
+      permission => permission.code === code
     );
   }
 
-  // =========================================================
-  // GET ALL ROLES
-  // =========================================================
-
-  getRoles(): Role[] {
-    return this.rolesSignal();
-  }
-
-  // =========================================================
-  // GET ROLE BY ID
-  // =========================================================
-
   getRoleById(id: number): Role | undefined {
-    return this.rolesSignal().find(
+    return this.roles().find(
       role => role.id === id
     );
   }
 
-  // =========================================================
-  // GET ROLE BY NAME
-  // =========================================================
-
   getRoleByName(name: string): Role | undefined {
-    return this.rolesSignal().find(
+    return this.roles().find(
       role => role.name.toLowerCase() === name.toLowerCase()
     );
   }
 
-  // =========================================================
-  // GET ALL PERMISSIONS
-  // =========================================================
+  // =====================================================
+  // READ ALL PAGINATION PAGES
+  // =====================================================
 
-  getAllPermissions(): Permission[] {
-    return [...this.allPermissions];
+  private async getAllPages<T>(
+    endpoint: string
+  ): Promise<T[]> {
+
+    const allResults: T[] = [];
+
+    let nextUrl: string | null = endpoint;
+
+    while (nextUrl !== null) {
+
+      const currentUrl: string = nextUrl;
+
+      const response: T[] | PaginatedResponse<T> =
+        await firstValueFrom(
+          this.api.get<T[] | PaginatedResponse<T>>(currentUrl)
+        );
+
+      if (Array.isArray(response)) {
+
+        allResults.push(...response);
+
+        break;
+      }
+
+      allResults.push(...response.results);
+
+      nextUrl = response.next;
+    }
+
+    return allResults;
   }
 
-  // =========================================================
+  // =====================================================
+  // PERMISSION MODULE MAPPING
+  // =====================================================
+
+  private getModule(codename: string): string {
+
+    if (codename.startsWith('dashboard_')) {
+      return 'Dashboard';
+    }
+
+    if (
+      codename.startsWith('users_') ||
+      codename.startsWith('roles_')
+    ) {
+      return 'Users';
+    }
+
+    if (
+      codename.startsWith('storage_') ||
+      codename.startsWith('inventory_') ||
+      codename.startsWith('stock_levels_') ||
+      codename.startsWith('stock_taking_') ||
+      codename.startsWith('bin_card_') ||
+      codename.startsWith('pricing_')
+    ) {
+      return 'Storage';
+    }
+
+    if (
+      codename.startsWith('customers_') ||
+      codename.startsWith('billing_') ||
+      codename.startsWith('sales_')
+    ) {
+      return 'POS';
+    }
+
+    if (codename.startsWith('reports_')) {
+      return 'Reports';
+    }
+
+    if (
+      codename.startsWith('administration_') ||
+      codename.startsWith('settings_') ||
+      codename.startsWith('audit_logs_')
+    ) {
+      return 'Administration';
+    }
+
+    return 'Administration';
+  }
+
+  // =====================================================
+  // PERMISSION DESCRIPTION
+  // =====================================================
+
+  private getPermissionDescription(codename: string): string {
+
+    const descriptions: Record<string, string> = {
+
+      dashboard_view: 'View system dashboard',
+
+      users_view: 'View employees and users',
+      users_add: 'Create new users',
+      users_change: 'Edit user information',
+      users_delete: 'Delete users',
+      users_assign_role: 'Assign roles to users',
+
+      roles_view: 'View system roles',
+      roles_add: 'Create new roles',
+      roles_change: 'Edit existing roles',
+      roles_delete: 'Delete roles',
+      roles_assign_permissions: 'Assign permissions to roles',
+
+      administration_view: 'View administration module',
+      settings_view: 'View system settings',
+      settings_change: 'Modify system settings',
+      audit_logs_view: 'View audit logs',
+
+      storage_view: 'View storage module',
+      inventory_view: 'View medicine inventory',
+      inventory_manage: 'Manage inventory',
+      stock_levels_view: 'View stock levels',
+      stock_taking_manage: 'Manage stock taking',
+      bin_card_view: 'View bin cards',
+      pricing_manage: 'Manage medicine pricing',
+
+      customers_view: 'View customers',
+      customers_add: 'Register customers',
+      customers_change: 'Edit customer information',
+
+      billing_view: 'View billing records',
+      billing_create: 'Create bills',
+      billing_approve: 'Approve bills',
+      billing_send_cashier: 'Send bills to cashier',
+      billing_dispense: 'Dispense medicines',
+
+      sales_view: 'View sales',
+      sales_create: 'Create sales',
+      sales_refund: 'Process sales refunds',
+
+      reports_view: 'View reports',
+      reports_export: 'Export reports'
+    };
+
+    return descriptions[codename] ??
+      codename.replace(/_/g, ' ');
+  }
+
+  // =====================================================
+  // PERMISSION DISPLAY NAME
+  // =====================================================
+
+  private getPermissionDisplayName(
+    name: string,
+    codename: string
+  ): string {
+
+    if (name?.trim()) {
+      return name;
+    }
+
+    return codename
+      .replace(/_/g, ' ')
+      .replace(/\b\w/g, character => character.toUpperCase());
+  }
+
+  // =====================================================
+  // LOAD PERMISSIONS FROM API
+  // =====================================================
+
+  async loadPermissionsFromApi(): Promise<void> {
+
+    const permissions = await this.getAllPages<ApiPermission>(
+      this.permissionsEndpoint
+    );
+
+    this.apiPermissions.set(permissions);
+
+    const mappedPermissions: Permission[] = permissions.map(item => ({
+
+      id: item.id,
+
+      code: item.full_name ||
+        `${item.app_label}.${item.codename}`,
+
+      name: this.getPermissionDisplayName(
+        item.name,
+        item.codename
+      ),
+
+      description: this.getPermissionDescription(
+        item.codename
+      ),
+
+      module: this.getModule(item.codename)
+
+    }));
+
+    this.allPermissions.set(mappedPermissions);
+  }
+
+  // =====================================================
+  // MAP API ROLE
+  // =====================================================
+
+  private mapApiRole(item: ApiRole): Role {
+
+    const isAdmin =
+      item.name.toLowerCase() === 'admin';
+
+    const rolePermissions = isAdmin
+      ? this.allPermissions()
+      : this.allPermissions().filter(permission =>
+          (item.permissions ?? []).includes(permission.code)
+        );
+
+    return {
+      id: item.id,
+      name: item.name,
+      description: item.description ?? '',
+      permissions: rolePermissions
+    };
+  }
+
+  // =====================================================
+  // LOAD ROLES FROM API
+  // =====================================================
+
+  async loadRolesFromApi(): Promise<void> {
+
+    this.loading.set(true);
+
+    try {
+
+      await this.loadPermissionsFromApi();
+
+      const apiRoles = await this.getAllPages<ApiRole>(
+        this.rolesEndpoint
+      );
+
+      this.roles.set(
+        apiRoles.map(role => this.mapApiRole(role))
+      );
+
+    } catch (error) {
+
+      console.error(
+        'Failed to load roles:',
+        error
+      );
+
+      throw error;
+
+    } finally {
+
+      this.loading.set(false);
+    }
+  }
+
+  // =====================================================
   // CHECK ROLE PERMISSION
-  // =========================================================
+  // =====================================================
 
   roleHasPermission(
     roleName: string,
     permissionCode: string
   ): boolean {
+
     const role = this.getRoleByName(roleName);
 
     if (!role) {
       return false;
     }
 
-    if (role.id === 1) {
+    if (role.name.toLowerCase() === 'admin') {
       return true;
     }
 
@@ -440,167 +366,235 @@ export class RoleService {
     );
   }
 
-  // =========================================================
-  // ADD NEW ROLE
-  // =========================================================
+  // =====================================================
+  // GET PERMISSION CODES
+  // =====================================================
 
-  addRole(name: string, description: string): boolean {
-    const cleanName = name.trim();
-    const cleanDescription = description.trim();
+  getPermissionCodes(role: Role): string[] {
 
-    if (!cleanName || !cleanDescription) {
-      return false;
-    }
-
-    if (cleanName.toLowerCase() === 'admin') {
-      return false;
-    }
-
-    const duplicate = this.rolesSignal().some(
-      role => role.name.toLowerCase() === cleanName.toLowerCase()
+    return role.permissions.map(
+      permission => permission.code
     );
-
-    if (duplicate) {
-      return false;
-    }
-
-    const nextId = Math.max(
-      0,
-      ...this.rolesSignal().map(role => role.id)
-    ) + 1;
-
-    const newRole: Role = {
-      id: nextId,
-      name: cleanName,
-      description: cleanDescription,
-      permissions: []
-    };
-
-    this.rolesSignal.update(roles => [
-      ...roles,
-      newRole
-    ]);
-
-    this.persistRoles();
-
-    return true;
   }
 
-  // =========================================================
-  // UPDATE ROLE DETAILS
-  // =========================================================
+  // =====================================================
+  // ADD ROLE
+  // =====================================================
 
-  updateRoleDetails(
-    roleId: number,
+  async addRole(
     name: string,
     description: string
-  ): boolean {
-    if (roleId === 1) {
+  ): Promise<boolean> {
+
+    try {
+
+      const roleName = name.trim();
+
+      if (
+        !roleName ||
+        roleName.toLowerCase() === 'admin'
+      ) {
+        return false;
+      }
+
+      const duplicate = this.roles().some(
+        role =>
+          role.name.toLowerCase() === roleName.toLowerCase()
+      );
+
+      if (duplicate) {
+        return false;
+      }
+
+      await firstValueFrom(
+        this.api.post(this.rolesEndpoint, {
+          name: roleName,
+          description: description.trim()
+        })
+      );
+
+      await this.loadRolesFromApi();
+
+      return true;
+
+    } catch (error) {
+
+      console.error(
+        'Failed to create role:',
+        error
+      );
+
       return false;
     }
-
-    const cleanName = name.trim();
-    const cleanDescription = description.trim();
-
-    if (!cleanName || !cleanDescription) {
-      return false;
-    }
-
-    if (cleanName.toLowerCase() === 'admin') {
-      return false;
-    }
-
-    const duplicate = this.rolesSignal().some(
-      role =>
-        role.id !== roleId &&
-        role.name.toLowerCase() === cleanName.toLowerCase()
-    );
-
-    if (duplicate) {
-      return false;
-    }
-
-    const exists = this.getRoleById(roleId);
-
-    if (!exists) {
-      return false;
-    }
-
-    this.rolesSignal.update(roles =>
-      roles.map(role =>
-        role.id === roleId
-          ? {
-              ...role,
-              name: cleanName,
-              description: cleanDescription
-            }
-          : role
-      )
-    );
-
-    this.persistRoles();
-
-    return true;
   }
 
-  // =========================================================
+  // =====================================================
+  // UPDATE ROLE DETAILS
+  // =====================================================
+
+  async updateRoleDetails(
+    id: number,
+    name: string,
+    description: string
+  ): Promise<boolean> {
+
+    try {
+
+      const role = this.getRoleById(id);
+
+      if (
+        !role ||
+        role.name.toLowerCase() === 'admin'
+      ) {
+        return false;
+      }
+
+      const roleName = name.trim();
+
+      if (
+        !roleName ||
+        roleName.toLowerCase() === 'admin'
+      ) {
+        return false;
+      }
+
+      const duplicate = this.roles().some(
+        item =>
+          item.name.toLowerCase() === roleName.toLowerCase() &&
+          item.id !== id
+      );
+
+      if (duplicate) {
+        return false;
+      }
+
+      await firstValueFrom(
+        this.api.patch(`${this.rolesEndpoint}${id}/`, {
+          name: roleName,
+          description: description.trim()
+        })
+      );
+
+      await this.loadRolesFromApi();
+
+      return true;
+
+    } catch (error) {
+
+      console.error(
+        'Failed to update role:',
+        error
+      );
+
+      return false;
+    }
+  }
+
+  // =====================================================
   // DELETE ROLE
-  // =========================================================
+  // =====================================================
 
-  deleteRole(
-    roleId: number,
+  async deleteRole(
+    id: number,
     assignedUserCount = 0
-  ): boolean {
-    if (roleId === 1 || assignedUserCount > 0) {
+  ): Promise<boolean> {
+
+    try {
+
+      const role = this.getRoleById(id);
+
+      if (
+        !role ||
+        role.name.toLowerCase() === 'admin'
+      ) {
+        return false;
+      }
+
+      if (assignedUserCount > 0) {
+        return false;
+      }
+
+      await firstValueFrom(
+        this.api.delete(`${this.rolesEndpoint}${id}/`)
+      );
+
+      await this.loadRolesFromApi();
+
+      return true;
+
+    } catch (error) {
+
+      console.error(
+        'Failed to delete role:',
+        error
+      );
+
       return false;
     }
-
-    if (!this.getRoleById(roleId)) {
-      return false;
-    }
-
-    this.rolesSignal.update(roles =>
-      roles.filter(role => role.id !== roleId)
-    );
-
-    this.persistRoles();
-
-    return true;
   }
 
-  // =========================================================
+  // =====================================================
   // UPDATE ROLE PERMISSIONS
-  // =========================================================
+  // =====================================================
 
-  updateRolePermissions(
-    roleId: number,
+  async updateRolePermissions(
+    id: number,
     permissionCodes: string[]
-  ): boolean {
-    if (roleId === 1) {
+  ): Promise<boolean> {
+
+    try {
+
+      const role = this.getRoleById(id);
+
+      if (
+        !role ||
+        role.name.toLowerCase() === 'admin'
+      ) {
+        return false;
+      }
+
+      const permissionIds = permissionCodes.map(code => {
+
+        const permission = this.apiPermissions().find(
+          item =>
+            item.full_name === code ||
+            `${item.app_label}.${item.codename}` === code
+        );
+
+        return permission?.id;
+      });
+
+      if (permissionIds.some(id => id === undefined)) {
+
+        console.error(
+          'Some permission codes could not be mapped to IDs.',
+          permissionCodes
+        );
+
+        return false;
+      }
+
+      await firstValueFrom(
+        this.api.post(
+          `${this.rolesEndpoint}${id}/permissions/`,
+          {
+            permission_ids: permissionIds
+          }
+        )
+      );
+
+      await this.loadRolesFromApi();
+
+      return true;
+
+    } catch (error) {
+
+      console.error(
+        'Failed to update role permissions:',
+        error
+      );
+
       return false;
     }
-
-    if (!this.getRoleById(roleId)) {
-      return false;
-    }
-
-    const validPermissions = this.getPermissions(
-      permissionCodes
-    );
-
-    this.rolesSignal.update(roles =>
-      roles.map(role =>
-        role.id === roleId
-          ? {
-              ...role,
-              permissions: validPermissions
-            }
-          : role
-      )
-    );
-
-    this.persistRoles();
-
-    return true;
   }
 }

@@ -1,26 +1,21 @@
-<div class="reports-layout">
-  <!-- SHARED MEDICS TOPBAR -->
-  <app-topbar></app-topbar>
 
-<!-- MAIN BODY -->
+<div class="reports-layout">
+
+  <app-topbar></app-topbar>
 
   <div class="reports-body">
 
     <!-- SIDEBAR -->
-
     <aside class="reports-sidebar">
 
       <div class="sidebar-heading">
-
         <div class="sidebar-heading-icon">
           <i class="bi bi-bar-chart-line"></i>
         </div>
-
         <div>
           <strong>REPORTS</strong>
           <span>Report Management</span>
         </div>
-
       </div>
 
       <div class="sidebar-section-label">
@@ -28,9 +23,7 @@
       </div>
 
       <nav class="report-navigation">
-
         @for (report of reportMenu; track report.title) {
-
           <button
             type="button"
             class="report-nav-item"
@@ -48,58 +41,46 @@
             </span>
 
             <i class="bi bi-chevron-right nav-arrow"></i>
-
           </button>
-
         }
-
       </nav>
 
-      <a routerLink="/dashboard" class="reports-dashboard-link" title="Main Dashboard">
+      <a routerLink="/dashboard" class="reports-dashboard-link">
         <i class="bi bi-house"></i>
         <span>Main Dashboard</span>
       </a>
 
       <div class="sidebar-bottom">
-
         <div class="sidebar-help-icon">
           <i class="bi bi-info-circle"></i>
         </div>
-
         <div>
           <strong>Reports Center</strong>
-          <p>
-            Access and monitor pharmacy reports from one place.
-          </p>
+          <p>Access and monitor pharmacy reports from one place.</p>
         </div>
-
       </div>
 
     </aside>
 
-
     <!-- MAIN CONTENT -->
-
     <main class="reports-content">
 
-      <!-- PAGE HEADING -->
-
+      <!-- HEADING -->
       <section class="content-heading">
 
         <div class="content-heading-left">
-
           <div class="content-title-icon">
 
             @if (selectedReport === 'Sales Report') {
               <i class="bi bi-cart-check"></i>
-            }
-            @else if (selectedReport === 'Revenue Report') {
+            } @else if (
+              selectedReport === 'Revenue Report' ||
+              selectedReport === 'Collection Report'
+            ) {
               <i class="bi bi-cash-stack"></i>
-            }
-            @else if (selectedReport === 'Inventory Report') {
+            } @else if (selectedReport === 'Inventory Report') {
               <i class="bi bi-box-seam"></i>
-            }
-            @else {
+            } @else {
               <i class="bi bi-clipboard-check"></i>
             }
 
@@ -109,7 +90,6 @@
             <h2>{{ selectedReport }}</h2>
             <p>{{ activeReportDescription }}</p>
           </div>
-
         </div>
 
         <div class="report-date">
@@ -119,14 +99,18 @@
 
       </section>
 
-
-      <!-- CURRENT REPORT ACTIONS -->
-
+      <!-- ACTIONS -->
       <section class="report-actions no-print">
 
         <div class="report-actions-info">
           <strong>{{ selectedReport }}</strong>
-          <span>Report actions</span>
+          <span>
+            @if (lastUpdated) {
+              Updated: {{ lastUpdated }}
+            } @else {
+              Report actions
+            }
+          </span>
         </div>
 
         <div class="report-actions-buttons">
@@ -134,54 +118,175 @@
           <button
             type="button"
             class="report-action-btn excel-btn"
+            [disabled]="loading"
             (click)="exportReport()">
-
             <i class="bi bi-file-earmark-excel"></i>
             <span>Export Excel</span>
-
           </button>
 
           <button
             type="button"
             class="report-action-btn pdf-btn"
+            [disabled]="loading"
             (click)="downloadPdf()">
-
             <i class="bi bi-file-earmark-pdf"></i>
             <span>Download PDF</span>
-
           </button>
 
           <button
             type="button"
             class="report-action-btn print-report-btn"
             (click)="printReport()">
-
             <i class="bi bi-printer"></i>
             <span>Print</span>
-
           </button>
 
         </div>
 
       </section>
 
+      <!-- FILTERS -->
+      <section class="filter-card no-print">
 
-      <!-- SALES SUMMARY CARDS -->
+        <div class="filter-header">
+          <div>
+            <h3>
+              <i class="bi bi-funnel"></i>
+              Report Filters
+            </h3>
+            <p>Select the period and criteria for your report.</p>
+          </div>
 
-      @if (selectedReport === 'Sales Report') {
+          <button
+            type="button"
+            class="clear-btn"
+            (click)="clearFilters()">
+            <i class="bi bi-arrow-counterclockwise"></i>
+            Reset
+          </button>
+        </div>
 
+        <div class="filter-grid">
+
+          <div class="filter-group">
+            <label>Period</label>
+            <div class="select-wrapper">
+              <i class="bi bi-calendar3"></i>
+              <select
+                [(ngModel)]="selectedPeriod"
+                (ngModelChange)="onPeriodChange()">
+                <option value="Today">Today</option>
+                <option value="Yesterday">Yesterday</option>
+                <option value="This Week">This Week</option>
+                <option value="This Month">This Month</option>
+                <option value="Custom">Custom Range</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="filter-group">
+            <label>Start Date</label>
+            <input
+              type="date"
+              [(ngModel)]="startDate"
+              (ngModelChange)="selectedPeriod = 'Custom'">
+          </div>
+
+          <div class="filter-group">
+            <label>End Date</label>
+            <input
+              type="date"
+              [(ngModel)]="endDate"
+              (ngModelChange)="selectedPeriod = 'Custom'">
+          </div>
+
+          @if (
+            selectedReport === 'Collection Report' ||
+            selectedReport === 'Revenue Report'
+          ) {
+            <div class="filter-group">
+              <label>Payment Method</label>
+              <div class="select-wrapper">
+                <i class="bi bi-wallet2"></i>
+                <select [(ngModel)]="selectedPaymentMethod">
+                  <option value="All">All Methods</option>
+                  <option value="Cash">Cash</option>
+                  <option value="Mobile Money">Mobile Money</option>
+                  <option value="Bank">Bank</option>
+                  <option value="Insurance">Insurance</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
+            </div>
+          }
+
+          <div class="filter-group search-filter">
+            <label>Search</label>
+            <div class="search-box">
+              <i class="bi bi-search"></i>
+              <input
+                type="text"
+                [(ngModel)]="searchTerm"
+                placeholder="Search report records...">
+            </div>
+          </div>
+
+          <div class="filter-action">
+            <button
+              type="button"
+              class="generate-btn"
+              [disabled]="loading"
+              (click)="generateReport()">
+              <i class="bi bi-bar-chart"></i>
+              Generate Report
+            </button>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- ERROR -->
+      @if (errorMessage) {
+        <div class="report-card">
+          <div class="empty-state">
+            <div class="empty-icon">
+              <i class="bi bi-exclamation-triangle"></i>
+            </div>
+            <h3>Report Notice</h3>
+            <p>{{ errorMessage }}</p>
+            <button
+              type="button"
+              class="empty-btn"
+              (click)="loadAllReports()">
+              Retry
+            </button>
+          </div>
+        </div>
+      }
+
+      <!-- LOADING -->
+      @if (loading) {
+        <div class="report-card">
+          <div class="empty-state">
+            <div class="empty-icon">
+              <i class="bi bi-arrow-repeat"></i>
+            </div>
+            <h3>Loading Reports...</h3>
+            <p>Retrieving records from MEDICS database.</p>
+          </div>
+        </div>
+      }
+
+      @if (!loading) {
+
+        <!-- SUMMARY CARDS -->
         <section class="summary-grid">
 
           @for (summary of reportSummaries; track summary.title) {
-
             <div class="summary-card">
 
-              <div
-                class="summary-icon"
-                [ngClass]="summary.type">
-
+              <div class="summary-icon" [ngClass]="summary.type">
                 <i [class]="summary.icon"></i>
-
               </div>
 
               <div class="summary-content">
@@ -191,486 +296,525 @@
               </div>
 
             </div>
-
           }
 
         </section>
 
-      }
-
-
-      <!-- REPORT FILTERS -->
-
-      <section class="filter-card no-print">
-
-        <div class="filter-header">
-
-          <div>
-            <h3>
-              <i class="bi bi-funnel"></i>
-              Report Filters
-            </h3>
-
-            <p>
-              Select the period and criteria for your report.
-            </p>
-          </div>
-
-          <button
-            type="button"
-            class="clear-btn"
-            (click)="clearFilters()">
-
-            <i class="bi bi-arrow-counterclockwise"></i>
-            Reset
-
-          </button>
-
-        </div>
-
-
-        <div class="filter-grid">
-
-          <!-- PERIOD -->
-
-          <div class="filter-group">
-
-            <label>Period</label>
-
-            <div class="select-wrapper">
-
-              <i class="bi bi-calendar3"></i>
-
-              <select [(ngModel)]="selectedPeriod">
-
-                <option value="Today">Today</option>
-                <option value="Yesterday">Yesterday</option>
-                <option value="This Week">This Week</option>
-                <option value="This Month">This Month</option>
-                <option value="Custom">Custom Range</option>
-
-              </select>
-
-            </div>
-
-          </div>
-
-
-          <!-- START DATE -->
-
-          <div class="filter-group">
-
-            <label>Start Date</label>
-
-            <input
-              type="date"
-              [(ngModel)]="startDate">
-
-          </div>
-
-
-          <!-- END DATE -->
-
-          <div class="filter-group">
-
-            <label>End Date</label>
-
-            <input
-              type="date"
-              [(ngModel)]="endDate">
-
-          </div>
-
-
-          <!-- SEARCH -->
-
-          <div class="filter-group search-filter">
-
-            <label>Search</label>
-
-            <div class="search-box">
-
-              <i class="bi bi-search"></i>
-
-              <input
-                type="text"
-                [(ngModel)]="searchTerm"
-                [placeholder]="selectedReport === 'Sales Report'
-                  ? 'Search invoice or customer...'
-                  : 'Search report records...'">
-
-            </div>
-
-          </div>
-
-
-          <!-- GENERATE -->
-
-          <div class="filter-action">
-
-            <button
-              type="button"
-              class="generate-btn"
-              (click)="generateReport()">
-
-              <i class="bi bi-bar-chart"></i>
-              Generate Report
-
-            </button>
-
-          </div>
-
-        </div>
-
-      </section>
-
-
-      <!-- SALES REPORT -->
-
-      @if (selectedReport === 'Sales Report') {
-
-        <section class="report-card">
-
-          <div class="section-header">
-
-            <div class="section-title">
-
-              <div class="section-icon">
-                <i class="bi bi-cart-check"></i>
-              </div>
-
-              <div>
-                <h3>Sales Transactions</h3>
-                <p>Overview of recent pharmacy sales</p>
-              </div>
-
-            </div>
-
-
-            <div class="section-summary">
-
-              <span>
-                Transactions
-                <strong>{{ totalTransactions }}</strong>
-              </span>
-
-              <span>
-                Completed
-                <strong>{{ completedTransactions }}</strong>
-              </span>
-
-              <span>
-                Pending
-                <strong>{{ pendingTransactions }}</strong>
-              </span>
-
-            </div>
-
-          </div>
-
-
-          <!-- SALES TABLE -->
-
-          <div class="table-wrapper">
-
-            @if (filteredSalesReports.length > 0) {
-
-              <table>
-
-                <thead>
-                  <tr>
-                    <th>Date</th>
-                    <th>Invoice</th>
-                    <th>Customer</th>
-                    <th>Items</th>
-                    <th>Total</th>
-                    <th>Payment</th>
-                    <th>Status</th>
-                  </tr>
-                </thead>
-
-                <tbody>
-
-                  @for (
-                    report of filteredSalesReports;
-                    track report.invoice
-                  ) {
-
-                    <tr>
-
-                      <td>
-                        <span class="date-cell">
-                          <i class="bi bi-calendar3"></i>
-                          {{ report.date }}
-                        </span>
-                      </td>
-
-                      <td>
-                        <strong class="invoice-number">
-                          {{ report.invoice }}
-                        </strong>
-                      </td>
-
-                      <td>
-                        <div class="customer-cell">
-                          <div class="customer-icon">
-                            <i class="bi bi-person"></i>
-                          </div>
-                          <span>{{ report.customer }}</span>
-                        </div>
-                      </td>
-
-                      <td>
-                        <span class="items-count">
-                          {{ report.items }}
-                        </span>
-                      </td>
-
-                      <td>
-                        <strong class="amount">
-                          {{ formatCurrency(report.total) }}
-                        </strong>
-                      </td>
-
-                      <td>
-                        <span
-                          class="payment-badge"
-                          [ngClass]="getPaymentClass(report.payment)">
-                          {{ report.payment }}
-                        </span>
-                      </td>
-
-                      <td>
-                        <span
-                          class="status-badge"
-                          [ngClass]="getStatusClass(report.status)">
-                          {{ report.status }}
-                        </span>
-                      </td>
-
-                    </tr>
-
-                  }
-
-                </tbody>
-
-              </table>
-
-            }
-
-            @else {
-
-              <div class="empty-state">
-
-                <div class="empty-icon">
-                  <i class="bi bi-search"></i>
+        <!-- SALES REPORT -->
+        @if (selectedReport === 'Sales Report') {
+
+          <section class="report-card">
+
+            <div class="section-header">
+              <div class="section-title">
+                <div class="section-icon">
+                  <i class="bi bi-cart-check"></i>
                 </div>
-
-                <h3>No sales records found</h3>
-
-                <p>
-                  Try changing your search or report filters.
-                </p>
-
-                <button
-                  type="button"
-                  class="empty-btn"
-                  (click)="clearFilters()">
-                  Clear Filters
-                </button>
-
+                <div>
+                  <h3>Sales Transactions</h3>
+                  <p>Sales and billing payment records</p>
+                </div>
               </div>
 
-            }
+              <div class="section-summary">
+                <span>
+                  Transactions
+                  <strong>{{ filteredSalesReports.length }}</strong>
+                </span>
+                <span>
+                  Completed
+                  <strong>{{ completedTransactions }}</strong>
+                </span>
+                <span>
+                  Pending
+                  <strong>{{ pendingTransactions }}</strong>
+                </span>
+              </div>
+            </div>
 
-          </div>
+            <div class="table-wrapper">
 
+              @if (filteredSalesReports.length > 0) {
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Date</th>
+                      <th>Invoice</th>
+                      <th>Customer</th>
+                      <th>Amount</th>
+                      <th>Received</th>
+                      <th>Balance</th>
+                      <th>Payment</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
 
-          <div class="report-footer">
+                  <tbody>
+                    @for (row of filteredSalesReports; track row.id) {
+                      <tr>
+                        <td>
+                          <span class="date-cell">
+                            <i class="bi bi-calendar3"></i>
+                            {{ formatDate(row.date) }}
+                          </span>
+                        </td>
+                        <td>
+                          <strong class="invoice-number">
+                            {{ row.invoice }}
+                          </strong>
+                        </td>
+                        <td>
+                          <div class="customer-cell">
+                            <div class="customer-icon">
+                              <i class="bi bi-person"></i>
+                            </div>
+                            <span>{{ row.customer }}</span>
+                          </div>
+                        </td>
+                        <td>
+                          <strong class="amount">
+                            {{ formatCurrency(row.amount) }}
+                          </strong>
+                        </td>
+                        <td>{{ formatCurrency(row.received) }}</td>
+                        <td>{{ formatCurrency(row.balance) }}</td>
+                        <td>
+                          <span
+                            class="payment-badge"
+                            [ngClass]="getPaymentClass(row.payment)">
+                            {{ row.payment }}
+                          </span>
+                        </td>
+                        <td>
+                          <span
+                            class="status-badge"
+                            [ngClass]="getStatusClass(row.status)">
+                            {{ row.status }}
+                          </span>
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              } @else {
+                <div class="empty-state">
+                  <div class="empty-icon">
+                    <i class="bi bi-search"></i>
+                  </div>
+                  <h3>No sales records found</h3>
+                  <p>Try changing your date or search filters.</p>
+                </div>
+              }
 
-            <span>
-              Showing {{ filteredSalesReports.length }}
-              of {{ totalTransactions }} transactions
-            </span>
+            </div>
 
-            <span>
-              Completed Sales:
-              <strong>{{ formatCurrency(totalSales) }}</strong>
-            </span>
+            <div class="report-footer">
+              <span>
+                Showing {{ filteredSalesReports.length }} transactions
+              </span>
+              <span>
+                Total Sales:
+                <strong>{{ formatCurrency(totalSales) }}</strong>
+              </span>
+            </div>
 
-          </div>
+          </section>
+        }
 
-        </section>
+        <!-- REVENUE REPORT -->
+        @else if (selectedReport === 'Revenue Report') {
+
+          <section class="report-card">
+
+            <div class="section-header">
+              <div class="section-title">
+                <div class="section-icon">
+                  <i class="bi bi-cash-stack"></i>
+                </div>
+                <div>
+                  <h3>Revenue Overview</h3>
+                  <p>Revenue, collections and outstanding payments</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="table-wrapper">
+              @if (filteredCollectionReports.length > 0) {
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Date</th>
+                      <th>Payment No.</th>
+                      <th>Invoice</th>
+                      <th>Customer</th>
+                      <th>Method</th>
+                      <th>Amount Received</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (row of filteredCollectionReports; track row.id) {
+                      <tr>
+                        <td>{{ formatDate(row.date) }}</td>
+                        <td><strong>{{ row.paymentNumber }}</strong></td>
+                        <td>{{ row.invoice }}</td>
+                        <td>{{ row.customer }}</td>
+                        <td>
+                          <span
+                            class="payment-badge"
+                            [ngClass]="getPaymentClass(row.method)">
+                            {{ row.method }}
+                          </span>
+                        </td>
+                        <td>
+                          <strong class="amount">
+                            {{ formatCurrency(row.amount) }}
+                          </strong>
+                        </td>
+                        <td>
+                          <span
+                            class="status-badge"
+                            [ngClass]="getStatusClass(row.status)">
+                            {{ row.status }}
+                          </span>
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              } @else {
+                <div class="empty-state">
+                  <div class="empty-icon">
+                    <i class="bi bi-cash-stack"></i>
+                  </div>
+                  <h3>No revenue records found</h3>
+                  <p>There are no payment records for this period.</p>
+                </div>
+              }
+            </div>
+
+            <div class="report-footer">
+              <span>
+                Payment records: {{ filteredCollectionReports.length }}
+              </span>
+              <span>
+                Collected:
+                <strong>{{ formatCurrency(totalCollectionForPeriod) }}</strong>
+              </span>
+            </div>
+
+          </section>
+        }
+
+        <!-- COLLECTION REPORT -->
+        @else if (selectedReport === 'Collection Report') {
+
+          <section class="report-card">
+
+            <div class="section-header">
+              <div class="section-title">
+                <div class="section-icon">
+                  <i class="bi bi-wallet2"></i>
+                </div>
+                <div>
+                  <h3>Collection Transactions</h3>
+                  <p>Actual payments received within the selected period</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="table-wrapper">
+
+              @if (filteredCollectionReports.length > 0) {
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Date</th>
+                      <th>Payment No.</th>
+                      <th>Invoice</th>
+                      <th>Customer</th>
+                      <th>Payment Method</th>
+                      <th>Reference</th>
+                      <th>Amount Collected</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+
+                  <tbody>
+                    @for (row of filteredCollectionReports; track row.id) {
+                      <tr>
+                        <td>
+                          <span class="date-cell">
+                            <i class="bi bi-calendar3"></i>
+                            {{ formatDate(row.date) }}
+                          </span>
+                        </td>
+                        <td>
+                          <strong class="invoice-number">
+                            {{ row.paymentNumber }}
+                          </strong>
+                        </td>
+                        <td>{{ row.invoice }}</td>
+                        <td>
+                          <div class="customer-cell">
+                            <div class="customer-icon">
+                              <i class="bi bi-person"></i>
+                            </div>
+                            <span>{{ row.customer }}</span>
+                          </div>
+                        </td>
+                        <td>
+                          <span
+                            class="payment-badge"
+                            [ngClass]="getPaymentClass(row.method)">
+                            {{ row.method }}
+                          </span>
+                        </td>
+                        <td>{{ row.reference }}</td>
+                        <td>
+                          <strong class="amount">
+                            {{ formatCurrency(row.amount) }}
+                          </strong>
+                        </td>
+                        <td>
+                          <span
+                            class="status-badge"
+                            [ngClass]="getStatusClass(row.status)">
+                            {{ row.status }}
+                          </span>
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              } @else {
+                <div class="empty-state">
+                  <div class="empty-icon">
+                    <i class="bi bi-wallet2"></i>
+                  </div>
+                  <h3>No collection records found</h3>
+                  <p>Try another date range or payment method.</p>
+                </div>
+              }
+
+            </div>
+
+            <div class="report-footer">
+              <span>
+                Showing {{ filteredCollectionReports.length }} records
+              </span>
+              <span>
+                Total Collected:
+                <strong>{{ formatCurrency(totalCollectionForPeriod) }}</strong>
+              </span>
+            </div>
+
+          </section>
+        }
+
+        <!-- INVENTORY REPORT -->
+        @else if (selectedReport === 'Inventory Report') {
+
+          <section class="report-card">
+
+            <div class="section-header">
+              <div class="section-title">
+                <div class="section-icon">
+                  <i class="bi bi-box-seam"></i>
+                </div>
+                <div>
+                  <h3>Inventory Overview</h3>
+                  <p>Current medicine stock and inventory valuation</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="table-wrapper">
+
+              @if (filteredInventoryReports.length > 0) {
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Code</th>
+                      <th>Medicine</th>
+                      <th>Category</th>
+                      <th>Quantity</th>
+                      <th>Unit</th>
+                      <th>Reorder Level</th>
+                      <th>Cost Price</th>
+                      <th>Stock Value</th>
+                      <th>Expiry Date</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+
+                  <tbody>
+                    @for (row of filteredInventoryReports; track row.id) {
+                      <tr>
+                        <td><strong>{{ row.code }}</strong></td>
+                        <td>{{ row.name }}</td>
+                        <td>{{ row.category }}</td>
+                        <td>{{ formatNumber(row.quantity) }}</td>
+                        <td>{{ row.unit }}</td>
+                        <td>{{ row.reorderLevel }}</td>
+                        <td>{{ formatCurrency(row.costPrice) }}</td>
+                        <td>
+                          <strong class="amount">
+                            {{ formatCurrency(row.stockValue) }}
+                          </strong>
+                        </td>
+                        <td>{{ row.expiryDate || '-' }}</td>
+                        <td>
+                          <span
+                            class="status-badge"
+                            [ngClass]="getStatusClass(row.status)">
+                            {{ row.status }}
+                          </span>
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              } @else {
+                <div class="empty-state">
+                  <div class="empty-icon">
+                    <i class="bi bi-box-seam"></i>
+                  </div>
+                  <h3>No medicines found</h3>
+                  <p>There are no inventory records matching your search.</p>
+                </div>
+              }
+
+            </div>
+
+            <div class="report-footer">
+              <span>
+                Medicines: {{ filteredInventoryReports.length }}
+              </span>
+              <span>
+                Current Stock Value:
+                <strong>{{ formatCurrency(totalInventoryValue) }}</strong>
+              </span>
+            </div>
+
+          </section>
+        }
+
+        <!-- STOCK TAKING REPORT -->
+        @else if (selectedReport === 'Stock Taking Report') {
+
+          <section class="report-card">
+
+            <div class="section-header">
+              <div class="section-title">
+                <div class="section-icon">
+                  <i class="bi bi-clipboard-check"></i>
+                </div>
+                <div>
+                  <h3>Stock Taking Records</h3>
+                  <p>System stock compared with physical stock</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="table-wrapper">
+
+              @if (filteredStockTakingReports.length > 0) {
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Date</th>
+                      <th>Session</th>
+                      <th>Medicine</th>
+                      <th>Code</th>
+                      <th>System Stock</th>
+                      <th>Physical Stock</th>
+                      <th>Variance</th>
+                      <th>Item Status</th>
+                      <th>Session Status</th>
+                    </tr>
+                  </thead>
+
+                  <tbody>
+                    @for (row of filteredStockTakingReports; track row.id) {
+                      <tr>
+                        <td>{{ formatDate(row.date) }}</td>
+                        <td>ST-{{ row.sessionId }}</td>
+                        <td>{{ row.medicine }}</td>
+                        <td>{{ row.code }}</td>
+                        <td>{{ row.systemStock }}</td>
+                        <td>
+                          {{ row.physicalStock === null ? 'Not Counted' : row.physicalStock }}
+                        </td>
+                        <td>
+                          <strong
+                            [class.variance-negative]="(row.variance ?? 0) < 0"
+                            [class.variance-positive]="(row.variance ?? 0) > 0"
+                            [class.variance-zero]="row.variance === 0">
+                            {{ row.variance === null ? '-' : row.variance }}
+                          </strong>
+                        </td>
+                        <td>
+                          <span
+                            class="status-badge"
+                            [ngClass]="getStatusClass(row.status)">
+                            {{ row.status }}
+                          </span>
+                        </td>
+                        <td>
+                          <span
+                            class="status-badge"
+                            [ngClass]="getStatusClass(row.sessionStatus)">
+                            {{ row.sessionStatus }}
+                          </span>
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              } @else {
+                <div class="empty-state">
+                  <div class="empty-icon">
+                    <i class="bi bi-clipboard-data"></i>
+                  </div>
+                  <h3>No stock taking records found</h3>
+                  <p>Try changing your date range or search criteria.</p>
+                </div>
+              }
+
+            </div>
+
+            <div class="report-footer">
+              <span>
+                Showing {{ filteredStockTakingReports.length }} items
+              </span>
+              <span>
+                Sessions: <strong>{{ stockTakingCount }}</strong>
+              </span>
+            </div>
+
+          </section>
+        }
 
       }
 
-
-      <!-- REVENUE REPORT -->
-
-      @else if (selectedReport === 'Revenue Report') {
-
-        <section class="report-card">
-
-          <div class="section-header">
-
-            <div class="section-title">
-
-              <div class="section-icon">
-                <i class="bi bi-cash-stack"></i>
-              </div>
-
-              <div>
-                <h3>Revenue Overview</h3>
-                <p>Pharmacy revenue and payment performance</p>
-              </div>
-
-            </div>
-
-          </div>
-
-          <div class="report-placeholder">
-
-            <div class="placeholder-icon">
-              <i class="bi bi-cash-coin"></i>
-            </div>
-
-            <h3>Revenue Report</h3>
-
-            <p>
-              This section is ready for revenue data integration.
-              Revenue records, payment methods, daily collections
-              and outstanding balances will appear here.
-            </p>
-
-            <span class="integration-label">
-              Backend integration pending
-            </span>
-
-          </div>
-
-        </section>
-
-      }
-
-
-      <!-- INVENTORY REPORT -->
-
-      @else if (selectedReport === 'Inventory Report') {
-
-        <section class="report-card">
-
-          <div class="section-header">
-
-            <div class="section-title">
-
-              <div class="section-icon">
-                <i class="bi bi-box-seam"></i>
-              </div>
-
-              <div>
-                <h3>Inventory Overview</h3>
-                <p>Current pharmacy stock and inventory status</p>
-              </div>
-
-            </div>
-
-          </div>
-
-          <div class="report-placeholder">
-
-            <div class="placeholder-icon">
-              <i class="bi bi-boxes"></i>
-            </div>
-
-            <h3>Inventory Report</h3>
-
-            <p>
-              This section is ready for inventory data integration.
-              Product quantities, stock value, low-stock items
-              and expired products will appear here.
-            </p>
-
-            <span class="integration-label">
-              Backend integration pending
-            </span>
-
-          </div>
-
-        </section>
-
-      }
-
-
-      <!-- STOCK TAKING REPORT -->
-
-      @else if (selectedReport === 'Stock Taking Report') {
-
-        <section class="report-card">
-
-          <div class="section-header">
-
-            <div class="section-title">
-
-              <div class="section-icon">
-                <i class="bi bi-clipboard-check"></i>
-              </div>
-
-              <div>
-                <h3>Stock Taking Overview</h3>
-                <p>Stock count and inventory reconciliation</p>
-              </div>
-
-            </div>
-
-          </div>
-
-          <div class="report-placeholder">
-
-            <div class="placeholder-icon">
-              <i class="bi bi-clipboard-data"></i>
-            </div>
-
-            <h3>Stock Taking Report</h3>
-
-            <p>
-              This section is ready for stock taking data integration.
-              Physical stock counts, system quantities, variances
-              and stock adjustments will appear here.
-            </p>
-
-            <span class="integration-label">
-              Backend integration pending
-            </span>
-
-          </div>
-
-        </section>
-
-      }
-
-
-      <!-- REPORT INFORMATION -->
-
+      <!-- INFORMATION -->
       <section class="info-card no-print">
-
         <div class="info-icon">
           <i class="bi bi-info-circle"></i>
         </div>
-
         <div>
           <strong>Reports Information</strong>
-
           <p>
-            Reports help you monitor pharmacy sales, revenue,
-            inventory, stock taking and other operational activities.
-            Connect this module to your backend to load real-time data.
+            Reports are loaded from the MEDICS database.
+            Collection totals use actual received payments.
+            Refunded payments are displayed separately and are not
+            included in the collection total.
           </p>
         </div>
-
       </section>
 
     </main>
 
   </div>
-
 </div>

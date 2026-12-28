@@ -5,9 +5,6 @@ import { authGuard } from './core/guards/auth.guard';
 
 export const routes: Routes = [
 
-  // ==========================================
-  // LOGIN
-  // ==========================================
   {
     path: 'login',
     loadComponent: () =>
@@ -15,46 +12,34 @@ export const routes: Routes = [
         .then(m => m.Login)
   },
 
-  // ==========================================
-  // DEFAULT REDIRECT
-  // ==========================================
   {
     path: '',
     pathMatch: 'full',
     redirectTo: 'login'
   },
 
-  // ==========================================
-  // MAIN DASHBOARD
-  // ==========================================
   {
     path: 'dashboard',
     canActivate: [authGuard, permissionGuard],
-    data: { permission: 'dashboard.view' },
+    data: { permission: 'accounts.dashboard_view' },
     loadComponent: () =>
       import('./features/dashboard/dashboard')
         .then(m => m.Dashboard)
   },
 
-  // ==========================================
-  // STORAGE
-  // ==========================================
   {
     path: 'storage',
     canActivate: [authGuard, permissionGuard],
-    data: { permission: 'storage.view' },
+    data: { permission: 'accounts.storage_view' },
     loadComponent: () =>
       import('./features/storage/storage')
         .then(m => m.Storage)
   },
 
-  // ==========================================
-  // POS
-  // ==========================================
   {
     path: 'pos',
     canActivate: [authGuard, permissionGuard],
-    data: { permission: 'pos.view' },
+    data: { permission: 'accounts.billing_view' },
     loadComponent: () =>
       import('./features/pos/pos')
         .then(m => m.Pos),
@@ -80,62 +65,44 @@ export const routes: Routes = [
     ]
   },
 
-  // ==========================================
-  // REPORTS
-  // ==========================================
   {
     path: 'reports',
-    canActivate: [authGuard],
+    canActivate: [authGuard, permissionGuard],
+    data: { permission: 'accounts.reports_view' },
     loadComponent: () =>
       import('./features/reports/reports')
         .then(m => m.Reports)
   },
 
-  // ==========================================
-  // USER MANAGEMENT
-  // ==========================================
   {
     path: 'user-management',
     canActivate: [authGuard, permissionGuard],
-    data: { permission: 'users.view' },
-
+    data: { permission: 'accounts.users_view' },
     loadComponent: () =>
       import('./features/user-management/user-management')
         .then(m => m.UserManagement),
 
     children: [
-
-      // Default page: Employee Manager
       {
         path: '',
         pathMatch: 'full',
         redirectTo: 'employee-manager'
       },
-
-      // ==========================================
-      // EMPLOYEE MANAGER
-      // ==========================================
       {
         path: 'employee-manager',
         loadComponent: () =>
           import('./features/employee-manager/employee-manager')
             .then(m => m.EmployeeManager)
       },
-
-      // ==========================================
-      // OLD USERS URL - BACKWARD COMPATIBILITY
-      // ==========================================
       {
         path: 'users',
         pathMatch: 'full',
         redirectTo: 'employee-manager'
       },
-
-      // ==========================================
-      // ROLES & PERMISSIONS
-      // ==========================================
       {
         path: 'roles-permissions',
+        canActivate: [authGuard, permissionGuard],
+        data: { permission: 'accounts.roles_view' },
         loadComponent: () =>
           import('./features/roles-permissions/roles-permissions')
             .then(m => m.RolesPermissions)
@@ -143,33 +110,24 @@ export const routes: Routes = [
     ]
   },
 
-  // ==========================================
-  // ADMINISTRATION
-  // ==========================================
   {
     path: 'administration',
     canActivate: [authGuard, permissionGuard],
-    data: { permission: 'administration.view' },
+    data: { permission: 'accounts.administration_view' },
     loadComponent: () =>
       import('./features/administration/administration')
         .then(m => m.Administration)
   },
 
-  // ==========================================
-  // SYSTEM SETTINGS
-  // ==========================================
   {
     path: 'administration/system-settings',
     canActivate: [authGuard, permissionGuard],
-    data: { permission: 'administration.view' },
+    data: { permission: 'accounts.settings_view' },
     loadComponent: () =>
       import('./features/administration/system-settings/system-settings')
         .then(m => m.SystemSettings)
   },
 
-  // ==========================================
-  // PAGE NOT FOUND
-  // ==========================================
   {
     path: '**',
     redirectTo: 'login'

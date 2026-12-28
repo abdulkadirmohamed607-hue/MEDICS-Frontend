@@ -1,3 +1,4 @@
+
 import { inject } from '@angular/core';
 import {
   ActivatedRouteSnapshot,
@@ -17,21 +18,22 @@ export const permissionGuard: CanActivateFn = (
   const requiredPermission =
     route.data['permission'] as string | undefined;
 
-  // No permission required
   if (!requiredPermission) {
     return true;
   }
 
-  // Check permission
   if (permissionService.hasPermission(requiredPermission)) {
     return true;
   }
 
-  // Access denied
   console.warn(
     `Access denied. Required permission: ${requiredPermission}`
   );
 
-  // Redirect user to dashboard
+  // Prevent redirect loop when dashboard permission is missing.
+  if (route.routeConfig?.path === 'dashboard') {
+    return router.createUrlTree(['/login']);
+  }
+
   return router.createUrlTree(['/dashboard']);
 };

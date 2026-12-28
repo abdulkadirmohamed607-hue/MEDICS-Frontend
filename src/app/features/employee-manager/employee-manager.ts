@@ -1,6 +1,10 @@
 
-import { CommonModule } from '@angular/common';
-import { Component, inject } from '@angular/core';
+import { CommonModule, isPlatformBrowser } from '@angular/common';
+import {
+  Component,
+  inject,
+  PLATFORM_ID
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
 import { User } from '../../core/models/user';
@@ -9,10 +13,56 @@ import { Role } from '../../core/models/role';
 import { UserManagementService } from '../../core/services/user-management.service';
 import { RoleService } from '../../core/services/role.service';
 
+// =========================================================
+// TYPES
+// =========================================================
+
+interface EmployeeView extends Omit<User, 'expiryTime'> {
+  middleName?: string;
+  photo?: string;
+  signature?: string;
+  expiryTime?: string;
+  expiryFormat?: string;
+}
+
+interface EmployeeForm {
+  username: string;
+  email: string;
+  firstName: string;
+  middleName: string;
+  lastName: string;
+  phoneNumber: string;
+  expiryTime: number | null;
+  expiryFormat: string;
+  roleId: number | null;
+  photo: string;
+  signature: string;
+  password: string;
+  confirmPassword: string;
+}
+
+interface EditEmployeeForm {
+  username: string;
+  email: string;
+  firstName: string;
+  middleName: string;
+  lastName: string;
+  phoneNumber: string;
+  expiryTime: number | null;
+  expiryFormat: string;
+  roleId: number | null;
+  photo: string;
+  password: string;
+  confirmPassword: string;
+}
+
 @Component({
   selector: 'app-employee-manager',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [
+    CommonModule,
+    FormsModule
+  ],
   templateUrl: './employee-manager.html',
   styleUrl: './employee-manager.css'
 })
@@ -20,834 +70,210 @@ export class EmployeeManager {
 
   private readonly userService = inject(UserManagementService);
   private readonly roleService = inject(RoleService);
+  private readonly platformId = inject(PLATFORM_ID);
 
-  // ==========================================
-  // AVAILABLE ROLES
-  // ==========================================
+  // =========================================================
+  // DATA
+  // =========================================================
+
+  get employees(): EmployeeView[] {
+    return this.userService.users() as EmployeeView[];
+  }
 
   get roles(): Role[] {
     return this.roleService.getRoles();
   }
 
-  // ==========================================
-  // EMPLOYEE LIST
-  // ==========================================
+  editingEmployee: EmployeeView | null = null;
 
-  get employees(): User[] {
-    return this.userService.users();
+  // =========================================================
+  // MODALS
+  // =========================================================
+
+  showRegistrationModal = false;
+  showEditModal = false;
+
+  // =========================================================
+  // LOADING STATES
+  // =========================================================
+
+  registrationLoading = false;
+  editLoading = false;
+
+  // =========================================================
+  // MESSAGES
+  // =========================================================
+
+  registrationSuccess = '';
+  registrationError = '';
+  editError = '';
+
+  // =========================================================
+  // REGISTRATION FORM
+  // =========================================================
+
+  employeeForm: EmployeeForm = this.createEmptyEmployeeForm();
+
+  private createEmptyEmployeeForm(): EmployeeForm {
+    return {
+      username: '',
+      email: '',
+      firstName: '',
+      middleName: '',
+      lastName: '',
+      phoneNumber: '',
+      expiryTime: null,
+      expiryFormat: 'Days',
+      roleId: null,
+      photo: '',
+      signature: '',
+      password: '',
+      confirmPassword: ''
+    };
   }
+
+  // =========================================================
+  // EDIT FORM
+  // =========================================================
+
+  editEmployeeForm: EditEmployeeForm = this.createEmptyEditForm();
+
+  private createEmptyEditForm(): EditEmployeeForm {
+    return {
+      username: '',
+      email: '',
+      firstName: '',
+      middleName: '',
+      lastName: '',
+      phoneNumber: '',
+      expiryTime: null,
+      expiryFormat: 'Days',
+      roleId: null,
+      photo: '',
+      password: '',
+      confirmPassword: ''
+    };
+  }
+
+  // =========================================================
+  // FILTERS
+  // =========================================================
 
   searchName = '';
   selectedStatus = 'all';
   selectedSignature = 'all';
   selectedPrivileges = 'all';
 
+  // =========================================================
+  // PAGINATION
+  // =========================================================
+
   currentPage = 1;
   pageSize = 10;
 
-  // ==========================================
-  // REGISTRATION MODAL
-  // ==========================================
+  get filteredEmployees(): EmployeeView[] {
 
-  showRegistrationModal = false;
+    let result = [...this.employees];
 
-  registrationError = '';
-  registrationSuccess = '';
+    const search = this.searchName.trim().toLowerCase();
 
-  employeeForm = this.emptyEmployeeForm();
+    if (search) {
+      result = result.filter(employee => {
 
-  private emptyEmployeeForm() {
-    return {
-      username: '',
-      firstName: '',
-      middleName: '',
-      lastName: '',
-      phoneNumber: '',
-      expiryTime: '',
-      expiryFormat: 'Years',
-      password: '',
-      confirmPassword: '',
-      photo: '',
-      signature: '',
-      roleId: null as number | null
-    };
-  }
+        const fullName = this.getFullName(employee).toLowerCase();
+        const username = (employee.username ?? '').toLowerCase();
+        const employeeId = String(employee.id);
 
-  openRegistrationModal(): void {
-
-    this.registrationError = '';
-    this.registrationSuccess = '';
-
-    this.employeeForm = this.emptyEmployeeForm();
-
-    this.signatureDrawing = false;
-    this.signatureHasContent = false;
-
-    this.showRegistrationModal = true;
-  }
-
-  closeRegistrationModal(): void {
-
-    this.showRegistrationModal = false;
-    this.registrationError = '';
-    this.signatureDrawing = false;
-  }
-
-  // ==========================================
-  // REGISTRATION PHOTO UPLOAD
-  // ==========================================
-
-  onPhotoSelected(event: Event): void {
-
-    const input = event.target as HTMLInputElement;
-    const file = input.files?.[0];
-
-    if (!file) return;
-
-    if (!file.type.startsWith('image/')) {
-
-      this.registrationError =
-        'Please select a valid image file.';
-
-      input.value = '';
-      return;
-    }
-
-    if (file.size > 5 * 1024 * 1024) {
-
-      this.registrationError =
-        'Photo size must not exceed 5 MB.';
-
-      input.value = '';
-      return;
-    }
-
-    const reader = new FileReader();
-
-    reader.onload = () => {
-
-      this.employeeForm.photo = String(reader.result);
-      this.registrationError = '';
-
-    };
-
-    reader.onerror = () => {
-
-      this.registrationError =
-        'Unable to read the selected photo.';
-
-    };
-
-    reader.readAsDataURL(file);
-  }
-
-  removePhoto(): void {
-    this.employeeForm.photo = '';
-  }
-
-  // ==========================================
-  // SIGNATURE CAPTURE
-  // ==========================================
-
-  signatureDrawing = false;
-
-  private signatureHasContent = false;
-
-  startSignature(
-    event: PointerEvent,
-    canvas: HTMLCanvasElement
-  ): void {
-
-    const context = canvas.getContext('2d');
-
-    if (!context) return;
-
-    event.preventDefault();
-
-    this.signatureDrawing = true;
-
-    canvas.setPointerCapture(event.pointerId);
-
-    const rect = canvas.getBoundingClientRect();
-
-    const scaleX = canvas.width / rect.width;
-    const scaleY = canvas.height / rect.height;
-
-    context.beginPath();
-
-    context.moveTo(
-      (event.clientX - rect.left) * scaleX,
-      (event.clientY - rect.top) * scaleY
-    );
-
-    context.lineWidth = 2;
-    context.lineCap = 'round';
-    context.lineJoin = 'round';
-    context.strokeStyle = '#123263';
-  }
-
-  drawSignature(
-    event: PointerEvent,
-    canvas: HTMLCanvasElement
-  ): void {
-
-    if (!this.signatureDrawing) return;
-
-    const context = canvas.getContext('2d');
-
-    if (!context) return;
-
-    const rect = canvas.getBoundingClientRect();
-
-    const scaleX = canvas.width / rect.width;
-    const scaleY = canvas.height / rect.height;
-
-    context.lineTo(
-      (event.clientX - rect.left) * scaleX,
-      (event.clientY - rect.top) * scaleY
-    );
-
-    context.stroke();
-
-    this.signatureHasContent = true;
-  }
-
-  stopSignature(): void {
-    this.signatureDrawing = false;
-  }
-
-  saveSignature(canvas: HTMLCanvasElement): void {
-
-    if (!this.signatureHasContent) {
-
-      this.registrationError =
-        'Please draw the employee signature first.';
-
-      return;
-    }
-
-    this.employeeForm.signature =
-      canvas.toDataURL('image/png');
-
-    this.registrationError = '';
-  }
-
-  clearSignature(canvas: HTMLCanvasElement): void {
-
-    const context = canvas.getContext('2d');
-
-    context?.clearRect(
-      0,
-      0,
-      canvas.width,
-      canvas.height
-    );
-
-    this.employeeForm.signature = '';
-    this.signatureHasContent = false;
-    this.signatureDrawing = false;
-    this.registrationError = '';
-  }
-
-  // ==========================================
-  // REGISTER EMPLOYEE
-  // ==========================================
-
-  registerEmployee(): void {
-
-    this.registrationError = '';
-    this.registrationSuccess = '';
-
-    const form = this.employeeForm;
-
-    if (
-      !form.username.trim() ||
-      !form.firstName.trim() ||
-      !form.lastName.trim() ||
-      !form.phoneNumber.trim() ||
-      !form.expiryTime.trim() ||
-      !form.expiryFormat
-    ) {
-
-      this.registrationError =
-        'Please fill in all required fields.';
-
-      return;
-    }
-
-    const expiryValue = Number(form.expiryTime);
-
-    if (
-      !Number.isFinite(expiryValue) ||
-      expiryValue <= 0
-    ) {
-
-      this.registrationError =
-        'Expiry time must be greater than zero.';
-
-      return;
-    }
-
-    if (
-      this.userService.usernameExists(
-        form.username.trim()
-      )
-    ) {
-
-      this.registrationError =
-        'This username is already registered.';
-
-      return;
-    }
-
-    if (!form.password || !form.confirmPassword) {
-
-      this.registrationError =
-        'Password and Confirm Password are required.';
-
-      return;
-    }
-
-    if (form.password !== form.confirmPassword) {
-
-      this.registrationError =
-        'Password and Confirm Password do not match.';
-
-      return;
-    }
-
-    if (form.password.length < 8) {
-
-      this.registrationError =
-        'Password must contain at least 8 characters.';
-
-      return;
-    }
-
-    // Validate selected role.
-    if (form.roleId === null) {
-
-      this.registrationError =
-        'Please select an employee role.';
-
-      return;
-    }
-
-    const selectedRole =
-      this.roleService.getRoleById(Number(form.roleId));
-
-    if (!selectedRole) {
-
-      this.registrationError =
-        'Selected role could not be found. Please select another role.';
-
-      return;
-    }
-
-    const newEmployee: User = {
-
-      id: this.userService.getNextUserId(),
-
-      username: form.username.trim(),
-
-      email: '',
-
-      firstName: form.firstName.trim(),
-
-      middleName:
-        form.middleName.trim() || undefined,
-
-      lastName: form.lastName.trim(),
-
-      phoneNumber: form.phoneNumber.trim(),
-
-      expiryTime: String(expiryValue),
-
-      expiryFormat: form.expiryFormat,
-
-      photo: form.photo || undefined,
-
-      signature: form.signature || undefined,
-
-      role: selectedRole,
-
-      permissions: [],
-
-      isActive: true
-    };
-
-    this.userService.addUser(newEmployee);
-
-    // Password is not saved in browser localStorage.
-    // Backend authentication is required for real login.
-
-    this.registrationSuccess =
-      `Employee registered successfully with the ${selectedRole.name} role.`;
-
-    this.showRegistrationModal = false;
-
-    this.clearFilters();
-  }
-
-  // ==========================================
-  // EDIT EMPLOYEE MODAL
-  // ==========================================
-
-  showEditModal = false;
-
-  editingEmployee: User | null = null;
-
-  editError = '';
-
-  editEmployeeForm = {
-    username: '',
-    firstName: '',
-    middleName: '',
-    lastName: '',
-    phoneNumber: '',
-    expiryTime: '',
-    expiryFormat: 'Years',
-    photo: '',
-    signature: '',
-    roleId: null as number | null
-  };
-
-  openEditEmployee(employee: User): void {
-
-    this.editingEmployee = employee;
-
-    this.editError = '';
-    this.registrationSuccess = '';
-
-    this.editEmployeeForm = {
-
-      username: employee.username || '',
-
-      firstName: employee.firstName || '',
-
-      middleName: employee.middleName || '',
-
-      lastName: employee.lastName || '',
-
-      phoneNumber: employee.phoneNumber || '',
-
-      expiryTime: employee.expiryTime || '',
-
-      expiryFormat: employee.expiryFormat || 'Years',
-
-      photo: employee.photo || '',
-
-      signature: employee.signature || '',
-
-      roleId: employee.role?.id ?? null
-    };
-
-    this.showEditModal = true;
-  }
-
-  closeEditModal(): void {
-
-    this.showEditModal = false;
-
-    this.editingEmployee = null;
-
-    this.editError = '';
-  }
-
-  // ==========================================
-  // SAVE EMPLOYEE CHANGES
-  // ==========================================
-
-  saveEmployeeChanges(): void {
-
-    if (!this.editingEmployee) return;
-
-    this.editError = '';
-
-    const form = this.editEmployeeForm;
-
-    if (
-      !form.username.trim() ||
-      !form.firstName.trim() ||
-      !form.lastName.trim() ||
-      !form.phoneNumber.trim() ||
-      !form.expiryTime.trim() ||
-      !form.expiryFormat
-    ) {
-
-      this.editError =
-        'Please fill in all required fields.';
-
-      return;
-    }
-
-    const expiryValue = Number(form.expiryTime);
-
-    if (
-      !Number.isFinite(expiryValue) ||
-      expiryValue <= 0
-    ) {
-
-      this.editError =
-        'Expiry time must be greater than zero.';
-
-      return;
-    }
-
-    if (
-      this.userService.usernameExists(
-        form.username.trim(),
-        this.editingEmployee.id
-      )
-    ) {
-
-      this.editError =
-        'This username is already registered.';
-
-      return;
-    }
-
-    // Validate selected role.
-    if (form.roleId === null) {
-
-      this.editError =
-        'Please select an employee role.';
-
-      return;
-    }
-
-    const selectedRole =
-      this.roleService.getRoleById(Number(form.roleId));
-
-    if (!selectedRole) {
-
-      this.editError =
-        'Selected role could not be found. Please select another role.';
-
-      return;
-    }
-
-    const updatedEmployee: User = {
-
-      // Preserve all existing employee properties.
-      ...this.editingEmployee,
-
-      username: form.username.trim(),
-
-      firstName: form.firstName.trim(),
-
-      middleName:
-        form.middleName.trim() || undefined,
-
-      lastName: form.lastName.trim(),
-
-      phoneNumber: form.phoneNumber.trim(),
-
-      expiryTime: String(expiryValue),
-
-      expiryFormat: form.expiryFormat,
-
-      photo: form.photo || undefined,
-
-      signature: form.signature || undefined,
-
-      // Update employee role.
-      role: selectedRole
-    };
-
-    this.userService.updateUser(updatedEmployee);
-
-    this.registrationSuccess =
-      `Employee information updated successfully. Role: ${selectedRole.name}.`;
-
-    this.closeEditModal();
-  }
-
-  // ==========================================
-  // EDIT EMPLOYEE PHOTO
-  // ==========================================
-
-  onEditPhotoSelected(event: Event): void {
-
-    const input = event.target as HTMLInputElement;
-    const file = input.files?.[0];
-
-    if (!file) return;
-
-    if (!file.type.startsWith('image/')) {
-
-      this.editError =
-        'Please select a valid image file.';
-
-      input.value = '';
-      return;
-    }
-
-    if (file.size > 5 * 1024 * 1024) {
-
-      this.editError =
-        'Photo size must not exceed 5 MB.';
-
-      input.value = '';
-      return;
-    }
-
-    const reader = new FileReader();
-
-    reader.onload = () => {
-
-      this.editEmployeeForm.photo = String(reader.result);
-      this.editError = '';
-
-    };
-
-    reader.onerror = () => {
-
-      this.editError =
-        'Unable to read the selected photo.';
-
-    };
-
-    reader.readAsDataURL(file);
-  }
-
-  removeEditPhoto(): void {
-    this.editEmployeeForm.photo = '';
-  }
-
-  // ==========================================
-  // ACTIVATE / DEACTIVATE EMPLOYEE
-  // ==========================================
-
-  toggleEmployeeStatus(): void {
-
-    if (!this.editingEmployee) return;
-
-    if (this.editingEmployee.id === 1) {
-
-      this.editError =
-        'The default System Administrator cannot be deactivated.';
-
-      return;
-    }
-
-    const currentlyActive =
-      this.editingEmployee.isActive;
-
-    const action = currentlyActive
-      ? 'deactivate'
-      : 'activate';
-
-    const confirmed = window.confirm(
-      `Are you sure you want to ${action} ${this.getFullName(this.editingEmployee)}?`
-    );
-
-    if (!confirmed) return;
-
-    const updatedEmployee: User = {
-
-      ...this.editingEmployee,
-
-      isActive: !currentlyActive
-    };
-
-    this.userService.updateUser(updatedEmployee);
-
-    this.editingEmployee = updatedEmployee;
-
-    this.registrationSuccess = currentlyActive
-      ? 'Employee deactivated successfully.'
-      : 'Employee activated successfully.';
-
-    this.editError = '';
-  }
-
-  // ==========================================
-  // FILTERING
-  // ==========================================
-
-  get filteredEmployees(): User[] {
-
-    const search =
-      this.searchName.trim().toLowerCase();
-
-    return this.employees.filter(user => {
-
-      const fullName =
-        this.getFullName(user).toLowerCase();
-
-      const matchesName =
-        !search || fullName.includes(search);
-
-      const matchesStatus =
-        this.selectedStatus === 'all' ||
-        (
-          this.selectedStatus === 'active' &&
-          user.isActive
-        ) ||
-        (
-          this.selectedStatus === 'inactive' &&
-          !user.isActive
+        return (
+          fullName.includes(search) ||
+          username.includes(search) ||
+          employeeId.includes(search)
         );
+      });
+    }
 
-      const hasSignature = !!user.signature;
+    if (this.selectedStatus === 'active') {
+      result = result.filter(employee => employee.isActive);
+    } else if (this.selectedStatus === 'inactive') {
+      result = result.filter(employee => !employee.isActive);
+    }
 
-      const matchesSignature =
-        this.selectedSignature === 'all' ||
-        (
-          this.selectedSignature === 'yes' &&
-          hasSignature
-        ) ||
-        (
-          this.selectedSignature === 'no' &&
-          !hasSignature
-        );
+    if (this.selectedSignature === 'yes') {
+      result = result.filter(employee => !!employee.signature);
+    } else if (this.selectedSignature === 'no') {
+      result = result.filter(employee => !employee.signature);
+    }
 
-      const hasPrivileges =
-        !!user.role ||
-        (user.permissions?.length ?? 0) > 0;
-
-      const matchesPrivileges =
-        this.selectedPrivileges === 'all' ||
-        (
-          this.selectedPrivileges === 'assigned' &&
-          hasPrivileges
-        ) ||
-        (
-          this.selectedPrivileges === 'not-assigned' &&
-          !hasPrivileges
-        );
-
-      return (
-        matchesName &&
-        matchesStatus &&
-        matchesSignature &&
-        matchesPrivileges
+    if (this.selectedPrivileges === 'assigned') {
+      result = result.filter(employee =>
+        !!employee.role &&
+        (employee.role.permissions?.length ?? 0) > 0
       );
-    });
+    } else if (this.selectedPrivileges === 'not-assigned') {
+      result = result.filter(employee =>
+        !employee.role ||
+        (employee.role.permissions?.length ?? 0) === 0
+      );
+    }
+
+    return result;
   }
-
-  // ==========================================
-  // TABLE DISPLAY
-  // ==========================================
-
-  getFullName(user: User): string {
-
-    return [
-      user.firstName,
-      user.middleName,
-      user.lastName
-    ]
-      .filter(Boolean)
-      .join(' ');
-  }
-
-  getEmployeeType(user: User): string {
-
-    return (
-      user.employeeType ||
-      user.designation ||
-      'Not specified'
-    );
-  }
-
-  getEmployeeNumber(user: User): string {
-
-    return (
-      user.employeeNumber ||
-      user.checkNumber ||
-      '—'
-    );
-  }
-
-  getEmployeeTitle(user: User): string {
-
-    return (
-      user.jobTitle ||
-      user.title ||
-      '—'
-    );
-  }
-
-  getUniqueIdentifier(user: User): string {
-
-    return (
-      user.uniqueIdentifier ||
-      user.pfNumber ||
-      user.mctNumber ||
-      '—'
-    );
-  }
-
-  getRoleName(user: User): string {
-
-    return user.role?.name || 'Not Assigned';
-  }
-
-  // ==========================================
-  // PAGINATION
-  // ==========================================
 
   get totalPages(): number {
-
     return Math.max(
       1,
-      Math.ceil(
-        this.filteredEmployees.length / this.pageSize
-      )
+      Math.ceil(this.filteredEmployees.length / this.pageSize)
     );
   }
 
-  get paginatedEmployees(): User[] {
+  get paginatedEmployees(): EmployeeView[] {
 
-    const startIndex =
-      (this.currentPage - 1) * this.pageSize;
+    const start = (this.currentPage - 1) * this.pageSize;
 
     return this.filteredEmployees.slice(
-      startIndex,
-      startIndex + this.pageSize
+      start,
+      start + this.pageSize
+    );
+  }
+
+  get firstRecord(): number {
+    return this.filteredEmployees.length === 0
+      ? 0
+      : (this.currentPage - 1) * this.pageSize + 1;
+  }
+
+  get lastRecord(): number {
+    return Math.min(
+      this.currentPage * this.pageSize,
+      this.filteredEmployees.length
     );
   }
 
   get pageNumbers(): number[] {
 
+    const total = this.totalPages;
     const pages: number[] = [];
 
-    const start = Math.max(
-      1,
-      this.currentPage - 2
-    );
+    const start = Math.max(1, this.currentPage - 2);
+    const end = Math.min(total, this.currentPage + 2);
 
-    const end = Math.min(
-      this.totalPages,
-      start + 4
-    );
-
-    for (
-      let page = start;
-      page <= end;
-      page++
-    ) {
+    for (let page = start; page <= end; page++) {
       pages.push(page);
     }
 
     return pages;
   }
 
-  get firstRecord(): number {
+  // =========================================================
+  // SIGNATURE DRAWING
+  // =========================================================
 
-    return this.filteredEmployees.length
-      ? (this.currentPage - 1) * this.pageSize + 1
-      : 0;
-  }
+  private signatureDrawing = false;
+  private signatureHasContent = false;
 
-  get lastRecord(): number {
-
-    return Math.min(
-      this.currentPage * this.pageSize,
-      this.filteredEmployees.length
-    );
-  }
+  // =========================================================
+  // FILTER METHODS
+  // =========================================================
 
   onFilterChange(): void {
     this.currentPage = 1;
@@ -863,110 +289,793 @@ export class EmployeeManager {
     this.currentPage = 1;
   }
 
+  // =========================================================
+  // PAGINATION METHODS
+  // =========================================================
+
+  firstPage(): void {
+    this.currentPage = 1;
+  }
+
+  previousPage(): void {
+    if (this.currentPage > 1) {
+      this.currentPage--;
+    }
+  }
+
+  nextPage(): void {
+    if (this.currentPage < this.totalPages) {
+      this.currentPage++;
+    }
+  }
+
+  lastPage(): void {
+    this.currentPage = this.totalPages;
+  }
+
   goToPage(page: number): void {
 
-    if (
-      page >= 1 &&
-      page <= this.totalPages
-    ) {
+    if (page >= 1 && page <= this.totalPages) {
       this.currentPage = page;
     }
   }
 
-  previousPage(): void {
-    this.goToPage(this.currentPage - 1);
+  // =========================================================
+  // EMPLOYEE DISPLAY HELPERS
+  // =========================================================
+
+  getFullName(employee: EmployeeView): string {
+
+    return [
+      employee.firstName,
+      employee.middleName,
+      employee.lastName
+    ]
+      .filter(value => !!value?.trim())
+      .join(' ');
   }
 
-  nextPage(): void {
-    this.goToPage(this.currentPage + 1);
+  getRoleName(employee: EmployeeView): string {
+    return employee.role?.name || 'Not Assigned';
   }
 
-  firstPage(): void {
-    this.goToPage(1);
+  // =========================================================
+  // REGISTRATION MODAL
+  // =========================================================
+
+  openRegistrationModal(): void {
+
+    this.employeeForm = this.createEmptyEmployeeForm();
+
+    this.registrationError = '';
+    this.registrationSuccess = '';
+
+    this.signatureDrawing = false;
+    this.signatureHasContent = false;
+
+    this.showRegistrationModal = true;
   }
 
-  lastPage(): void {
-    this.goToPage(this.totalPages);
+  closeRegistrationModal(): void {
+
+    if (this.registrationLoading) {
+      return;
+    }
+
+    this.showRegistrationModal = false;
+    this.registrationError = '';
   }
 
-  // ==========================================
-  // EXPORT EMPLOYEES TO CSV / EXCEL
-  // ==========================================
+  // =========================================================
+  // REGISTER EMPLOYEE
+  // =========================================================
+
+  async registerEmployee(): Promise<void> {
+
+    if (this.registrationLoading) {
+      return;
+    }
+
+    this.registrationError = '';
+    this.registrationSuccess = '';
+
+    const form = this.employeeForm;
+
+    const username = form.username.trim();
+    const email = form.email.trim();
+    const firstName = form.firstName.trim();
+    const lastName = form.lastName.trim();
+    const phoneNumber = form.phoneNumber.trim();
+
+    if (
+      !username ||
+      !email ||
+      !firstName ||
+      !lastName ||
+      !phoneNumber
+    ) {
+      this.registrationError =
+        'Please fill in all required employee information.';
+      return;
+    }
+
+    if (this.userService.usernameExists(username)) {
+      this.registrationError =
+        'This username is already registered.';
+      return;
+    }
+
+    if (
+      form.expiryTime === null ||
+      Number(form.expiryTime) <= 0
+    ) {
+      this.registrationError =
+        'Please enter a valid expiry time.';
+      return;
+    }
+
+    if (!form.roleId) {
+      this.registrationError =
+        'Please select an employee role.';
+      return;
+    }
+
+    if (form.password.length < 8) {
+      this.registrationError =
+        'Password must contain at least 8 characters.';
+      return;
+    }
+
+    if (form.password !== form.confirmPassword) {
+      this.registrationError =
+        'Passwords do not match.';
+      return;
+    }
+
+    const selectedRole = this.roleService.getRoleById(
+      Number(form.roleId)
+    );
+
+    if (!selectedRole) {
+      this.registrationError =
+        'The selected role could not be found. Please refresh roles and try again.';
+      return;
+    }
+
+    this.registrationLoading = true;
+
+    try {
+
+      const payload = {
+        username,
+        email,
+        first_name: firstName,
+        last_name: lastName,
+        password: form.password
+      };
+
+      await this.userService.addUser(
+        payload,
+        Number(form.roleId)
+      );
+
+      this.registrationSuccess =
+        `${firstName} ${lastName} has been registered successfully.`;
+
+      this.showRegistrationModal = false;
+
+      this.employeeForm = this.createEmptyEmployeeForm();
+
+      await this.userService.loadUsers();
+
+      this.currentPage = 1;
+
+    } catch (error: unknown) {
+
+      console.error('Employee registration failed:', error);
+
+      this.registrationError = this.getApiErrorMessage(
+        error,
+        'Unable to register employee. Please try again.'
+      );
+
+    } finally {
+
+      this.registrationLoading = false;
+
+    }
+  }
+
+  // =========================================================
+  // OPEN EDIT EMPLOYEE
+  // =========================================================
+
+  openEditEmployee(employee: EmployeeView): void {
+
+    this.editingEmployee = employee;
+
+    this.editEmployeeForm = {
+      username: employee.username ?? '',
+      email: employee.email ?? '',
+      firstName: employee.firstName ?? '',
+      middleName: employee.middleName ?? '',
+      lastName: employee.lastName ?? '',
+      phoneNumber: employee.phoneNumber ?? '',
+      expiryTime: employee.expiryTime
+        ? Number(employee.expiryTime)
+        : null,
+      expiryFormat: employee.expiryFormat ?? 'Days',
+      roleId: employee.role?.id ?? null,
+      photo: employee.photo ?? '',
+      password: '',
+      confirmPassword: ''
+    };
+
+    this.editError = '';
+    this.showEditModal = true;
+  }
+
+  closeEditModal(): void {
+
+    if (this.editLoading) {
+      return;
+    }
+
+    this.showEditModal = false;
+    this.editError = '';
+    this.editingEmployee = null;
+    this.editEmployeeForm = this.createEmptyEditForm();
+  }
+
+  // =========================================================
+  // SAVE EMPLOYEE CHANGES
+  // =========================================================
+
+  async saveEmployeeChanges(): Promise<void> {
+
+    if (this.editLoading || !this.editingEmployee) {
+      return;
+    }
+
+    this.editError = '';
+
+    const form = this.editEmployeeForm;
+    const original = this.editingEmployee;
+
+    const username = form.username.trim();
+    const email = form.email.trim();
+    const firstName = form.firstName.trim();
+    const lastName = form.lastName.trim();
+
+    if (!username || !firstName || !lastName) {
+      this.editError =
+        'Username, first name and last name are required.';
+      return;
+    }
+
+    if (!email) {
+      this.editError = 'Email is required.';
+      return;
+    }
+
+    if (
+      this.userService.usernameExists(username, original.id)
+    ) {
+      this.editError =
+        'This username is already used by another employee.';
+      return;
+    }
+
+    if (!form.roleId) {
+      this.editError = 'Please select an employee role.';
+      return;
+    }
+
+    const selectedRole = this.roleService.getRoleById(
+      Number(form.roleId)
+    );
+
+    if (!selectedRole) {
+      this.editError =
+        'The selected role could not be found. Please refresh roles and try again.';
+      return;
+    }
+
+    // =====================================================
+    // PASSWORD VALIDATION
+    // =====================================================
+
+    const password = form.password;
+    const confirmPassword = form.confirmPassword;
+
+    if (password || confirmPassword) {
+
+      if (password.length < 8) {
+        this.editError =
+          'Password must contain at least 8 characters.';
+        return;
+      }
+
+      if (password !== confirmPassword) {
+        this.editError =
+          'Password and confirmation password do not match.';
+        return;
+      }
+    }
+
+    this.editLoading = true;
+
+    try {
+
+      const updatedUser: User = {
+        ...original,
+        username,
+        email,
+        firstName,
+        lastName,
+        phoneNumber: form.phoneNumber.trim(),
+        isActive: original.isActive
+      } as User;
+
+      // Password is sent only when a new password is entered.
+      await this.userService.updateUser(
+        updatedUser,
+        Number(form.roleId),
+        password || undefined
+      );
+
+      await this.userService.loadUsers();
+
+      this.showEditModal = false;
+      this.editingEmployee = null;
+      this.editEmployeeForm = this.createEmptyEditForm();
+
+      this.registrationSuccess =
+        `${firstName} ${lastName} has been updated successfully.`;
+
+    } catch (error: unknown) {
+
+      console.error('Employee update failed:', error);
+
+      this.editError = this.getApiErrorMessage(
+        error,
+        'Unable to update employee information.'
+      );
+
+    } finally {
+
+      this.editLoading = false;
+
+    }
+  }
+
+  // =========================================================
+  // ACTIVATE / DEACTIVATE EMPLOYEE
+  // =========================================================
+
+  async toggleEmployeeStatus(): Promise<void> {
+
+    if (this.editLoading || !this.editingEmployee) {
+      return;
+    }
+
+    const employee = this.editingEmployee;
+    const newStatus = !employee.isActive;
+
+    const action = newStatus ? 'activate' : 'deactivate';
+
+    const confirmed = isPlatformBrowser(this.platformId)
+      ? window.confirm(
+          `Are you sure you want to ${action} ${this.getFullName(employee)}?`
+        )
+      : false;
+
+    if (!confirmed) {
+      return;
+    }
+
+    this.editLoading = true;
+    this.editError = '';
+
+    try {
+
+      const updatedUser: User = {
+        ...employee,
+        isActive: newStatus
+      } as User;
+
+      await this.userService.updateUser(updatedUser);
+
+      await this.userService.loadUsers();
+
+      const refreshedEmployee = this.userService.getUserById(
+        employee.id
+      );
+
+      if (refreshedEmployee) {
+        this.editingEmployee = refreshedEmployee as EmployeeView;
+      }
+
+      this.registrationSuccess =
+        `${this.getFullName(employee)} has been ${action}d successfully.`;
+
+    } catch (error: unknown) {
+
+      console.error('Employee status update failed:', error);
+
+      this.editError = this.getApiErrorMessage(
+        error,
+        `Unable to ${action} employee.`
+      );
+
+    } finally {
+
+      this.editLoading = false;
+
+    }
+  }
+
+  // =========================================================
+  // PHOTO UPLOAD - REGISTRATION
+  // =========================================================
+
+  onPhotoSelected(event: Event): void {
+
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+
+    if (!file) {
+      return;
+    }
+
+    if (!file.type.startsWith('image/')) {
+      this.registrationError =
+        'Please select a valid image file.';
+      input.value = '';
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      this.registrationError =
+        'Image size must not exceed 5 MB.';
+      input.value = '';
+      return;
+    }
+
+    this.readImageFile(file, image => {
+      this.employeeForm.photo = image;
+      this.registrationError = '';
+    });
+
+    input.value = '';
+  }
+
+  removePhoto(): void {
+    this.employeeForm.photo = '';
+  }
+
+  // =========================================================
+  // PHOTO UPLOAD - EDIT
+  // =========================================================
+
+  onEditPhotoSelected(event: Event): void {
+
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+
+    if (!file) {
+      return;
+    }
+
+    if (!file.type.startsWith('image/')) {
+      this.editError =
+        'Please select a valid image file.';
+      input.value = '';
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      this.editError =
+        'Image size must not exceed 5 MB.';
+      input.value = '';
+      return;
+    }
+
+    this.readImageFile(file, image => {
+      this.editEmployeeForm.photo = image;
+      this.editError = '';
+    });
+
+    input.value = '';
+  }
+
+  removeEditPhoto(): void {
+    this.editEmployeeForm.photo = '';
+  }
+
+  // =========================================================
+  // READ IMAGE FILE
+  // =========================================================
+
+  private readImageFile(
+    file: File,
+    callback: (result: string) => void
+  ): void {
+
+    const reader = new FileReader();
+
+    reader.onload = () => {
+
+      if (typeof reader.result === 'string') {
+        callback(reader.result);
+      }
+
+    };
+
+    reader.onerror = () => {
+
+      this.registrationError =
+        'Unable to read the selected image.';
+
+    };
+
+    reader.readAsDataURL(file);
+  }
+
+  // =========================================================
+  // SIGNATURE - START DRAWING
+  // =========================================================
+
+  startSignature(
+    event: PointerEvent,
+    canvas: HTMLCanvasElement
+  ): void {
+
+    event.preventDefault();
+
+    const context = canvas.getContext('2d');
+
+    if (!context) {
+      return;
+    }
+
+    this.signatureDrawing = true;
+    this.signatureHasContent = true;
+
+    const position = this.getCanvasPosition(event, canvas);
+
+    context.beginPath();
+    context.moveTo(position.x, position.y);
+
+    context.lineWidth = 2.5;
+    context.lineCap = 'round';
+    context.lineJoin = 'round';
+    context.strokeStyle = '#123263';
+
+    if (canvas.setPointerCapture) {
+      canvas.setPointerCapture(event.pointerId);
+    }
+  }
+
+  // =========================================================
+  // SIGNATURE - DRAW
+  // =========================================================
+
+  drawSignature(
+    event: PointerEvent,
+    canvas: HTMLCanvasElement
+  ): void {
+
+    if (!this.signatureDrawing) {
+      return;
+    }
+
+    const context = canvas.getContext('2d');
+
+    if (!context) {
+      return;
+    }
+
+    const position = this.getCanvasPosition(event, canvas);
+
+    context.lineTo(position.x, position.y);
+    context.stroke();
+  }
+
+  // =========================================================
+  // SIGNATURE - STOP
+  // =========================================================
+
+  stopSignature(): void {
+    this.signatureDrawing = false;
+  }
+
+  // =========================================================
+  // SIGNATURE - SAVE
+  // =========================================================
+
+  saveSignature(canvas: HTMLCanvasElement): void {
+
+    if (!this.signatureHasContent) {
+      this.registrationError =
+        'Please draw the employee signature first.';
+      return;
+    }
+
+    this.employeeForm.signature = canvas.toDataURL('image/png');
+    this.registrationError = '';
+  }
+
+  // =========================================================
+  // SIGNATURE - CLEAR
+  // =========================================================
+
+  clearSignature(canvas: HTMLCanvasElement): void {
+
+    const context = canvas.getContext('2d');
+
+    if (context) {
+      context.clearRect(
+        0,
+        0,
+        canvas.width,
+        canvas.height
+      );
+    }
+
+    this.signatureDrawing = false;
+    this.signatureHasContent = false;
+
+    this.employeeForm.signature = '';
+    this.registrationError = '';
+  }
+
+  // =========================================================
+  // CANVAS POSITION
+  // =========================================================
+
+  private getCanvasPosition(
+    event: PointerEvent,
+    canvas: HTMLCanvasElement
+  ): { x: number; y: number } {
+
+    const rect = canvas.getBoundingClientRect();
+
+    const scaleX = rect.width > 0
+      ? canvas.width / rect.width
+      : 1;
+
+    const scaleY = rect.height > 0
+      ? canvas.height / rect.height
+      : 1;
+
+    return {
+      x: (event.clientX - rect.left) * scaleX,
+      y: (event.clientY - rect.top) * scaleY
+    };
+  }
+
+  // =========================================================
+  // EXPORT EMPLOYEES
+  // =========================================================
 
   exportExcel(): void {
 
-    const headers = [
+    if (!isPlatformBrowser(this.platformId)) {
+      return;
+    }
 
-      'S/N',
-      'Employee Name',
+    const headers = [
+      'Employee ID',
+      'First Name',
+      'Middle Name',
+      'Last Name',
       'Username',
+      'Email',
       'Phone Number',
+      'Role',
       'Expiry Time',
       'Expiry Format',
-      'Status',
-      'Role'
+      'Signature',
+      'Status'
     ];
 
-    const rows = this.filteredEmployees.map(
-      (user, index) => [
-
-        index + 1,
-
-        this.getFullName(user),
-
-        user.username || '',
-
-        user.phoneNumber || '',
-
-        user.expiryTime || '',
-
-        user.expiryFormat || '',
-
-        user.isActive ? 'Active' : 'Inactive',
-
-        this.getRoleName(user)
-      ]
-    );
+    const rows = this.filteredEmployees.map(employee => [
+      employee.id,
+      employee.firstName ?? '',
+      employee.middleName ?? '',
+      employee.lastName ?? '',
+      employee.username ?? '',
+      employee.email ?? '',
+      employee.phoneNumber ?? '',
+      this.getRoleName(employee),
+      employee.expiryTime ?? '',
+      employee.expiryFormat ?? '',
+      employee.signature ? 'Available' : 'Not Available',
+      employee.isActive ? 'Active' : 'Inactive'
+    ]);
 
     const escapeCsv = (value: unknown): string => {
 
-      const text = String(value ?? '');
+      const text = String(value ?? '').replace(/"/g, '""');
 
-      return `"${text.replace(/"/g, '""')}"`;
+      return `"${text}"`;
     };
 
-    const csvContent = [
-
+    const csv = [
       headers.map(escapeCsv).join(','),
-
-      ...rows.map(
-        row => row.map(escapeCsv).join(',')
+      ...rows.map(row =>
+        row.map(escapeCsv).join(',')
       )
-
     ].join('\r\n');
 
     const blob = new Blob(
-      ['\uFEFF' + csvContent],
-      {
-        type: 'text/csv;charset=utf-8;'
-      }
+      ['\uFEFF' + csv],
+      { type: 'text/csv;charset=utf-8;' }
     );
 
     const url = URL.createObjectURL(blob);
-
     const link = document.createElement('a');
 
     link.href = url;
 
-    link.download = 'MEDICS_Employee_List.csv';
+    link.download =
+      `MEDICS_Employees_${new Date().toISOString().slice(0, 10)}.csv`;
 
     document.body.appendChild(link);
-
     link.click();
-
-    link.remove();
+    document.body.removeChild(link);
 
     URL.revokeObjectURL(url);
   }
 
+  // =========================================================
+  // API ERROR MESSAGE
+  // =========================================================
+
+  private getApiErrorMessage(
+    error: unknown,
+    fallback: string
+  ): string {
+
+    const err = error as {
+      message?: string;
+      error?: Record<string, unknown> | string;
+    };
+
+    const data = err?.error;
+
+    if (typeof data === 'string') {
+      return data;
+    }
+
+    if (data && typeof data === 'object') {
+
+      if (data['detail']) {
+        return String(data['detail']);
+      }
+
+      if (data['message']) {
+        return String(data['message']);
+      }
+
+      const messages: string[] = [];
+
+      for (const [field, value] of Object.entries(data)) {
+
+        if (Array.isArray(value)) {
+          messages.push(`${field}: ${value.join(', ')}`);
+        } else if (typeof value === 'string') {
+          messages.push(`${field}: ${value}`);
+        }
+
+      }
+
+      if (messages.length > 0) {
+        return messages.join(' | ');
+      }
+    }
+
+    return err?.message || fallback;
+  }
 }

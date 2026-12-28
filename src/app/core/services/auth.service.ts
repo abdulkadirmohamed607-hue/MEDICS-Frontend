@@ -1,3 +1,4 @@
+
 import {
   Injectable,
   inject,
@@ -19,7 +20,8 @@ import {
   catchError,
   finalize,
   map,
-  tap
+  tap,
+  switchMap
 } from 'rxjs/operators';
 
 import { environment } from '../../../environments/environment';
@@ -33,9 +35,11 @@ import { PermissionService } from './permission.service';
 export interface BackendUser {
   id: number;
   username: string;
+
   first_name?: string;
   middle_name?: string;
   last_name?: string;
+
   email?: string;
   phone_number?: string;
 
@@ -43,6 +47,9 @@ export interface BackendUser {
     id: number;
     name: string;
   } | string | null;
+
+  role_id?: number | null;
+  role_name?: string | null;
 
   permissions?: string[];
   is_active?: boolean;
@@ -64,10 +71,13 @@ export interface RefreshTokenResponse {
 export interface User {
   id: number;
   username: string;
+
   firstName: string;
   middleName?: string;
   lastName: string;
+
   email: string;
+
   role: any;
   permissions: string[];
   isActive: boolean;
@@ -92,31 +102,21 @@ interface SavedSession {
 export class AuthService {
 
   private readonly http = inject(HttpClient);
-
   private readonly roleService = inject(RoleService);
-
   private readonly permissionService = inject(PermissionService);
-
   private readonly platformId = inject(PLATFORM_ID);
 
   private readonly baseUrl = environment.apiUrl;
 
   private readonly USER_KEY = 'medics_user';
-
   private readonly ACCESS_KEY = 'medics_access';
-
   private readonly REFRESH_KEY = 'medics_refresh';
 
   private readonly browser = isPlatformBrowser(this.platformId);
 
-  // =====================================================
-  // USER STATE
-  // =====================================================
-
   private readonly currentUser = signal<User | null>(null);
 
   readonly user = computed(() => this.currentUser());
-
   readonly isLoggedIn = computed(() => this.currentUser() !== null);
 
   constructor() {
@@ -137,14 +137,16 @@ export class AuthService {
       }
     ).pipe(
 
-      map(response => {
+      switchMap(response => {
 
         if (
           !response.access ||
           !response.refresh ||
           !response.user
         ) {
-          throw new Error('Login response haijakamilika.');
+          return throwError(
+            () => new Error('Login response haijakamilika.')
+          );
         }
 
         const user = this.mapBackendUser(response.user);
@@ -155,7 +157,14 @@ export class AuthService {
           response.refresh
         );
 
-        return user;
+        return of(user);
+      }),
+
+      catchError(error => {
+
+        this.clearSession();
+
+        return throwError(() => error);
       })
     );
   }
@@ -166,23 +175,32 @@ export class AuthService {
 
   private mapBackendUser(backendUser: BackendUser): User {
 
-    const backendRole = backendUser.role;
-
     const roleName =
-      typeof backendRole === 'string'
-        ? backendRole
-        : backendRole?.name ?? 'Dispenser';
+      backendUser.role_name ??
+      (
+        typeof backendUser.role === 'string'
+          ? backendUser.role
+          : backendUser.role?.name
+      ) ??
+      'Dispenser';
 
     const roleId =
-      typeof backendRole === 'object' && backendRole !== null
-        ? backendRole.id
-        : null;
+      backendUser.role_id ??
+      (
+        typeof backendUser.role === 'object' &&
+        backendUser.role !== null
+          ? backendUser.role.id
+          : null
+      );
 
     const role =
-      (roleId !== null
-        ? this.roleService.getRoleById(roleId)
-        : null) ??
-      this.roleService.getRoleByName(roleName);
+      this.roleService.getRoleByName(roleName) ??
+      (
+        roleId !== null
+          ? this.roleService.getRoleById(roleId)
+          : null
+      ) ??
+      roleName;
 
     const permissions: string[] =
       Array.isArray(backendUser.permissions)
@@ -192,18 +210,22 @@ export class AuthService {
     return {
       id: backendUser.id,
       username: backendUser.username,
+
       firstName: backendUser.first_name ?? '',
       middleName: backendUser.middle_name ?? '',
       lastName: backendUser.last_name ?? '',
+
       email: backendUser.email ?? '',
-      role: role ?? roleName,
+
+      role,
       permissions,
+
       isActive: backendUser.is_active !== false
     };
   }
 
   // =====================================================
-  // SET USER AND SAVE TOKENS
+  // SET USER AND SAVE SESSION
   // =====================================================
 
   setUser(
@@ -217,17 +239,11 @@ export class AuthService {
     if (this.browser) {
 
       if (accessToken) {
-        localStorage.setItem(
-          this.ACCESS_KEY,
-          accessToken
-        );
+        localStorage.setItem(this.ACCESS_KEY, accessToken);
       }
 
       if (refreshToken) {
-        localStorage.setItem(
-          this.REFRESH_KEY,
-          refreshToken
-        );
+        localStorage.setItem(this.REFRESH_KEY, refreshToken);
       }
 
       const role = user.role;
@@ -237,8 +253,8 @@ export class AuthService {
         username: user.username,
 
         roleId:
-          typeof role === 'object'
-            ? role?.id ?? null
+          typeof role === 'object' && role !== null
+            ? role.id ?? null
             : null,
 
         role:
@@ -257,7 +273,7 @@ export class AuthService {
   }
 
   // =====================================================
-  // RESTORE ROLE AND PERMISSIONS
+  // RESTORE PERMISSIONS
   // =====================================================
 
   private restorePermissions(user: User): void {
@@ -272,6 +288,10 @@ export class AuthService {
     if (roleName) {
       this.permissionService.setCurrentRole(roleName);
     }
+
+    this.permissionService.setCurrentUserPermissions(
+      user.permissions ?? []
+    );
   }
 
   // =====================================================
@@ -316,7 +336,6 @@ export class AuthService {
           );
 
           if (response.refresh) {
-
             localStorage.setItem(
               this.REFRESH_KEY,
               response.refresh
@@ -398,13 +417,10 @@ export class AuthService {
   logout(): Observable<unknown> {
 
     const refreshToken = this.getRefreshToken();
-
     const accessToken = this.getAccessToken();
 
     if (!refreshToken || !accessToken) {
-
       this.clearSession();
-
       return of(null);
     }
 
@@ -420,9 +436,7 @@ export class AuthService {
       }
     ).pipe(
 
-      catchError(error => {
-        return throwError(() => error);
-      }),
+      catchError(error => throwError(() => error)),
 
       finalize(() => {
         this.clearSession();
@@ -437,15 +451,11 @@ export class AuthService {
   clearSession(): void {
 
     this.currentUser.set(null);
-
     this.permissionService.clearCurrentUser();
 
     if (this.browser) {
-
       localStorage.removeItem(this.USER_KEY);
-
       localStorage.removeItem(this.ACCESS_KEY);
-
       localStorage.removeItem(this.REFRESH_KEY);
     }
   }
@@ -480,17 +490,21 @@ export class AuthService {
       const savedUser = savedSession.user;
 
       const role =
-        (savedSession.roleId !== null
-          ? this.roleService.getRoleById(savedSession.roleId)
-          : null) ??
-        (savedSession.role
-          ? this.roleService.getRoleByName(savedSession.role)
-          : null);
+        (
+          savedSession.role
+            ? this.roleService.getRoleByName(savedSession.role)
+            : null
+        ) ??
+        (
+          savedSession.roleId !== null
+            ? this.roleService.getRoleById(savedSession.roleId)
+            : null
+        );
 
       const restoredUser: User = {
         ...savedUser,
 
-        role: role ?? savedUser.role,
+        role: role ?? savedSession.role ?? savedUser.role,
 
         permissions: savedUser.permissions ?? [],
 
