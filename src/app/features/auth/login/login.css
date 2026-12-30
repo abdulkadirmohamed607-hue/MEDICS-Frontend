@@ -1,3 +1,4 @@
+
 /* =========================================
    MEDICS LOGIN
    COMPACT & RESPONSIVE DESIGN
@@ -80,7 +81,7 @@
   z-index: 2;
   width: 100%;
   max-width: 410px;
-  padding: 13px 32px;
+  padding: 34px 32px;
   background: rgba(255, 255, 255, 0.97);
   border: 1px solid rgba(255, 255, 255, 0.75);
   border-radius: 15px;
@@ -95,7 +96,7 @@
 
 .brand {
   text-align: center;
-  margin-bottom: 8px;
+  margin-bottom: 12px;
 }
 
 .brand-logo {
@@ -140,7 +141,7 @@
 ========================================= */
 
 .login-heading {
-  margin-bottom: 9px;
+  margin-bottom: 12px;
 }
 
 .login-heading h2 {
@@ -163,7 +164,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-bottom: 8px;
+  margin-bottom: 10px;
   padding: 7px 9px;
   background: #fef2f2;
   border: 1px solid #fecaca;
@@ -177,12 +178,12 @@
 ========================================= */
 
 .form-group {
-  margin-bottom: 8px;
+  margin-bottom: 11px;
 }
 
 .form-group label {
   display: block;
-  margin-bottom: 3px;
+  margin-bottom: 4px;
   font-size: 11px;
   font-weight: 600;
   color: #374151;
@@ -303,8 +304,8 @@
 ========================================= */
 
 .demo-section {
-  margin-top: 9px;
-  padding: 7px 11px;
+  margin-top: 12px;
+  padding: 9px 11px;
   background: #f8fafc;
   border: 1px solid #e2e8f0;
   border-radius: 8px;
@@ -314,7 +315,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  margin-bottom: 4px;
+  margin-bottom: 5px;
   font-size: 10px;
   font-weight: 700;
   color: #123263;
@@ -332,7 +333,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 4px 0;
+  padding: 5px 0;
   border-top: 1px solid #e5e7eb;
 }
 
@@ -387,8 +388,8 @@
   display: flex;
   justify-content: space-between;
   gap: 8px;
-  margin-top: 8px;
-  padding-top: 7px;
+  margin-top: 11px;
+  padding-top: 9px;
   border-top: 1px solid #e5e7eb;
   color: #94a3b8;
   font-size: 8px;
@@ -408,7 +409,7 @@
 
   .login-card {
     max-width: 390px;
-    padding: 11px 28px;
+    padding: 29px 28px;
   }
 
   .brand-logo {
@@ -422,16 +423,18 @@
   }
 
   .brand {
-    margin-bottom: 6px;
+    margin-bottom: 9px;
   }
 
   .demo-section {
-    margin-top: 7px;
+    margin-top: 9px;
+    padding-top: 8px;
+    padding-bottom: 8px;
   }
 
   .login-footer {
-    margin-top: 6px;
-    padding-top: 6px;
+    margin-top: 8px;
+    padding-top: 8px;
   }
 }
 
@@ -446,7 +449,7 @@
 
   .login-card {
     max-width: 390px;
-    padding: 14px 20px;
+    padding: 30px 20px;
     border-radius: 13px;
   }
 
@@ -486,7 +489,6 @@
 
 /* =========================================
    VERY SHORT SCREENS
-   KEEP LOGIN CARD CENTERED
 ========================================= */
 
 @media (max-height: 650px) {
@@ -498,8 +500,8 @@
   }
 
   .login-card {
-    padding-top: 9px;
-    padding-bottom: 9px;
+    padding-top: 18px;
+    padding-bottom: 18px;
   }
 
   .brand-logo {
@@ -511,21 +513,21 @@
   }
 
   .brand {
-    margin-bottom: 5px;
+    margin-bottom: 7px;
   }
 
   .login-heading {
-    margin-bottom: 6px;
+    margin-bottom: 8px;
   }
 
   .demo-section {
-    margin-top: 6px;
-    padding-top: 5px;
-    padding-bottom: 5px;
+    margin-top: 8px;
+    padding-top: 6px;
+    padding-bottom: 6px;
   }
 
   .login-footer {
-    margin-top: 5px;
-    padding-top: 5px;
+    margin-top: 7px;
+    padding-top: 6px;
   }
 }

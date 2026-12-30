@@ -1,13 +1,15 @@
-
-import { CommonModule } from '@angular/common';
+import { CommonModule, isPlatformBrowser } from '@angular/common';
 import {
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
   Component,
   OnInit,
+  PLATFORM_ID,
   inject
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { firstValueFrom } from 'rxjs';
+import { finalize, firstValueFrom } from 'rxjs';
 
 import { ApiService } from '../../../core/services/api.service';
 
@@ -213,13 +215,34 @@ interface ApiList<T> {
 @Component({
   selector: 'app-pos-customers',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [
+    CommonModule,
+    FormsModule,
+    RouterLink
+  ],
   templateUrl: './customers.html',
-  styleUrl: './customers.css'
+  styleUrl: './customers.css',
+  changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class Customers implements OnInit {
 
   private readonly api = inject(ApiService);
+
+  private readonly cdr = inject(ChangeDetectorRef);
+
+  private readonly platformId = inject(PLATFORM_ID);
+
+  // =========================================================
+  // LOADING FLAGS
+  // =========================================================
+
+  private customersLoaded = false;
+  private customersLoading = false;
+
+  private medicinesLoaded = false;
+  private medicinesLoading = false;
+
+  private billingLoading = false;
 
   // =========================================================
   // API ENDPOINTS
@@ -239,13 +262,17 @@ export class Customers implements OnInit {
   // =========================================================
 
   currentBillingId: number | null = null;
+
   currentBillingNumber = '';
+
   currentBillingStatus = '';
 
   loading = false;
+
   saving = false;
 
   paymentMethod = 'Cash';
+
   referenceNumber = '';
 
   activeSubModule: SubModule = 'customers';
@@ -257,9 +284,13 @@ export class Customers implements OnInit {
   readonly pageSize = 10;
 
   customerPage = 1;
+
   billingPage = 1;
+
   pharmacyPage = 1;
+
   removedItemsPage = 1;
+
   historyPage = 1;
 
   get Math() {
@@ -283,12 +314,19 @@ export class Customers implements OnInit {
   // =========================================================
 
   billingType = 'Outpatient Cash';
+
   sponsorType = 'CASH';
+
   checkInType = 'Pharmacy';
+
   consultant = '';
+
   clinic = 'EYE CLINIC';
+
   clinicLocation = 'EYE';
+
   department = 'EYE';
+
   claimFormNumber = '';
 
   billingTabs: BillingTab[] = [
@@ -312,9 +350,13 @@ export class Customers implements OnInit {
   // =========================================================
 
   showRemovedItems = false;
+
   showMedicationHistory = false;
+
   showAddItemModal = false;
+
   showPaymentModal = false;
+
   showReceiptModal = false;
 
   paymentReceived = 0;
@@ -326,10 +368,13 @@ export class Customers implements OnInit {
   // =========================================================
 
   transactionType = 'Cash';
+
   modalSponsorType = 'CASH';
 
   selectedCategory = '';
+
   selectedLocation = '';
+
   itemSearch = '';
 
   pharmacyItems: PharmacyItem[] = [];
@@ -339,13 +384,20 @@ export class Customers implements OnInit {
   // =========================================================
 
   ngOnInit(): void {
+
     void this.loadCustomers();
-    void this.loadMedicines();
+
   }
 
   // =========================================================
   // RESPONSE HELPERS
   // =========================================================
+
+  private markForUpdate(): void {
+
+    this.cdr.markForCheck();
+
+  }
 
   private getRecords<T>(
     response: T[] | ApiList<T>
@@ -356,6 +408,7 @@ export class Customers implements OnInit {
     }
 
     return response?.results || [];
+
   }
 
   private getErrorMessage(error: unknown): string {
@@ -386,15 +439,19 @@ export class Customers implements OnInit {
       const firstKey = Object.keys(body)[0];
 
       if (firstKey) {
+
         const value = body[firstKey];
 
         return Array.isArray(value)
           ? String(value[0])
           : String(value);
+
       }
+
     }
 
     return err?.message || 'An unexpected error occurred.';
+
   }
 
   private async request<T>(
@@ -402,17 +459,31 @@ export class Customers implements OnInit {
   ): Promise<T | null> {
 
     try {
+
       return await operation;
+
     } catch (error) {
+
       alert(this.getErrorMessage(error));
+
       return null;
+
+    } finally {
+
+      this.markForUpdate();
+
     }
+
   }
 
   private toNumber(
     value: string | number | null | undefined
   ): number {
-    return Number(value || 0);
+
+    const result = Number(value || 0);
+
+    return Number.isFinite(result) ? result : 0;
+
   }
 
   // =========================================================
@@ -437,6 +508,7 @@ export class Customers implements OnInit {
     }
 
     return 'Cash';
+
   }
 
   private toFrontendBillingType(value: string): string {
@@ -446,6 +518,7 @@ export class Customers implements OnInit {
     }
 
     return value;
+
   }
 
   // =========================================================
@@ -466,15 +539,28 @@ export class Customers implements OnInit {
         customer.billing_type
       )
     };
+
   }
 
   // =========================================================
   // LOAD CUSTOMERS
   // =========================================================
 
-  async loadCustomers(): Promise<void> {
+  async loadCustomers(force = false): Promise<void> {
+
+    if (this.customersLoading) {
+      return;
+    }
+
+    if (this.customersLoaded && !force) {
+      return;
+    }
+
+    this.customersLoading = true;
 
     this.loading = true;
+
+    this.markForUpdate();
 
     try {
 
@@ -488,15 +574,29 @@ export class Customers implements OnInit {
         customer => this.mapCustomer(customer)
       );
 
+      this.customersLoaded = true;
+
+      this.customerPage = this.clampPage(
+        this.customerPage,
+        this.customerPageCount
+      );
+
     } catch (error) {
+
+      this.customersLoaded = false;
 
       alert(this.getErrorMessage(error));
 
     } finally {
 
+      this.customersLoading = false;
+
       this.loading = false;
 
+      this.markForUpdate();
+
     }
+
   }
 
   // =========================================================
@@ -511,23 +611,36 @@ export class Customers implements OnInit {
       ? `${this.endpoints.customers}?active=true&search=${encodeURIComponent(search)}`
       : `${this.endpoints.customers}?active=true`;
 
-    const response = await this.request(
-      firstValueFrom(
+    this.loading = true;
+
+    try {
+
+      const response = await firstValueFrom(
         this.api.get<CustomerApi[] | ApiList<CustomerApi>>(
           endpoint
         )
-      )
-    );
+      );
 
-    if (!response) {
-      return;
+      this.customers = this.getRecords(response).map(
+        customer => this.mapCustomer(customer)
+      );
+
+      this.customersLoaded = true;
+
+      this.customerPage = 1;
+
+    } catch (error) {
+
+      alert(this.getErrorMessage(error));
+
+    } finally {
+
+      this.loading = false;
+
+      this.markForUpdate();
+
     }
 
-    this.customers = this.getRecords(response).map(
-      customer => this.mapCustomer(customer)
-    );
-
-    this.customerPage = 1;
   }
 
   // =========================================================
@@ -547,46 +660,89 @@ export class Customers implements OnInit {
       customer.patientNumber.toLowerCase().includes(search) ||
       customer.phone.includes(search)
     );
+
   }
 
   get visibleCustomers(): Customer[] {
-    return this.paginate(this.filteredCustomers, this.customerPage);
+
+    return this.paginate(
+      this.filteredCustomers,
+      this.customerPage
+    );
+
   }
 
   get customerPageCount(): number {
-    return this.getTotalPages(this.filteredCustomers.length);
+
+    return this.getTotalPages(
+      this.filteredCustomers.length
+    );
+
   }
 
   // =========================================================
   // MEDICINE LOADING
   // =========================================================
 
-  async loadMedicines(): Promise<void> {
+  async loadMedicines(force = false): Promise<void> {
 
-    const response = await this.request(
-      firstValueFrom(
-        this.api.get<MedicineApi[] | ApiList<MedicineApi>>(
-          this.endpoints.medicines
-        )
-      )
-    );
-
-    if (!response) {
+    if (this.medicinesLoading) {
       return;
     }
 
-    this.pharmacyItems = this.getRecords(response).map(
-      medicine => ({
-        id: medicine.id,
-        name: medicine.name,
-        barcode: medicine.code,
-        category: medicine.category || 'Other',
-        location: 'GENERAL DISPENSING',
-        price: this.toNumber(medicine.selling_price),
-        stock: medicine.quantity,
-        quantity: 1
-      })
-    );
+    if (this.medicinesLoaded && !force) {
+      return;
+    }
+
+    this.medicinesLoading = true;
+
+    this.markForUpdate();
+
+    try {
+
+      const response = await firstValueFrom(
+        this.api.get<MedicineApi[] | ApiList<MedicineApi>>(
+          this.endpoints.medicines
+        )
+      );
+
+      this.pharmacyItems = this.getRecords(response).map(
+        medicine => {
+
+          const existing = this.pharmacyItems.find(
+            item => item.id === medicine.id
+          );
+
+          return {
+            id: medicine.id,
+            name: medicine.name,
+            barcode: medicine.code,
+            category: medicine.category || 'Other',
+            location: 'GENERAL DISPENSING',
+            price: this.toNumber(medicine.selling_price),
+            stock: medicine.quantity,
+            quantity: existing?.quantity ?? 1
+          };
+
+        }
+      );
+
+      this.medicinesLoaded = true;
+
+    } catch (error) {
+
+      this.medicinesLoaded = false;
+
+      alert(this.getErrorMessage(error));
+
+    } finally {
+
+      this.medicinesLoading = false;
+
+      this.markForUpdate();
+
+    }
+
   }
 
   // =========================================================
@@ -616,7 +772,9 @@ export class Customers implements OnInit {
 
       default:
         return 'Not Approved';
+
     }
+
   }
 
   private mapBillingItem(item: BillingItemApi): BillingItem {
@@ -640,6 +798,7 @@ export class Customers implements OnInit {
       orderBy: item.order_by,
       status: this.mapBillingStatus(item.status)
     };
+
   }
 
   // =========================================================
@@ -650,44 +809,67 @@ export class Customers implements OnInit {
     customerId: number
   ): Promise<void> {
 
+    if (this.billingLoading) {
+      return;
+    }
+
+    this.billingLoading = true;
+
+    this.markForUpdate();
+
     const endpoint =
       `${this.endpoints.billings}?customer=${customerId}`;
 
-    const response = await this.request(
-      firstValueFrom(
+    try {
+
+      const response = await firstValueFrom(
         this.api.get<BillingApi[] | ApiList<BillingApi>>(
           endpoint
         )
-      )
-    );
+      );
 
-    if (!response) {
-      return;
+      const billings = this.getRecords(response);
+
+      const current = billings.find(
+        billing => billing.status === 'Not Approved'
+      );
+
+      if (!current) {
+
+        this.currentBillingId = null;
+
+        this.currentBillingNumber = '';
+
+        this.currentBillingStatus = '';
+
+        this.billingItems = [];
+
+        return;
+
+      }
+
+      this.currentBillingId = current.id;
+
+      this.currentBillingNumber = current.billing_number;
+
+      this.currentBillingStatus = current.status;
+
+      this.billingItems = (current.items || []).map(
+        item => this.mapBillingItem(item)
+      );
+
+    } catch (error) {
+
+      alert(this.getErrorMessage(error));
+
+    } finally {
+
+      this.billingLoading = false;
+
+      this.markForUpdate();
+
     }
 
-    const billings = this.getRecords(response);
-
-    const current = billings.find(
-      billing => billing.status === 'Not Approved'
-    );
-
-    if (!current) {
-
-      this.currentBillingId = null;
-      this.currentBillingNumber = '';
-      this.currentBillingStatus = '';
-      this.billingItems = [];
-
-      return;
-    }
-
-    this.currentBillingId = current.id;
-    this.currentBillingNumber = current.billing_number;
-    this.currentBillingStatus = current.status;
-
-    this.billingItems = (current.items || []).map(
-      item => this.mapBillingItem(item)
-    );
   }
 
   // =========================================================
@@ -704,6 +886,7 @@ export class Customers implements OnInit {
       sponsor: 'CASH',
       billingType: 'Outpatient Cash'
     };
+
   }
 
   openAddCustomer(): void {
@@ -711,6 +894,9 @@ export class Customers implements OnInit {
     this.newCustomer = this.createEmptyCustomer();
 
     this.activeSubModule = 'add-customer';
+
+    this.markForUpdate();
+
   }
 
   async saveNewCustomer(): Promise<void> {
@@ -748,33 +934,45 @@ export class Customers implements OnInit {
 
     this.saving = true;
 
-    const response = await this.request(
-      firstValueFrom(
+    this.markForUpdate();
+
+    try {
+
+      const response = await firstValueFrom(
         this.api.post<CustomerApi>(
           this.endpoints.customers,
           payload
         )
-      )
-    );
+      );
 
-    this.saving = false;
+      const customer = this.mapCustomer(response);
 
-    if (!response) {
-      return;
+      this.customers.unshift(customer);
+
+      this.customersLoaded = true;
+
+      this.customerSearch = '';
+
+      this.customerPage = 1;
+
+      this.newCustomer = this.createEmptyCustomer();
+
+      this.activeSubModule = 'customers';
+
+      alert('Customer added successfully.');
+
+    } catch (error) {
+
+      alert(this.getErrorMessage(error));
+
+    } finally {
+
+      this.saving = false;
+
+      this.markForUpdate();
+
     }
 
-    const customer = this.mapCustomer(response);
-
-    this.customers.unshift(customer);
-
-    this.customerSearch = '';
-    this.customerPage = 1;
-
-    this.newCustomer = this.createEmptyCustomer();
-
-    this.activeSubModule = 'customers';
-
-    alert('Customer added successfully.');
   }
 
   cancelAddCustomer(): void {
@@ -782,6 +980,9 @@ export class Customers implements OnInit {
     this.newCustomer = this.createEmptyCustomer();
 
     this.activeSubModule = 'customers';
+
+    this.markForUpdate();
+
   }
 
   // =========================================================
@@ -795,6 +996,7 @@ export class Customers implements OnInit {
     this.activeSubModule = 'billing';
 
     this.billingType = customer.billingType;
+
     this.sponsorType = customer.sponsor;
 
     this.activeBillingTab = 'Not Approved';
@@ -802,22 +1004,31 @@ export class Customers implements OnInit {
     this.billingPage = 1;
 
     this.showRemovedItems = false;
+
     this.showMedicationHistory = false;
+
     this.showAddItemModal = false;
 
     this.removedItems = [];
+
     this.medicationHistory = [];
 
     this.billingItems = [];
 
     this.currentBillingId = null;
+
     this.currentBillingNumber = '';
+
     this.currentBillingStatus = '';
 
     this.closePaymentModal();
+
     this.closeReceiptModal();
 
+    this.markForUpdate();
+
     await this.loadCustomerBilling(customer.id);
+
   }
 
   backToCustomers(): void {
@@ -827,7 +1038,9 @@ export class Customers implements OnInit {
     this.selectedCustomer = null;
 
     this.currentBillingId = null;
+
     this.currentBillingNumber = '';
+
     this.currentBillingStatus = '';
 
     this.billingItems = [];
@@ -835,9 +1048,13 @@ export class Customers implements OnInit {
     this.showAddItemModal = false;
 
     this.closePaymentModal();
+
     this.closeReceiptModal();
 
-    void this.loadCustomers();
+    void this.loadCustomers(true);
+
+    this.markForUpdate();
+
   }
 
   // =========================================================
@@ -851,8 +1068,11 @@ export class Customers implements OnInit {
     }
 
     if (!this.selectedCustomer) {
+
       alert('Please select a customer first.');
+
       return null;
+
     }
 
     const payload = {
@@ -882,10 +1102,15 @@ export class Customers implements OnInit {
     }
 
     this.currentBillingId = response.id;
+
     this.currentBillingNumber = response.billing_number;
+
     this.currentBillingStatus = response.status;
 
+    this.markForUpdate();
+
     return response.id;
+
   }
 
   // =========================================================
@@ -899,14 +1124,24 @@ export class Customers implements OnInit {
         ? item.price === 0
         : item.status === this.activeBillingTab
     );
+
   }
 
   get visibleBillingItems(): BillingItem[] {
-    return this.paginate(this.filteredBillingItems, this.billingPage);
+
+    return this.paginate(
+      this.filteredBillingItems,
+      this.billingPage
+    );
+
   }
 
   get billingPageCount(): number {
-    return this.getTotalPages(this.filteredBillingItems.length);
+
+    return this.getTotalPages(
+      this.filteredBillingItems.length
+    );
+
   }
 
   // =========================================================
@@ -937,15 +1172,26 @@ export class Customers implements OnInit {
         matchesCategory &&
         matchesLocation
       );
+
     });
+
   }
 
   get visiblePharmacyItems(): PharmacyItem[] {
-    return this.paginate(this.filteredPharmacyItems, this.pharmacyPage);
+
+    return this.paginate(
+      this.filteredPharmacyItems,
+      this.pharmacyPage
+    );
+
   }
 
   get pharmacyPageCount(): number {
-    return this.getTotalPages(this.filteredPharmacyItems.length);
+
+    return this.getTotalPages(
+      this.filteredPharmacyItems.length
+    );
+
   }
 
   // =========================================================
@@ -953,11 +1199,20 @@ export class Customers implements OnInit {
   // =========================================================
 
   get visibleRemovedItems(): BillingItem[] {
-    return this.paginate(this.removedItems, this.removedItemsPage);
+
+    return this.paginate(
+      this.removedItems,
+      this.removedItemsPage
+    );
+
   }
 
   get removedItemsPageCount(): number {
-    return this.getTotalPages(this.removedItems.length);
+
+    return this.getTotalPages(
+      this.removedItems.length
+    );
+
   }
 
   // =========================================================
@@ -965,22 +1220,38 @@ export class Customers implements OnInit {
   // =========================================================
 
   get visibleMedicationHistory(): BillingItem[] {
-    return this.paginate(this.medicationHistory, this.historyPage);
+
+    return this.paginate(
+      this.medicationHistory,
+      this.historyPage
+    );
+
   }
 
   get historyPageCount(): number {
-    return this.getTotalPages(this.medicationHistory.length);
+
+    return this.getTotalPages(
+      this.medicationHistory.length
+    );
+
   }
 
   // =========================================================
   // PAGINATION HELPERS
   // =========================================================
 
-  private paginate<T>(items: T[], page: number): T[] {
+  private paginate<T>(
+    items: T[],
+    page: number
+  ): T[] {
 
     const start = (page - 1) * this.pageSize;
 
-    return items.slice(start, start + this.pageSize);
+    return items.slice(
+      start,
+      start + this.pageSize
+    );
+
   }
 
   private getTotalPages(totalRecords: number): number {
@@ -989,37 +1260,77 @@ export class Customers implements OnInit {
       1,
       Math.ceil(totalRecords / this.pageSize)
     );
+
   }
 
-  private clampPage(page: number, totalPages: number): number {
+  private clampPage(
+    page: number,
+    totalPages: number
+  ): number {
 
-    return Math.min(Math.max(1, page), totalPages);
+    return Math.min(
+      Math.max(1, page),
+      totalPages
+    );
+
   }
 
-  changePage(section: PaginationSection, page: number): void {
+  changePage(
+    section: PaginationSection,
+    page: number
+  ): void {
 
     switch (section) {
 
       case 'customers':
-        this.customerPage = this.clampPage(page, this.customerPageCount);
+
+        this.customerPage = this.clampPage(
+          page,
+          this.customerPageCount
+        );
+
         break;
 
       case 'billing':
-        this.billingPage = this.clampPage(page, this.billingPageCount);
+
+        this.billingPage = this.clampPage(
+          page,
+          this.billingPageCount
+        );
+
         break;
 
       case 'pharmacy':
-        this.pharmacyPage = this.clampPage(page, this.pharmacyPageCount);
+
+        this.pharmacyPage = this.clampPage(
+          page,
+          this.pharmacyPageCount
+        );
+
         break;
 
       case 'removed':
-        this.removedItemsPage = this.clampPage(page, this.removedItemsPageCount);
+
+        this.removedItemsPage = this.clampPage(
+          page,
+          this.removedItemsPageCount
+        );
+
         break;
 
       case 'history':
-        this.historyPage = this.clampPage(page, this.historyPageCount);
+
+        this.historyPage = this.clampPage(
+          page,
+          this.historyPageCount
+        );
+
         break;
+
     }
+
+    this.markForUpdate();
+
   }
 
   // =========================================================
@@ -1032,6 +1343,7 @@ export class Customers implements OnInit {
       (sum, item) => sum + item.subtotal,
       0
     );
+
   }
 
   get visibleItemsTotal(): number {
@@ -1040,6 +1352,7 @@ export class Customers implements OnInit {
       (sum, item) => sum + item.subtotal,
       0
     );
+
   }
 
   get totalQuantity(): number {
@@ -1048,6 +1361,7 @@ export class Customers implements OnInit {
       (sum, item) => sum + item.dispenseQty,
       0
     );
+
   }
 
   get modalTotal(): number {
@@ -1056,6 +1370,7 @@ export class Customers implements OnInit {
       (sum, item) => sum + item.price * item.quantity,
       0
     );
+
   }
 
   get modalTotalQuantity(): number {
@@ -1064,6 +1379,7 @@ export class Customers implements OnInit {
       (sum, item) => sum + item.quantity,
       0
     );
+
   }
 
   // =========================================================
@@ -1075,6 +1391,7 @@ export class Customers implements OnInit {
     return this.billingItems.filter(
       item => item.status === 'Sent to Cashier'
     );
+
   }
 
   get paymentAmountDue(): number {
@@ -1083,22 +1400,27 @@ export class Customers implements OnInit {
       (sum, item) => sum + item.subtotal,
       0
     );
+
   }
 
   get paymentChange(): number {
 
     return Math.max(
       0,
-      Number(this.paymentReceived || 0) - this.paymentAmountDue
+      Number(this.paymentReceived || 0) -
+      this.paymentAmountDue
     );
+
   }
 
   get paymentBalance(): number {
 
     return Math.max(
       0,
-      this.paymentAmountDue - Number(this.paymentReceived || 0)
+      this.paymentAmountDue -
+      Number(this.paymentReceived || 0)
     );
+
   }
 
   // =========================================================
@@ -1110,13 +1432,21 @@ export class Customers implements OnInit {
     this.activeBillingTab = tab;
 
     this.billingPage = 1;
+
+    this.markForUpdate();
+
   }
 
   getTabCount(tab: BillingTab): number {
 
     return tab === 'Free Item'
-      ? this.billingItems.filter(item => item.price === 0).length
-      : this.billingItems.filter(item => item.status === tab).length;
+      ? this.billingItems.filter(
+          item => item.price === 0
+        ).length
+      : this.billingItems.filter(
+          item => item.status === tab
+        ).length;
+
   }
 
   // =========================================================
@@ -1130,54 +1460,82 @@ export class Customers implements OnInit {
     this.modalSponsorType = this.sponsorType;
 
     this.selectedCategory = '';
+
     this.selectedLocation = '';
+
     this.itemSearch = '';
 
     this.pharmacyPage = 1;
 
-    this.pharmacyItems.forEach(item => item.quantity = 0);
+    this.pharmacyItems.forEach(
+      item => item.quantity = 0
+    );
 
     this.showAddItemModal = true;
 
+    this.markForUpdate();
+
     void this.loadMedicines();
+
   }
 
   closeAddItem(): void {
 
     this.showAddItemModal = false;
+
+    this.markForUpdate();
+
   }
 
   increaseItemQuantity(item: PharmacyItem): void {
 
     if (item.quantity < item.stock) {
+
       item.quantity++;
+
+      this.markForUpdate();
+
     }
+
   }
 
   decreaseItemQuantity(item: PharmacyItem): void {
 
     if (item.quantity > 0) {
+
       item.quantity--;
+
+      this.markForUpdate();
+
     }
+
   }
 
   // =========================================================
   // ADD MEDICINE TO BILLING
   // =========================================================
 
-  async addPharmacyItem(item: PharmacyItem): Promise<void> {
+  async addPharmacyItem(
+    item: PharmacyItem
+  ): Promise<void> {
 
     if (!this.selectedCustomer) {
+
       alert('Please select a customer first.');
+
       return;
+
     }
 
     if (
       item.quantity < 1 ||
       item.quantity > item.stock
     ) {
+
       alert('Invalid quantity or insufficient stock.');
+
       return;
+
     }
 
     const billingId = await this.ensureBilling();
@@ -1194,7 +1552,8 @@ export class Customers implements OnInit {
 
     if (existingItem) {
 
-      const newQuantity = existingItem.dispenseQty + item.quantity;
+      const newQuantity =
+        existingItem.dispenseQty + item.quantity;
 
       const response = await this.request(
         firstValueFrom(
@@ -1247,11 +1606,17 @@ export class Customers implements OnInit {
       this.billingItems.push(
         this.mapBillingItem(response)
       );
+
     }
 
-    await this.loadMedicines();
+    item.quantity = 0;
+
+    await this.loadMedicines(true);
 
     this.billingPage = 1;
+
+    this.markForUpdate();
+
   }
 
   async addAllSelectedItems(): Promise<void> {
@@ -1261,22 +1626,30 @@ export class Customers implements OnInit {
     );
 
     if (!selectedItems.length) {
+
       alert('Please select at least one item.');
+
       return;
+
     }
 
     for (const item of selectedItems) {
+
       await this.addPharmacyItem(item);
+
     }
 
     this.closeAddItem();
+
   }
 
   // =========================================================
   // REMOVE BILLING ITEM
   // =========================================================
 
-  async removeBillingItem(item: BillingItem): Promise<void> {
+  async removeBillingItem(
+    item: BillingItem
+  ): Promise<void> {
 
     try {
 
@@ -1298,24 +1671,34 @@ export class Customers implements OnInit {
         this.billingPage = this.billingPageCount;
       }
 
-      await this.loadMedicines();
+      await this.loadMedicines(true);
 
     } catch (error) {
 
       alert(this.getErrorMessage(error));
 
+    } finally {
+
+      this.markForUpdate();
+
     }
+
   }
 
   // =========================================================
   // RESTORE REMOVED ITEM
   // =========================================================
 
-  async restoreRemovedItem(item: BillingItem): Promise<void> {
+  async restoreRemovedItem(
+    item: BillingItem
+  ): Promise<void> {
 
     if (!this.currentBillingId) {
+
       alert('Billing information is missing.');
+
       return;
+
     }
 
     const response = await this.request(
@@ -1351,7 +1734,10 @@ export class Customers implements OnInit {
 
     this.billingPage = 1;
 
-    await this.loadMedicines();
+    await this.loadMedicines(true);
+
+    this.markForUpdate();
+
   }
 
   // =========================================================
@@ -1365,23 +1751,33 @@ export class Customers implements OnInit {
     }
 
     await this.approveAllItems();
+
   }
 
   async approveAllItems(): Promise<void> {
 
     if (!this.currentBillingId) {
+
       alert('There is no billing to approve.');
+
       return;
+
     }
 
     if (!this.billingItems.length) {
+
       alert('Add at least one medicine before approval.');
+
       return;
+
     }
 
     const response = await this.request(
       firstValueFrom(
-        this.api.post<{ message?: string; status?: string }>(
+        this.api.post<{
+          message?: string;
+          status?: string;
+        }>(
           `${this.endpoints.billings}${this.currentBillingId}/approve/`,
           {}
         )
@@ -1399,6 +1795,7 @@ export class Customers implements OnInit {
       if (item.status === 'Not Approved') {
         item.status = 'Not Dispensed';
       }
+
     });
 
     this.activeBillingTab = 'Not Dispensed';
@@ -1406,6 +1803,9 @@ export class Customers implements OnInit {
     this.billingPage = 1;
 
     alert('Billing and all items approved successfully.');
+
+    this.markForUpdate();
+
   }
 
   // =========================================================
@@ -1415,8 +1815,11 @@ export class Customers implements OnInit {
   async dispenseMedication(): Promise<void> {
 
     if (!this.currentBillingId) {
+
       alert('Billing information is missing.');
+
       return;
+
     }
 
     const items = this.billingItems.filter(item =>
@@ -1425,8 +1828,11 @@ export class Customers implements OnInit {
     );
 
     if (!items.length) {
+
       alert('There are no approved items to dispense.');
+
       return;
+
     }
 
     for (const item of items) {
@@ -1453,12 +1859,17 @@ export class Customers implements OnInit {
       );
 
       if (!response) {
-        await this.loadMedicines();
+
+        await this.loadMedicines(true);
+
         return;
+
       }
 
       item.previousQty = response.total_dispensed;
+
       item.remainingQty = response.remaining_quantity;
+
       item.balance = response.remaining_quantity;
 
       item.status = response.item_status === 'Dispensed'
@@ -1466,16 +1877,21 @@ export class Customers implements OnInit {
         : 'Partially Dispensed';
 
       this.medicationHistory.unshift({ ...item });
+
     }
 
     this.historyPage = 1;
+
     this.billingPage = 1;
 
-    await this.loadMedicines();
+    await this.loadMedicines(true);
 
     this.activeBillingTab = 'Sent to Cashier';
 
     alert('Medication dispensing completed successfully.');
+
+    this.markForUpdate();
+
   }
 
   // =========================================================
@@ -1485,8 +1901,11 @@ export class Customers implements OnInit {
   async sendToCashier(): Promise<void> {
 
     if (!this.currentBillingId) {
+
       alert('Billing information is missing.');
+
       return;
+
     }
 
     const items = this.billingItems.filter(
@@ -1494,8 +1913,11 @@ export class Customers implements OnInit {
     );
 
     if (!items.length) {
+
       alert('No dispensed items available to send to cashier.');
+
       return;
+
     }
 
     const response = await this.request(
@@ -1518,6 +1940,9 @@ export class Customers implements OnInit {
     this.activeBillingTab = 'Sent to Cashier';
 
     this.billingPage = 1;
+
+    this.markForUpdate();
+
   }
 
   // =========================================================
@@ -1525,36 +1950,55 @@ export class Customers implements OnInit {
   // =========================================================
 
   makePayment(): void {
+
     this.openPaymentModal();
+
   }
 
   openPaymentModal(): void {
 
     if (!this.selectedCustomer) {
+
       alert('Please select a customer first.');
+
       return;
+
     }
 
     if (!this.currentBillingId) {
+
       alert('Billing information is missing.');
+
       return;
+
     }
 
     if (this.currentBillingStatus !== 'Sent to Cashier') {
+
       alert('Billing must be sent to cashier before payment.');
+
       return;
+
     }
 
     if (this.cashierItems.length === 0) {
+
       alert('There are no items sent to cashier for payment.');
+
       return;
+
     }
 
     this.paymentReceived = 0;
+
     this.paymentMethod = 'Cash';
+
     this.referenceNumber = '';
 
     this.showPaymentModal = true;
+
+    this.markForUpdate();
+
   }
 
   closePaymentModal(): void {
@@ -1562,6 +2006,9 @@ export class Customers implements OnInit {
     this.showPaymentModal = false;
 
     this.paymentReceived = 0;
+
+    this.markForUpdate();
+
   }
 
   // =========================================================
@@ -1570,49 +2017,67 @@ export class Customers implements OnInit {
 
   async confirmPayment(): Promise<void> {
 
-    const amountReceived = Number(this.paymentReceived || 0);
+    const amountReceived = Number(
+      this.paymentReceived || 0
+    );
 
     const amountDue = this.paymentAmountDue;
 
     if (!this.currentBillingId) {
+
       alert('Billing information is missing.');
+
       return;
+
     }
 
     if (amountDue <= 0) {
+
       alert('There are no items available for payment.');
+
       return;
+
     }
 
     if (
       !Number.isFinite(amountReceived) ||
       amountReceived <= 0
     ) {
+
       alert('Please enter a valid amount received.');
+
       return;
+
     }
 
     if (amountReceived < amountDue) {
+
       alert(
         'The amount received is not sufficient.\n' +
         'Remaining balance: ' +
         this.formatCurrency(amountDue - amountReceived)
       );
+
       return;
+
     }
 
     if (!this.selectedCustomer) {
+
       alert('Customer information is missing.');
+
       return;
+
     }
 
-    const receiptItems: ReceiptItem[] = this.cashierItems.map(item => ({
-      itemName: item.itemName,
-      barcode: item.barcode,
-      quantity: item.dispenseQty,
-      unitPrice: item.price,
-      subtotal: item.subtotal
-    }));
+    const receiptItems: ReceiptItem[] =
+      this.cashierItems.map(item => ({
+        itemName: item.itemName,
+        barcode: item.barcode,
+        quantity: item.dispenseQty,
+        unitPrice: item.price,
+        subtotal: item.subtotal
+      }));
 
     const payload = {
       billing: this.currentBillingId,
@@ -1623,72 +2088,89 @@ export class Customers implements OnInit {
 
     this.saving = true;
 
-    const payment = await this.request(
-      firstValueFrom(
+    this.markForUpdate();
+
+    try {
+
+      const payment = await firstValueFrom(
         this.api.post<PaymentApi>(
           this.endpoints.payments,
           payload
         )
-      )
-    );
-
-    this.saving = false;
-
-    if (!payment) {
-      return;
-    }
-
-    const receiptResponse = await this.request(
-      firstValueFrom(
-        this.api.get<ReceiptApi[] | ApiList<ReceiptApi>>(
-          `${this.endpoints.receipts}?payment=${payment.id}`
-        )
-      )
-    );
-
-    if (!receiptResponse) {
-      alert(
-        'Payment succeeded, but receipt details could not be loaded. ' +
-        'Payment Number: ' + payment.payment_number
       );
 
+      let receiptResponse: ReceiptApi[] | ApiList<ReceiptApi>;
+
+      try {
+
+        receiptResponse = await firstValueFrom(
+          this.api.get<ReceiptApi[] | ApiList<ReceiptApi>>(
+            `${this.endpoints.receipts}?payment=${payment.id}`
+          )
+        );
+
+      } catch {
+
+        alert(
+          'Payment succeeded, but receipt details could not be loaded. ' +
+          'Payment Number: ' + payment.payment_number
+        );
+
+        this.closePaymentModal();
+
+        return;
+
+      }
+
+      const receipts = this.getRecords(receiptResponse);
+
+      const receipt = receipts[0];
+
+      if (!receipt) {
+
+        alert(
+          'Payment succeeded, but the receipt was not returned by the API.'
+        );
+
+        this.closePaymentModal();
+
+        return;
+
+      }
+
+      this.paymentReceipt = {
+        receiptNumber: receipt.receipt_number,
+        date: new Date(receipt.issued_at).toLocaleString('en-GB'),
+        customerName: receipt.customer_name,
+        patientNumber: this.selectedCustomer.patientNumber,
+        billingType: this.billingType,
+        sponsor: this.sponsorType,
+        items: receiptItems,
+        totalAmount: this.toNumber(receipt.amount_due),
+        amountReceived: this.toNumber(payment.amount_received),
+        change: this.toNumber(payment.change)
+      };
+
+      this.currentBillingStatus = 'Completed';
+
       this.closePaymentModal();
-      return;
+
+      this.showReceiptModal = true;
+
+      alert('Payment completed successfully.');
+
+    } catch (error) {
+
+      alert(this.getErrorMessage(error));
+
+    } finally {
+
+      this.saving = false;
+
+      this.markForUpdate();
+
     }
 
-    const receipts = this.getRecords(receiptResponse);
-
-    const receipt = receipts[0];
-
-    if (!receipt) {
-      alert(
-        'Payment succeeded, but the receipt was not returned by the API.'
-      );
-
-      this.closePaymentModal();
-      return;
-    }
-
-    this.paymentReceipt = {
-      receiptNumber: receipt.receipt_number,
-      date: new Date(receipt.issued_at).toLocaleString('en-GB'),
-      customerName: receipt.customer_name,
-      patientNumber: this.selectedCustomer.patientNumber,
-      billingType: this.billingType,
-      sponsor: this.sponsorType,
-      items: receiptItems,
-      totalAmount: this.toNumber(receipt.amount_due),
-      amountReceived: this.toNumber(payment.amount_received),
-      change: this.toNumber(payment.change)
-    };
-
-    this.currentBillingStatus = 'Completed';
-
-    this.closePaymentModal();
-
-    this.showReceiptModal = true;
-
-    alert('Payment completed successfully.');
   }
 
   // =========================================================
@@ -1700,16 +2182,25 @@ export class Customers implements OnInit {
     this.showReceiptModal = false;
 
     this.paymentReceipt = null;
+
+    this.markForUpdate();
+
   }
 
   printReceipt(): void {
 
     if (!this.paymentReceipt) {
+
       alert('Receipt information is not available.');
+
       return;
+
     }
 
-    window.print();
+    if (isPlatformBrowser(this.platformId)) {
+      window.print();
+    }
+
   }
 
   // =========================================================
@@ -1723,6 +2214,9 @@ export class Customers implements OnInit {
     this.showMedicationHistory = false;
 
     this.removedItemsPage = 1;
+
+    this.markForUpdate();
+
   }
 
   showMedicationHistoryPanel(): void {
@@ -1732,6 +2226,9 @@ export class Customers implements OnInit {
     this.showRemovedItems = false;
 
     this.historyPage = 1;
+
+    this.markForUpdate();
+
   }
 
   // =========================================================
@@ -1745,26 +2242,34 @@ export class Customers implements OnInit {
       currency: 'TZS',
       maximumFractionDigits: 0
     }).format(value);
+
   }
 
   trackByCustomer(
     index: number,
     customer: Customer
   ): number {
+
     return customer.id;
+
   }
 
   trackByBillingItem(
     index: number,
     item: BillingItem
   ): number {
+
     return item.id;
+
   }
 
   trackByPharmacyItem(
     index: number,
     item: PharmacyItem
   ): number {
+
     return item.id;
+
   }
+
 }

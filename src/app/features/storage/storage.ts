@@ -1,14 +1,16 @@
-
-import { CommonModule } from '@angular/common';
+import { CommonModule, isPlatformBrowser } from '@angular/common';
 import {
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
   Component,
   inject,
   OnInit,
-  OnDestroy
+  OnDestroy,
+  PLATFORM_ID
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { forkJoin } from 'rxjs';
+import { finalize, forkJoin } from 'rxjs';
 
 import { TopbarComponent } from '../../shared/components/topbar/topbar';
 import { AuthService } from '../../core/services/auth.service';
@@ -188,6 +190,7 @@ interface ApiStockTakingSession {
 @Component({
   selector: 'app-storage',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     CommonModule,
     FormsModule,
@@ -201,6 +204,34 @@ export class Storage implements OnInit, OnDestroy {
 
   private readonly authService = inject(AuthService);
   private readonly api = inject(ApiService);
+  private readonly platformId = inject(PLATFORM_ID);
+  private readonly cdr = inject(ChangeDetectorRef);
+
+  // =========================================================
+  // LOADING AND CACHING STATES
+  // =========================================================
+
+  private medicinesLoaded = false;
+  private receiptsLoaded = false;
+  private movementsLoaded = false;
+
+  private loadingMedicines = false;
+  private loadingReceipts = false;
+  private loadingMovements = false;
+
+  private categoriesLoaded = false;
+  private unitsLoaded = false;
+
+  // =========================================================
+  // GLOBAL REORDER LEVEL
+  // =========================================================
+
+  reorderLevel: number | null = null;
+
+  private reorderLevelLoaded = false;
+  private loadingReorderLevel = false;
+
+  private reorderLevelCallbacks: Array<() => void> = [];
 
   loading = false;
   saving = false;
@@ -209,18 +240,34 @@ export class Storage implements OnInit, OnDestroy {
   private activeStockTakingSessionId: number | null = null;
   private loadingStockTaking = false;
 
+  // =========================================================
+  // NOTIFICATIONS
+  // =========================================================
+
   notificationMessage = '';
   notificationType: 'success' | 'error' | 'warning' = 'success';
+
   private notificationTimer: ReturnType<typeof setTimeout> | null = null;
 
+  // =========================================================
+  // CONFIRMATION AND PROMPT DIALOG
+  // =========================================================
+
   showDialog = false;
+
   dialogMode: 'confirm' | 'prompt' = 'confirm';
+
   dialogTitle = 'Confirm Action';
   dialogMessage = '';
   dialogInputLabel = '';
   dialogInput = '';
   dialogConfirmText = 'Confirm';
+
   private dialogAction: (() => void) | null = null;
+
+  // =========================================================
+  // USER INFORMATION
+  // =========================================================
 
   get username(): string {
     const user = this.authService.user();
@@ -232,15 +279,39 @@ export class Storage implements OnInit, OnDestroy {
     return user?.role?.name || 'Administrator';
   }
 
+  // =========================================================
+  // ACTIVE SUBMODULE
+  // =========================================================
+
   activeSubModule: StorageSubModule = 'inventory';
 
   setSubModule(module: StorageSubModule): void {
     this.activeSubModule = module;
 
-    if (module === 'stock-taking') {
-      this.loadStockTaking();
+    switch (module) {
+      case 'stock-taking':
+        if (this.medicinesLoaded) {
+          this.loadStockTaking();
+        } else {
+          this.loadMedicines(false);
+        }
+        break;
+
+      case 'receiving':
+        this.loadGoodsReceived();
+        break;
+
+      case 'bin-card':
+        this.loadStockMovements();
+        break;
     }
+
+    this.cdr.markForCheck();
   }
+
+  // =========================================================
+  // GOODS RECEIVING FORM
+  // =========================================================
 
   receivingSearch = '';
 
@@ -259,6 +330,10 @@ export class Storage implements OnInit, OnDestroy {
   };
 
   goodsReceivedBatches: GoodsReceivedBatch[] = [];
+
+  // =========================================================
+  // FILTERS
+  // =========================================================
 
   searchTerm = '';
   selectedCategory = 'All';
@@ -279,7 +354,12 @@ export class Storage implements OnInit, OnDestroy {
 
   stockSearchTerm = '';
   stockSelectedCategory = 'All';
+
   selectedStatus: 'All' | StockStatus = 'All';
+
+  // =========================================================
+  // MEDICINE FORM
+  // =========================================================
 
   showForm = false;
   editingId: number | null = null;
@@ -299,14 +379,17 @@ export class Storage implements OnInit, OnDestroy {
     classification: 'Ordinary' as 'Ordinary' | 'DDA'
   };
 
+  // =========================================================
+  // STORAGE DATA
+  // =========================================================
+
   medicines: Medicine[] = [];
+
   stockTakingItems: StockTakingItem[] = [];
 
-  // Medicine categories from System Settings.
   categories: string[] = [];
   categoriesLoading = false;
 
-  // Medicine units from System Settings.
   units: string[] = [];
   unitsLoading = false;
 
@@ -315,12 +398,17 @@ export class Storage implements OnInit, OnDestroy {
   }
 
   selectedMedicineId: number | null = null;
+
   stockMovements: StockMovement[] = [];
 
+  // =========================================================
+  // INITIALIZATION
+  // =========================================================
+
   ngOnInit(): void {
-    this.loadStorageData();
-    this.loadMedicineCategories();
-    this.loadMedicineUnits();
+    this.loadSystemReorderLevel();
+
+    this.loadMedicines();
   }
 
   ngOnDestroy(): void {
@@ -328,7 +416,13 @@ export class Storage implements OnInit, OnDestroy {
       clearTimeout(this.notificationTimer);
       this.notificationTimer = null;
     }
+
+    this.reorderLevelCallbacks = [];
   }
+
+  // =========================================================
+  // NOTIFICATIONS
+  // =========================================================
 
   showNotification(
     message: string,
@@ -344,6 +438,8 @@ export class Storage implements OnInit, OnDestroy {
     this.notificationTimer = setTimeout(() => {
       this.clearNotification();
     }, 5000);
+
+    this.cdr.markForCheck();
   }
 
   clearNotification(): void {
@@ -353,7 +449,13 @@ export class Storage implements OnInit, OnDestroy {
       clearTimeout(this.notificationTimer);
       this.notificationTimer = null;
     }
+
+    this.cdr.markForCheck();
   }
+
+  // =========================================================
+  // DIALOG FUNCTIONS
+  // =========================================================
 
   requestConfirmation(
     message: string,
@@ -369,6 +471,8 @@ export class Storage implements OnInit, OnDestroy {
     this.dialogInputLabel = '';
     this.dialogAction = action;
     this.showDialog = true;
+
+    this.cdr.markForCheck();
   }
 
   requestTextInput(
@@ -385,6 +489,8 @@ export class Storage implements OnInit, OnDestroy {
     this.dialogConfirmText = 'Submit';
     this.dialogAction = () => action(this.dialogInput.trim());
     this.showDialog = true;
+
+    this.cdr.markForCheck();
   }
 
   confirmDialog(): void {
@@ -400,7 +506,9 @@ export class Storage implements OnInit, OnDestroy {
     }
 
     const action = this.dialogAction;
+
     this.closeDialog();
+
     action?.();
   }
 
@@ -409,6 +517,120 @@ export class Storage implements OnInit, OnDestroy {
     this.dialogAction = null;
     this.dialogInput = '';
     this.dialogMessage = '';
+
+    this.cdr.markForCheck();
+  }
+
+  // =========================================================
+  // GLOBAL REORDER LEVEL FROM BACKEND SYSTEM SETTINGS
+  // =========================================================
+
+  loadSystemReorderLevel(callback?: () => void): void {
+
+    // If already loaded, use the cached backend value.
+    if (this.reorderLevelLoaded) {
+      callback?.();
+      return;
+    }
+
+    // Queue callbacks while the API request is running.
+    if (callback) {
+      this.reorderLevelCallbacks.push(callback);
+    }
+
+    // Prevent duplicate API requests.
+    if (this.loadingReorderLevel) {
+      return;
+    }
+
+    this.loadingReorderLevel = true;
+
+    this.api.get<
+      PaginatedResponse<ApiMedicineCategory> | ApiMedicineCategory[]
+    >(
+      'administration/settings/?category=reorderLevel&active=true'
+    ).pipe(
+      finalize(() => {
+        this.loadingReorderLevel = false;
+        this.cdr.markForCheck();
+      })
+    ).subscribe({
+
+      next: response => {
+
+        const records = Array.isArray(response)
+          ? response
+          : response.results || [];
+
+        const activeSettings = records.filter(item =>
+          item.active === true || item.is_active === true
+        );
+
+        // Only one active Reorder Level is expected.
+        const activeSetting = activeSettings[0];
+
+        if (!activeSetting || activeSetting.name === undefined) {
+          this.reorderLevel = null;
+        } else {
+          const value = Number(activeSetting.name);
+
+          this.reorderLevel =
+            Number.isFinite(value) &&
+            value >= 0 &&
+            Number.isInteger(value)
+              ? value
+              : null;
+        }
+
+        this.reorderLevelLoaded = true;
+
+        // Update all medicines using the global threshold.
+        if (this.reorderLevel !== null) {
+          this.medicines = this.medicines.map(medicine => ({
+            ...medicine,
+            reorderLevel: this.reorderLevel as number,
+            status: this.getStockStatus(
+              medicine.quantity,
+              this.reorderLevel as number
+            )
+          }));
+
+          // Keep the medicine form threshold synchronized.
+          this.medicineForm.reorderLevel = this.reorderLevel;
+        }
+
+        // Execute any actions waiting for the API response.
+        const callbacks = [...this.reorderLevelCallbacks];
+
+        this.reorderLevelCallbacks = [];
+
+        callbacks.forEach(action => action());
+
+        this.cdr.markForCheck();
+      },
+
+      error: error => {
+        this.reorderLevel = null;
+        this.reorderLevelLoaded = false;
+
+        this.reorderLevelCallbacks = [];
+
+        console.error(
+          'System Reorder Level loading error:',
+          error
+        );
+
+        this.showNotification(
+          this.getErrorMessage(
+            error,
+            'Failed to load Reorder Level from System Settings.'
+          ),
+          'error'
+        );
+
+        this.cdr.markForCheck();
+      }
+    });
   }
 
   // =========================================================
@@ -416,12 +638,21 @@ export class Storage implements OnInit, OnDestroy {
   // =========================================================
 
   loadMedicineCategories(): void {
+    if (this.categoriesLoaded || this.categoriesLoading) {
+      return;
+    }
+
     this.categoriesLoading = true;
 
     this.api.get<
       PaginatedResponse<ApiMedicineCategory> | ApiMedicineCategory[]
     >(
       'administration/settings/?category=medicineCategories&active=true'
+    ).pipe(
+      finalize(() => {
+        this.categoriesLoading = false;
+        this.cdr.markForCheck();
+      })
     ).subscribe({
       next: response => {
         const records = Array.isArray(response)
@@ -439,7 +670,7 @@ export class Storage implements OnInit, OnDestroy {
           )
         ];
 
-        this.categoriesLoading = false;
+        this.categoriesLoaded = true;
 
         if (
           this.medicineForm.category &&
@@ -447,10 +678,13 @@ export class Storage implements OnInit, OnDestroy {
         ) {
           this.medicineForm.category = '';
         }
+
+        this.cdr.markForCheck();
       },
+
       error: error => {
-        this.categoriesLoading = false;
         this.categories = [];
+        this.categoriesLoaded = false;
 
         console.error(
           'Medicine categories loading error:',
@@ -464,6 +698,8 @@ export class Storage implements OnInit, OnDestroy {
           ),
           'error'
         );
+
+        this.cdr.markForCheck();
       }
     });
   }
@@ -473,12 +709,21 @@ export class Storage implements OnInit, OnDestroy {
   // =========================================================
 
   loadMedicineUnits(): void {
+    if (this.unitsLoaded || this.unitsLoading) {
+      return;
+    }
+
     this.unitsLoading = true;
 
     this.api.get<
       PaginatedResponse<ApiMedicineCategory> | ApiMedicineCategory[]
     >(
       'administration/settings/?category=units&active=true'
+    ).pipe(
+      finalize(() => {
+        this.unitsLoading = false;
+        this.cdr.markForCheck();
+      })
     ).subscribe({
       next: response => {
         const records = Array.isArray(response)
@@ -494,7 +739,6 @@ export class Storage implements OnInit, OnDestroy {
 
         this.units = [...new Set(activeUnits)];
 
-        // Preserve the current unit when editing an existing medicine.
         const currentUnit = this.medicineForm.unit?.trim();
 
         if (
@@ -504,13 +748,14 @@ export class Storage implements OnInit, OnDestroy {
           this.units.push(currentUnit);
         }
 
-        this.unitsLoading = false;
-      },
-      error: error => {
-        this.unitsLoading = false;
+        this.unitsLoaded = true;
 
-        // Do not introduce hardcoded fallback units.
+        this.cdr.markForCheck();
+      },
+
+      error: error => {
         this.units = [];
+        this.unitsLoaded = false;
 
         console.error(
           'Medicine units loading error:',
@@ -524,6 +769,8 @@ export class Storage implements OnInit, OnDestroy {
           ),
           'error'
         );
+
+        this.cdr.markForCheck();
       }
     });
   }
@@ -533,32 +780,50 @@ export class Storage implements OnInit, OnDestroy {
   // =========================================================
 
   loadStorageData(): void {
+    this.loadMedicines(true);
+
+    if (this.activeSubModule === 'receiving') {
+      this.loadGoodsReceived(true);
+    }
+
+    if (this.activeSubModule === 'bin-card') {
+      this.loadStockMovements(true);
+    }
+  }
+
+  // =========================================================
+  // LOAD MEDICINES
+  // =========================================================
+
+  private loadMedicines(force = true): void {
+    if (this.loadingMedicines) {
+      return;
+    }
+
+    if (this.medicinesLoaded && !force) {
+      return;
+    }
+
+    this.loadingMedicines = true;
     this.loading = true;
     this.loadingError = '';
 
-    forkJoin({
-      medicines: this.api.get<PaginatedResponse<ApiMedicine>>(
-        'storage/medicines/'
-      ),
-      receipts: this.api.get<PaginatedResponse<ApiGoodsReceivedBatch>>(
-        'storage/goods-received/'
-      ),
-      movements: this.api.get<PaginatedResponse<ApiStockMovement>>(
-        'storage/stock-movements/'
-      )
-    }).subscribe({
+    this.api.get<PaginatedResponse<ApiMedicine>>(
+      'storage/medicines/'
+    ).pipe(
+      finalize(() => {
+        this.loadingMedicines = false;
+        this.loading = false;
+
+        this.cdr.markForCheck();
+      })
+    ).subscribe({
       next: response => {
-        this.medicines = (response.medicines.results || []).map(
+        this.medicines = (response.results || []).map(
           item => this.mapMedicine(item)
         );
 
-        this.goodsReceivedBatches = (
-          response.receipts.results || []
-        ).map(item => this.mapGoodsReceipt(item));
-
-        this.stockMovements = (
-          response.movements.results || []
-        ).map(item => this.mapStockMovement(item));
+        this.medicinesLoaded = true;
 
         if (
           this.selectedMedicineId === null ||
@@ -566,20 +831,12 @@ export class Storage implements OnInit, OnDestroy {
             item => item.id === this.selectedMedicineId
           )
         ) {
-          this.selectedMedicineId = this.medicines.length
-            ? this.medicines[0].id
-            : null;
+          this.selectedMedicineId =
+            this.medicines[0]?.id ?? null;
         }
 
         this.medicines.forEach(medicine => {
           this.approvalCredentials[medicine.id] ??= {
-            username: '',
-            password: ''
-          };
-        });
-
-        this.goodsReceivedBatches.forEach(receipt => {
-          this.approvalCredentials[receipt.id] ??= {
             username: '',
             password: ''
           };
@@ -591,41 +848,176 @@ export class Storage implements OnInit, OnDestroy {
         this.receivingForm.supplier =
           this.medicines[0]?.supplier ?? '';
 
-        this.loading = false;
-
         if (this.activeSubModule === 'stock-taking') {
           this.loadStockTaking();
         }
-      },
-      error: error => {
-        this.loading = false;
 
+        this.cdr.markForCheck();
+      },
+
+      error: error => {
         this.loadingError = this.getErrorMessage(
           error,
-          'Failed to load Storage data.'
+          'Failed to load medicines.'
         );
 
-        this.showNotification(this.loadingError, 'error');
-        console.error('Storage loading error:', error);
+        this.showNotification(
+          this.loadingError,
+          'error'
+        );
+
+        console.error(
+          'Medicine loading error:',
+          error
+        );
+
+        this.cdr.markForCheck();
       }
     });
   }
 
+  // =========================================================
+  // LOAD GOODS RECEIVED
+  // =========================================================
+
+  private loadGoodsReceived(force = false): void {
+    if (this.loadingReceipts) {
+      return;
+    }
+
+    if (this.receiptsLoaded && !force) {
+      return;
+    }
+
+    this.loadingReceipts = true;
+
+    this.api.get<PaginatedResponse<ApiGoodsReceivedBatch>>(
+      'storage/goods-received/'
+    ).pipe(
+      finalize(() => {
+        this.loadingReceipts = false;
+        this.cdr.markForCheck();
+      })
+    ).subscribe({
+      next: response => {
+        this.goodsReceivedBatches = (
+          response.results || []
+        ).map(item => this.mapGoodsReceipt(item));
+
+        this.receiptsLoaded = true;
+
+        this.goodsReceivedBatches.forEach(receipt => {
+          this.approvalCredentials[receipt.id] ??= {
+            username: '',
+            password: ''
+          };
+        });
+
+        this.cdr.markForCheck();
+      },
+
+      error: error => {
+        this.receiptsLoaded = false;
+
+        this.showNotification(
+          this.getErrorMessage(
+            error,
+            'Failed to load goods received records.'
+          ),
+          'error'
+        );
+
+        console.error(
+          'Goods received loading error:',
+          error
+        );
+
+        this.cdr.markForCheck();
+      }
+    });
+  }
+
+  // =========================================================
+  // LOAD STOCK MOVEMENTS
+  // =========================================================
+
+  private loadStockMovements(force = false): void {
+    if (this.loadingMovements) {
+      return;
+    }
+
+    if (this.movementsLoaded && !force) {
+      return;
+    }
+
+    this.loadingMovements = true;
+
+    this.api.get<PaginatedResponse<ApiStockMovement>>(
+      'storage/stock-movements/'
+    ).pipe(
+      finalize(() => {
+        this.loadingMovements = false;
+        this.cdr.markForCheck();
+      })
+    ).subscribe({
+      next: response => {
+        this.stockMovements = (
+          response.results || []
+        ).map(item => this.mapStockMovement(item));
+
+        this.movementsLoaded = true;
+
+        this.cdr.markForCheck();
+      },
+
+      error: error => {
+        this.movementsLoaded = false;
+
+        this.showNotification(
+          this.getErrorMessage(
+            error,
+            'Failed to load stock movements.'
+          ),
+          'error'
+        );
+
+        console.error(
+          'Stock movements loading error:',
+          error
+        );
+
+        this.cdr.markForCheck();
+      }
+    });
+  }
+
+  // =========================================================
+  // API MAPPING FUNCTIONS
+  // =========================================================
+
   private mapMedicine(item: ApiMedicine): Medicine {
+    const quantity = Number(item.quantity);
+
+    const effectiveReorderLevel =
+      this.reorderLevel ?? Number(item.reorder_level);
+
     return {
       id: item.id,
       code: item.code,
       name: item.name,
       category: item.category,
       unit: item.unit,
-      quantity: Number(item.quantity),
-      reorderLevel: Number(item.reorder_level),
+      quantity,
+      reorderLevel: effectiveReorderLevel,
       costPrice: Number(item.cost_price),
       margin: Number(item.margin),
       sellingPrice: Number(item.selling_price),
       expiryDate: item.expiry_date,
       supplier: item.supplier || '',
-      status: item.status,
+      status: this.getStockStatus(
+        quantity,
+        effectiveReorderLevel
+      ),
       classification: item.classification || 'Ordinary'
     };
   }
@@ -688,7 +1080,10 @@ export class Storage implements OnInit, OnDestroy {
     };
   }
 
-  private getErrorMessage(error: any, fallback: string): string {
+  private getErrorMessage(
+    error: any,
+    fallback: string
+  ): string {
     if (error?.error?.detail) {
       return error.error.detail;
     }
@@ -725,6 +1120,7 @@ export class Storage implements OnInit, OnDestroy {
 
     if (this.medicines.length === 0) {
       this.stockTakingItems = [];
+      this.cdr.markForCheck();
       return;
     }
 
@@ -732,6 +1128,11 @@ export class Storage implements OnInit, OnDestroy {
 
     this.api.get<PaginatedResponse<ApiStockTakingSession>>(
       'storage/stock-taking-sessions/'
+    ).pipe(
+      finalize(() => {
+        this.loadingStockTaking = false;
+        this.cdr.markForCheck();
+      })
     ).subscribe({
       next: response => {
         const sessions = response.results || [];
@@ -753,8 +1154,6 @@ export class Storage implements OnInit, OnDestroy {
             item => this.mapStockTakingItem(item)
           );
 
-          this.loadingStockTaking = false;
-
           const missingMedicines = this.medicines.filter(
             medicine =>
               !this.stockTakingItems.some(
@@ -774,16 +1173,18 @@ export class Storage implements OnInit, OnDestroy {
             );
           }
 
+          this.cdr.markForCheck();
           return;
         }
 
-        this.loadingStockTaking = false;
         this.createStockTakingSession();
       },
-      error: error => {
-        this.loadingStockTaking = false;
 
-        console.error('Stock taking loading error:', error);
+      error: error => {
+        console.error(
+          'Stock taking loading error:',
+          error
+        );
 
         this.showNotification(
           this.getErrorMessage(
@@ -792,6 +1193,8 @@ export class Storage implements OnInit, OnDestroy {
           ),
           'error'
         );
+
+        this.cdr.markForCheck();
       }
     });
   }
@@ -799,6 +1202,7 @@ export class Storage implements OnInit, OnDestroy {
   private createStockTakingSession(): void {
     if (this.medicines.length === 0) {
       this.stockTakingItems = [];
+      this.cdr.markForCheck();
       return;
     }
 
@@ -826,9 +1230,15 @@ export class Storage implements OnInit, OnDestroy {
             'warning'
           );
         }
+
+        this.cdr.markForCheck();
       },
+
       error: error => {
-        console.error('Stock taking session creation error:', error);
+        console.error(
+          'Stock taking session creation error:',
+          error
+        );
 
         this.showNotification(
           this.getErrorMessage(
@@ -837,6 +1247,8 @@ export class Storage implements OnInit, OnDestroy {
           ),
           'error'
         );
+
+        this.cdr.markForCheck();
       }
     });
   }
@@ -903,6 +1315,8 @@ export class Storage implements OnInit, OnDestroy {
       item.physicalStock = null;
       item.variance = 0;
       item.status = 'Not Counted';
+
+      this.cdr.markForCheck();
       return;
     }
 
@@ -916,11 +1330,16 @@ export class Storage implements OnInit, OnDestroy {
       item.physicalStock = null;
       item.variance = 0;
       item.status = 'Not Counted';
+
+      this.cdr.markForCheck();
       return;
     }
 
     item.physicalStock = Math.floor(quantity);
+
     this.calculateVariance(item);
+
+    this.cdr.markForCheck();
   }
 
   calculateVariance(item: StockTakingItem): void {
@@ -939,6 +1358,7 @@ export class Storage implements OnInit, OnDestroy {
     }
 
     item.variance = item.physicalStock - item.systemStock;
+
     item.status = this.calculateStockStatus(item.variance);
   }
 
@@ -978,7 +1398,12 @@ export class Storage implements OnInit, OnDestroy {
       )
     );
 
-    forkJoin(requests).subscribe({
+    forkJoin(requests).pipe(
+      finalize(() => {
+        this.saving = false;
+        this.cdr.markForCheck();
+      })
+    ).subscribe({
       next: responses => {
         responses.forEach(response => {
           const updated = this.mapStockTakingItem(response);
@@ -992,16 +1417,15 @@ export class Storage implements OnInit, OnDestroy {
           }
         });
 
-        this.saving = false;
-
         this.showNotification(
           `Stock taking saved successfully. ${counted.length} medicine(s) counted.`,
           'success'
         );
-      },
-      error: error => {
-        this.saving = false;
 
+        this.cdr.markForCheck();
+      },
+
+      error: error => {
         this.showNotification(
           this.getErrorMessage(
             error,
@@ -1010,7 +1434,12 @@ export class Storage implements OnInit, OnDestroy {
           'error'
         );
 
-        console.error('Saving stock count error:', error);
+        console.error(
+          'Saving stock count error:',
+          error
+        );
+
+        this.cdr.markForCheck();
       }
     });
   }
@@ -1068,7 +1497,12 @@ export class Storage implements OnInit, OnDestroy {
       )
     );
 
-    forkJoin(requests).subscribe({
+    forkJoin(requests).pipe(
+      finalize(() => {
+        this.saving = false;
+        this.cdr.markForCheck();
+      })
+    ).subscribe({
       next: responses => {
         responses.forEach(response => {
           const updated = this.mapStockTakingItem(response);
@@ -1082,17 +1516,17 @@ export class Storage implements OnInit, OnDestroy {
           }
         });
 
-        this.saving = false;
         this.loadStorageData();
 
         this.showNotification(
           `Stock adjustment completed successfully. ${itemsToAdjust.length} medicine(s) adjusted.`,
           'success'
         );
-      },
-      error: error => {
-        this.saving = false;
 
+        this.cdr.markForCheck();
+      },
+
+      error: error => {
         this.showNotification(
           this.getErrorMessage(
             error,
@@ -1101,7 +1535,12 @@ export class Storage implements OnInit, OnDestroy {
           'error'
         );
 
-        console.error('Stock adjustment error:', error);
+        console.error(
+          'Stock adjustment error:',
+          error
+        );
+
+        this.cdr.markForCheck();
       }
     });
   }
@@ -1141,6 +1580,11 @@ export class Storage implements OnInit, OnDestroy {
     this.api.post<ApiStockTakingItem>(
       `storage/stock-taking-items/${item.id}/adjust/`,
       {}
+    ).pipe(
+      finalize(() => {
+        this.saving = false;
+        this.cdr.markForCheck();
+      })
     ).subscribe({
       next: response => {
         const updated = this.mapStockTakingItem(response);
@@ -1153,17 +1597,17 @@ export class Storage implements OnInit, OnDestroy {
           this.stockTakingItems[index] = updated;
         }
 
-        this.saving = false;
         this.loadStorageData();
 
         this.showNotification(
           `${item.name} stock adjusted successfully.`,
           'success'
         );
-      },
-      error: error => {
-        this.saving = false;
 
+        this.cdr.markForCheck();
+      },
+
+      error: error => {
         this.showNotification(
           this.getErrorMessage(
             error,
@@ -1171,6 +1615,8 @@ export class Storage implements OnInit, OnDestroy {
           ),
           'error'
         );
+
+        this.cdr.markForCheck();
       }
     });
   }
@@ -1193,18 +1639,24 @@ export class Storage implements OnInit, OnDestroy {
     this.stockSearchTerm = '';
     this.stockSelectedCategory = 'All';
     this.selectedStatus = 'All';
+
+    this.cdr.markForCheck();
   }
 
   getStockTakingStatusClass(status: StockStatus): string {
     switch (status) {
       case 'Matched':
         return 'status-matched';
+
       case 'Shortage':
         return 'status-shortage';
+
       case 'Overage':
         return 'status-overage';
+
       case 'Adjusted':
         return 'status-adjusted';
+
       default:
         return 'status-not-counted';
     }
@@ -1258,19 +1710,22 @@ export class Storage implements OnInit, OnDestroy {
 
   get inStockCount(): number {
     return this.medicines.filter(
-      medicine => medicine.status === 'In Stock'
+      medicine =>
+        this.getEffectiveStockStatus(medicine) === 'In Stock'
     ).length;
   }
 
   get lowStockCount(): number {
     return this.medicines.filter(
-      medicine => medicine.status === 'Low Stock'
+      medicine =>
+        this.getEffectiveStockStatus(medicine) === 'Low Stock'
     ).length;
   }
 
   get outOfStockCount(): number {
     return this.medicines.filter(
-      medicine => medicine.status === 'Out of Stock'
+      medicine =>
+        this.getEffectiveStockStatus(medicine) === 'Out of Stock'
     ).length;
   }
 
@@ -1306,6 +1761,23 @@ export class Storage implements OnInit, OnDestroy {
   // =========================================================
 
   openAddForm(): void {
+
+    // Wait for the backend Reorder Level request to finish.
+    if (!this.reorderLevelLoaded) {
+      this.loadSystemReorderLevel(() => {
+        this.openAddForm();
+      });
+      return;
+    }
+
+    if (this.reorderLevel === null) {
+      this.showNotification(
+        'Please configure one active Reorder Level in Administration > System Settings before adding a medicine.',
+        'warning'
+      );
+      return;
+    }
+
     this.editingId = null;
 
     this.medicineForm = {
@@ -1314,7 +1786,7 @@ export class Storage implements OnInit, OnDestroy {
       category: '',
       unit: '',
       quantity: 0,
-      reorderLevel: 10,
+      reorderLevel: this.reorderLevel,
       costPrice: 0,
       margin: 20,
       sellingPrice: 0,
@@ -1324,10 +1796,13 @@ export class Storage implements OnInit, OnDestroy {
     };
 
     this.calculateSellingPrice();
+
     this.showForm = true;
 
     this.loadMedicineCategories();
     this.loadMedicineUnits();
+
+    this.cdr.markForCheck();
   }
 
   editMedicine(medicine: Medicine): void {
@@ -1339,7 +1814,7 @@ export class Storage implements OnInit, OnDestroy {
       category: medicine.category,
       unit: medicine.unit,
       quantity: medicine.quantity,
-      reorderLevel: medicine.reorderLevel,
+      reorderLevel: this.reorderLevel ?? medicine.reorderLevel,
       costPrice: medicine.costPrice,
       margin: medicine.margin,
       sellingPrice: medicine.sellingPrice,
@@ -1349,15 +1824,20 @@ export class Storage implements OnInit, OnDestroy {
     };
 
     this.calculateSellingPrice();
+
     this.showForm = true;
 
     this.loadMedicineCategories();
     this.loadMedicineUnits();
+
+    this.cdr.markForCheck();
   }
 
   closeForm(): void {
     this.showForm = false;
     this.editingId = null;
+
+    this.cdr.markForCheck();
   }
 
   calculateSellingPrice(): void {
@@ -1369,6 +1849,23 @@ export class Storage implements OnInit, OnDestroy {
   }
 
   saveMedicine(): void {
+
+    // Do not save until the backend setting has loaded.
+    if (!this.reorderLevelLoaded) {
+      this.loadSystemReorderLevel(() => {
+        this.saveMedicine();
+      });
+      return;
+    }
+
+    if (this.reorderLevel === null) {
+      this.showNotification(
+        'Please configure one active Reorder Level in Administration > System Settings before saving a medicine.',
+        'warning'
+      );
+      return;
+    }
+
     const code = this.medicineForm.code.trim();
     const name = this.medicineForm.name.trim();
     const category = this.medicineForm.category;
@@ -1418,10 +1915,7 @@ export class Storage implements OnInit, OnDestroy {
       Number(this.medicineForm.quantity) || 0
     );
 
-    const reorderLevel = Math.max(
-      0,
-      Number(this.medicineForm.reorderLevel) || 0
-    );
+    const reorderLevel = this.reorderLevel;
 
     const costPrice = Math.max(
       0,
@@ -1463,20 +1957,26 @@ export class Storage implements OnInit, OnDestroy {
       this.api.put<ApiMedicine>(
         `storage/medicines/${id}/`,
         payload
+      ).pipe(
+        finalize(() => {
+          this.saving = false;
+          this.cdr.markForCheck();
+        })
       ).subscribe({
         next: () => {
-          this.saving = false;
           this.closeForm();
+
           this.loadStorageData();
 
           this.showNotification(
             'Medicine updated successfully.',
             'success'
           );
-        },
-        error: error => {
-          this.saving = false;
 
+          this.cdr.markForCheck();
+        },
+
+        error: error => {
           this.showNotification(
             this.getErrorMessage(
               error,
@@ -1485,7 +1985,12 @@ export class Storage implements OnInit, OnDestroy {
             'error'
           );
 
-          console.error('Medicine update error:', error);
+          console.error(
+            'Medicine update error:',
+            error
+          );
+
+          this.cdr.markForCheck();
         }
       });
 
@@ -1495,21 +2000,28 @@ export class Storage implements OnInit, OnDestroy {
     this.api.post<ApiMedicine>(
       'storage/medicines/',
       payload
+    ).pipe(
+      finalize(() => {
+        this.saving = false;
+        this.cdr.markForCheck();
+      })
     ).subscribe({
       next: response => {
-        this.saving = false;
         this.selectedMedicineId = response.id;
+
         this.closeForm();
+
         this.loadStorageData();
 
         this.showNotification(
           'Medicine saved successfully.',
           'success'
         );
-      },
-      error: error => {
-        this.saving = false;
 
+        this.cdr.markForCheck();
+      },
+
+      error: error => {
         this.showNotification(
           this.getErrorMessage(
             error,
@@ -1518,10 +2030,19 @@ export class Storage implements OnInit, OnDestroy {
           'error'
         );
 
-        console.error('Medicine creation error:', error);
+        console.error(
+          'Medicine creation error:',
+          error
+        );
+
+        this.cdr.markForCheck();
       }
     });
   }
+
+  // =========================================================
+  // DELETE MEDICINE
+  // =========================================================
 
   deleteMedicine(id: number): void {
     const medicine = this.medicines.find(
@@ -1549,10 +2070,13 @@ export class Storage implements OnInit, OnDestroy {
 
     this.api.delete<void>(
       `storage/medicines/${id}/`
+    ).pipe(
+      finalize(() => {
+        this.saving = false;
+        this.cdr.markForCheck();
+      })
     ).subscribe({
       next: () => {
-        this.saving = false;
-
         if (this.selectedMedicineId === id) {
           this.selectedMedicineId = null;
         }
@@ -1563,10 +2087,11 @@ export class Storage implements OnInit, OnDestroy {
           'Medicine deleted successfully.',
           'success'
         );
-      },
-      error: error => {
-        this.saving = false;
 
+        this.cdr.markForCheck();
+      },
+
+      error: error => {
         this.showNotification(
           this.getErrorMessage(
             error,
@@ -1575,10 +2100,19 @@ export class Storage implements OnInit, OnDestroy {
           'error'
         );
 
-        console.error('Medicine deletion error:', error);
+        console.error(
+          'Medicine deletion error:',
+          error
+        );
+
+        this.cdr.markForCheck();
       }
     });
   }
+
+  // =========================================================
+  // STOCK STATUS
+  // =========================================================
 
   getStockStatus(
     quantity: number,
@@ -1599,11 +2133,14 @@ export class Storage implements OnInit, OnDestroy {
     switch (status) {
       case 'In Stock':
         return 'status-good';
+
       case 'Low Stock':
         return 'status-warning';
+
       case 'Out of Stock':
       case 'Expired':
         return 'status-danger';
+
       default:
         return '';
     }
@@ -1615,10 +2152,16 @@ export class Storage implements OnInit, OnDestroy {
     }
 
     const target = medicine.reorderLevel * 5;
-    const percentage = (medicine.quantity / target) * 100;
+
+    const percentage =
+      (medicine.quantity / target) * 100;
 
     return Math.min(100, Math.max(0, percentage));
   }
+
+  // =========================================================
+  // EXPIRY STATUS
+  // =========================================================
 
   getExpiryStatus(expiryDate: string): string {
     if (!expiryDate) {
@@ -1635,7 +2178,9 @@ export class Storage implements OnInit, OnDestroy {
       return 'Expired';
     }
 
-    const difference = expiry.getTime() - today.getTime();
+    const difference =
+      expiry.getTime() - today.getTime();
+
     const days = Math.ceil(
       difference / (1000 * 60 * 60 * 24)
     );
@@ -1655,11 +2200,14 @@ export class Storage implements OnInit, OnDestroy {
     switch (this.getExpiryStatus(expiryDate)) {
       case 'Expired':
         return 'status-danger';
+
       case 'Expiring Soon':
       case 'Expiring':
         return 'status-warning';
+
       case 'Good':
         return 'status-good';
+
       default:
         return '';
     }
@@ -1671,6 +2219,8 @@ export class Storage implements OnInit, OnDestroy {
 
   selectMedicine(id: number): void {
     this.selectedMedicineId = id;
+
+    this.cdr.markForCheck();
   }
 
   get selectedMedicine(): Medicine | null {
@@ -1751,10 +2301,13 @@ export class Storage implements OnInit, OnDestroy {
     switch (type) {
       case 'Received':
         return 'movement-in';
+
       case 'Dispensed':
         return 'movement-out';
+
       case 'Adjustment':
         return 'movement-adjustment';
+
       default:
         return 'movement-opening';
     }
@@ -1778,9 +2331,14 @@ export class Storage implements OnInit, OnDestroy {
 
   get expiringMedicines(): Medicine[] {
     return this.medicines.filter(medicine => {
-      const status = this.getExpiryStatus(medicine.expiryDate);
+      const status = this.getExpiryStatus(
+        medicine.expiryDate
+      );
 
-      return status === 'Expiring Soon' || status === 'Expiring';
+      return (
+        status === 'Expiring Soon' ||
+        status === 'Expiring'
+      );
     });
   }
 
@@ -1935,10 +2493,13 @@ export class Storage implements OnInit, OnDestroy {
     this.api.post<ApiGoodsReceivedBatch>(
       'storage/goods-received/',
       payload
+    ).pipe(
+      finalize(() => {
+        this.saving = false;
+        this.cdr.markForCheck();
+      })
     ).subscribe({
       next: () => {
-        this.saving = false;
-
         this.receivingForm = {
           medicineId: medicine.id,
           batchNumber: '',
@@ -1954,10 +2515,11 @@ export class Storage implements OnInit, OnDestroy {
           'Goods received record saved as Pending Approval. Stock has not been added to available inventory.',
           'success'
         );
-      },
-      error: error => {
-        this.saving = false;
 
+        this.cdr.markForCheck();
+      },
+
+      error: error => {
         this.showNotification(
           this.getErrorMessage(
             error,
@@ -1966,10 +2528,19 @@ export class Storage implements OnInit, OnDestroy {
           'error'
         );
 
-        console.error('Goods receiving error:', error);
+        console.error(
+          'Goods receiving error:',
+          error
+        );
+
+        this.cdr.markForCheck();
       }
     });
   }
+
+  // =========================================================
+  // APPROVE GOODS RECEIPT
+  // =========================================================
 
   approveGoodsReceipt(receipt: GoodsReceivedBatch): void {
     if (receipt.status !== 'Pending Approval') {
@@ -2005,19 +2576,24 @@ export class Storage implements OnInit, OnDestroy {
     this.api.post<ApiGoodsReceivedBatch>(
       `storage/goods-received/${receipt.id}/approve/`,
       {}
+    ).pipe(
+      finalize(() => {
+        this.saving = false;
+        this.cdr.markForCheck();
+      })
     ).subscribe({
       next: () => {
-        this.saving = false;
         this.loadStorageData();
 
         this.showNotification(
           'Receipt approved successfully. Stock has been updated in inventory.',
           'success'
         );
-      },
-      error: error => {
-        this.saving = false;
 
+        this.cdr.markForCheck();
+      },
+
+      error: error => {
         this.showNotification(
           this.getErrorMessage(
             error,
@@ -2026,10 +2602,19 @@ export class Storage implements OnInit, OnDestroy {
           'error'
         );
 
-        console.error('Goods approval error:', error);
+        console.error(
+          'Goods approval error:',
+          error
+        );
+
+        this.cdr.markForCheck();
       }
     });
   }
+
+  // =========================================================
+  // REJECT GOODS RECEIPT
+  // =========================================================
 
   rejectGoodsReceipt(receipt: GoodsReceivedBatch): void {
     if (receipt.status !== 'Pending Approval') {
@@ -2072,19 +2657,24 @@ export class Storage implements OnInit, OnDestroy {
         reason: reason.trim(),
         rejection_reason: reason.trim()
       }
+    ).pipe(
+      finalize(() => {
+        this.saving = false;
+        this.cdr.markForCheck();
+      })
     ).subscribe({
       next: () => {
-        this.saving = false;
         this.loadStorageData();
 
         this.showNotification(
           'Goods receipt rejected successfully.',
           'success'
         );
-      },
-      error: error => {
-        this.saving = false;
 
+        this.cdr.markForCheck();
+      },
+
+      error: error => {
         this.showNotification(
           this.getErrorMessage(
             error,
@@ -2093,14 +2683,29 @@ export class Storage implements OnInit, OnDestroy {
           'error'
         );
 
-        console.error('Goods rejection error:', error);
+        console.error(
+          'Goods rejection error:',
+          error
+        );
+
+        this.cdr.markForCheck();
       }
     });
   }
 
+  // =========================================================
+  // PRINT GOODS RECEIVED REPORT
+  // =========================================================
+
   printGoodsReceivedReport(): void {
-    window.print();
+    if (isPlatformBrowser(this.platformId)) {
+      window.print();
+    }
   }
+
+  // =========================================================
+  // AVAILABLE QUANTITY AND EFFECTIVE STOCK STATUS
+  // =========================================================
 
   getAvailableQuantity(medicine: Medicine): number {
     return this.getExpiryStatus(medicine.expiryDate) === 'Expired'
@@ -2109,17 +2714,35 @@ export class Storage implements OnInit, OnDestroy {
   }
 
   getEffectiveStockStatus(medicine: Medicine): string {
-    return this.getExpiryStatus(medicine.expiryDate) === 'Expired'
-      ? 'Expired'
-      : medicine.status;
+    if (this.getExpiryStatus(medicine.expiryDate) === 'Expired') {
+      return 'Expired';
+    }
+
+    const threshold =
+      this.reorderLevel ?? medicine.reorderLevel;
+
+    return this.getStockStatus(
+      medicine.quantity,
+      threshold
+    );
   }
+
+  // =========================================================
+  // DATE HELPER
+  // =========================================================
 
   private getToday(): string {
     const date = new Date();
 
     const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const day = String(date.getDate()).padStart(2, '0');
+
+    const month = String(
+      date.getMonth() + 1
+    ).padStart(2, '0');
+
+    const day = String(
+      date.getDate()
+    ).padStart(2, '0');
 
     return `${year}-${month}-${day}`;
   }

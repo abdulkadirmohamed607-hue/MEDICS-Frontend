@@ -1,10 +1,19 @@
 
 import { CommonModule } from '@angular/common';
-import { Component, OnInit } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  OnInit
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { EMPTY, Observable } from 'rxjs';
-import { expand, reduce } from 'rxjs/operators';
+import {
+  expand,
+  finalize,
+  reduce
+} from 'rxjs/operators';
 
 import { TopbarComponent } from '../../shared/components/topbar/topbar';
 import { ApiService } from '../../core/services/api.service';
@@ -116,7 +125,8 @@ interface AuditApiResponse {
     TopbarComponent
   ],
   templateUrl: './administration.html',
-  styleUrl: './administration.css'
+  styleUrl: './administration.css',
+  changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class Administration implements OnInit {
 
@@ -145,6 +155,20 @@ export class Administration implements OnInit {
   pharmacySaving = false;
 
   // =====================================================
+  // CHANGE DETECTION
+  // =====================================================
+
+  constructor(
+    private readonly router: Router,
+    private readonly apiService: ApiService,
+    private readonly cdr: ChangeDetectorRef
+  ) {}
+
+  private refreshView(): void {
+    this.cdr.markForCheck();
+  }
+
+  // =====================================================
   // LAZY LOADING CACHE
   // =====================================================
 
@@ -157,14 +181,9 @@ export class Administration implements OnInit {
   // API ENDPOINTS
   // =====================================================
 
-  private readonly settingsEndpoint =
-    'administration/settings/';
-
-  private readonly pharmacyEndpoint =
-    'administration/pharmacy/';
-
-  private readonly auditEndpoint =
-    'audit/';
+  private readonly settingsEndpoint = 'administration/settings/';
+  private readonly pharmacyEndpoint = 'administration/pharmacy/';
+  private readonly auditEndpoint = 'audit/';
 
   // =====================================================
   // AUDIT STATE
@@ -188,22 +207,19 @@ export class Administration implements OnInit {
   adminModules: AdminModule[] = [
     {
       title: 'Pharmacy Settings',
-      description:
-        'Configure pharmacy information and preferences.',
+      description: 'Configure pharmacy information and preferences.',
       icon: 'bi-hospital',
       color: 'blue'
     },
     {
       title: 'Audit Logs',
-      description:
-        'Monitor important activities performed in the system.',
+      description: 'Monitor important activities performed in the system.',
       icon: 'bi-clock-history',
       color: 'purple'
     },
     {
       title: 'System Settings',
-      description:
-        'Manage general system configuration and preferences.',
+      description: 'Manage general system configuration and preferences.',
       icon: 'bi-gear',
       color: 'orange'
     }
@@ -226,32 +242,28 @@ export class Administration implements OnInit {
       label: 'Sponsors',
       singular: 'Sponsor',
       icon: 'bi-people',
-      description:
-        'Manage insurance companies and sponsors.'
+      description: 'Manage insurance companies and sponsors.'
     },
     {
       key: 'medicineCategories',
       label: 'Medicine Categories',
       singular: 'Medicine Category',
       icon: 'bi-capsule',
-      description:
-        'Manage medicine classification categories.'
+      description: 'Manage medicine classification categories.'
     },
     {
       key: 'units',
       label: 'Medicine Units',
       singular: 'Medicine Unit',
       icon: 'bi-rulers',
-      description:
-        'Manage medicine measurement and dispensing units.'
+      description: 'Manage medicine measurement and dispensing units.'
     },
     {
       key: 'dispensingLocations',
       label: 'Dispensing Locations',
       singular: 'Dispensing Location',
       icon: 'bi-geo-alt',
-      description:
-        'Manage medicine dispensing locations.'
+      description: 'Manage medicine dispensing locations.'
     },
     {
       key: 'subDepartments',
@@ -287,6 +299,14 @@ export class Administration implements OnInit {
       singular: 'Clinic',
       icon: 'bi-hospital',
       description: 'Manage hospital clinics.'
+    },
+    {
+      key: 'reorderLevel',
+      label: 'Reorder Level',
+      singular: 'Reorder Level',
+      icon: 'bi-box-seam',
+      description:
+        'Configure the minimum stock quantity used to identify low-stock medicines.'
     }
   ];
 
@@ -312,11 +332,6 @@ export class Administration implements OnInit {
 
   auditLogs: AuditLog[] = [];
 
-  constructor(
-    private router: Router,
-    private apiService: ApiService
-  ) {}
-
   // =====================================================
   // INITIALIZATION
   // =====================================================
@@ -329,6 +344,8 @@ export class Administration implements OnInit {
     for (const category of this.categories) {
       this.settings[category.key] = [];
     }
+
+    this.refreshView();
   }
 
   // =====================================================
@@ -379,20 +396,18 @@ export class Administration implements OnInit {
   }
 
   get totalRecords(): number {
-    return Object.values(this.settings)
-      .reduce(
-        (total, records) => total + records.length,
-        0
-      );
+    return Object.values(this.settings).reduce(
+      (total, records) => total + records.length,
+      0
+    );
   }
 
   get activeCount(): number {
-    return Object.values(this.settings)
-      .reduce(
-        (total, records) =>
-          total + records.filter(record => record.active).length,
-        0
-      );
+    return Object.values(this.settings).reduce(
+      (total, records) =>
+        total + records.filter(record => record.active).length,
+      0
+    );
   }
 
   get inactiveCount(): number {
@@ -461,7 +476,6 @@ export class Administration implements OnInit {
     this.auditSearchTerm = '';
 
     if (module === 'system') {
-
       this.settingsMenuOpen = true;
 
       if (!this.loadedCategories.has(this.selectedCategory)) {
@@ -470,7 +484,6 @@ export class Administration implements OnInit {
     }
 
     if (module === 'pharmacy') {
-
       if (
         !this.pharmacySettingsLoaded &&
         !this.pharmacyLoading
@@ -480,11 +493,12 @@ export class Administration implements OnInit {
     }
 
     if (module === 'audit') {
-
       if (!this.auditLoaded && !this.auditLoading) {
         this.loadAuditLogs(false);
       }
     }
+
+    this.refreshView();
   }
 
   backToAdministration(): void {
@@ -493,6 +507,7 @@ export class Administration implements OnInit {
 
   toggleSettingsMenu(): void {
     this.settingsMenuOpen = !this.settingsMenuOpen;
+    this.refreshView();
   }
 
   // =====================================================
@@ -521,6 +536,8 @@ export class Administration implements OnInit {
     if (!this.loadedCategories.has(key)) {
       this.loadSettings(key);
     }
+
+    this.refreshView();
   }
 
   // =====================================================
@@ -532,11 +549,11 @@ export class Administration implements OnInit {
     switch (action) {
 
       case 'user':
-        this.router.navigate(['/users']);
+        void this.router.navigate(['/users']);
         break;
 
       case 'roles':
-        this.router.navigate(['/administration/roles']);
+        void this.router.navigate(['/administration/roles']);
         break;
 
       case 'settings':
@@ -553,10 +570,7 @@ export class Administration implements OnInit {
         break;
 
       default:
-        console.warn(
-          'Unknown administration action:',
-          action
-        );
+        console.warn('Unknown administration action:', action);
     }
   }
 
@@ -576,48 +590,51 @@ export class Administration implements OnInit {
     }
 
     this.loadingCategories.add(category);
-
     this.settingsLoading = true;
     this.formError = '';
 
-    this.loadCategoryRecords(category).subscribe({
+    this.refreshView();
 
-      next: records => {
+    this.loadCategoryRecords(category)
+      .pipe(
+        finalize(() => {
+          this.loadingCategories.delete(category);
 
-        this.settings = {
-          ...this.settings,
-          [category]: records
-        };
+          this.settingsLoading =
+            this.loadingCategories.size > 0;
 
-        this.loadedCategories.add(category);
-        this.loadingCategories.delete(category);
+          this.refreshView();
+        })
+      )
+      .subscribe({
 
-        this.settingsLoading =
-          this.loadingCategories.size > 0;
-      },
+        next: records => {
 
-      error: error => {
+          this.settings = {
+            ...this.settings,
+            [category]: records
+          };
 
-        console.error(
-          `Unable to load ${category}:`,
-          error
-        );
+          this.loadedCategories.add(category);
+          this.refreshView();
+        },
 
-        this.loadingCategories.delete(category);
+        error: error => {
 
-        this.settingsLoading =
-          this.loadingCategories.size > 0;
+          console.error(`Unable to load ${category}:`, error);
 
-        this.formError = this.getApiErrorMessage(
-          error,
-          `Unable to load ${category} from server.`
-        );
-      }
-    });
+          this.formError = this.getApiErrorMessage(
+            error,
+            `Unable to load ${category} from server.`
+          );
+
+          this.refreshView();
+        }
+      });
   }
 
   // =====================================================
-  // LOAD CATEGORY RECORDS
+  // LOAD CATEGORY RECORDS WITH PAGINATION
   // =====================================================
 
   private loadCategoryRecords(
@@ -677,7 +694,7 @@ export class Administration implements OnInit {
 
             return [...allRecords, ...records];
           },
-          []
+          [] as SettingRecord[]
         )
       );
   }
@@ -709,6 +726,18 @@ export class Administration implements OnInit {
 
   openAddForm(): void {
 
+    // Reorder Level permits only one configuration.
+    // If it already exists, open it for editing.
+    if (this.selectedCategory === 'reorderLevel') {
+
+      const existingRecord = this.currentRecords[0];
+
+      if (existingRecord) {
+        this.openEditForm(existingRecord);
+        return;
+      }
+    }
+
     this.editingId = null;
     this.formName = '';
     this.formDescription = '';
@@ -716,6 +745,8 @@ export class Administration implements OnInit {
     this.formError = '';
     this.successMessage = '';
     this.showForm = true;
+
+    this.refreshView();
   }
 
   openEditForm(record: SettingRecord): void {
@@ -727,6 +758,8 @@ export class Administration implements OnInit {
     this.formError = '';
     this.successMessage = '';
     this.showForm = true;
+
+    this.refreshView();
   }
 
   closeForm(): void {
@@ -736,6 +769,42 @@ export class Administration implements OnInit {
     this.formName = '';
     this.formDescription = '';
     this.formError = '';
+
+    this.refreshView();
+  }
+
+  // =====================================================
+  // VALIDATE REORDER LEVEL
+  // =====================================================
+
+  private validateReorderLevel(name: string): boolean {
+
+    const value = Number(name);
+
+    if (
+      name.trim() === '' ||
+      !Number.isFinite(value) ||
+      value < 0 ||
+      !Number.isInteger(value)
+    ) {
+      this.formError =
+        'Reorder Level must be a whole number equal to or greater than zero.';
+
+      return false;
+    }
+
+    const existingRecord = this.currentRecords.find(
+      record => record.id !== this.editingId
+    );
+
+    if (existingRecord) {
+      this.formError =
+        'Only one Reorder Level configuration is allowed. Please edit the existing record.';
+
+      return false;
+    }
+
+    return true;
   }
 
   // =====================================================
@@ -749,7 +818,17 @@ export class Administration implements OnInit {
 
     if (!name) {
       this.formError = 'Please enter a name.';
+      this.refreshView();
       return;
+    }
+
+    // Reorder Level validation
+    if (this.selectedCategory === 'reorderLevel') {
+
+      if (!this.validateReorderLevel(name)) {
+        this.refreshView();
+        return;
+      }
     }
 
     const duplicate = this.currentRecords.some(record =>
@@ -759,6 +838,11 @@ export class Administration implements OnInit {
 
     if (duplicate) {
       this.formError = 'This record already exists.';
+      this.refreshView();
+      return;
+    }
+
+    if (this.savingRecord) {
       return;
     }
 
@@ -766,12 +850,15 @@ export class Administration implements OnInit {
     this.successMessage = '';
     this.savingRecord = true;
 
+    const category = this.selectedCategory;
+
     const payload = {
-      category: this.selectedCategory,
+      category,
       name,
       description
     };
 
+    // UPDATE EXISTING RECORD
     if (this.isEditing && this.editingId !== null) {
 
       const id = this.editingId;
@@ -779,79 +866,102 @@ export class Administration implements OnInit {
       this.apiService.patch<ApiSystemSetting>(
         `${this.settingsEndpoint}${id}/`,
         payload
-      ).subscribe({
+      )
+        .pipe(
+          finalize(() => {
+            this.savingRecord = false;
+            this.refreshView();
+          })
+        )
+        .subscribe({
+
+          next: response => {
+
+            const updatedRecord =
+              this.mapSettingRecord(response);
+
+            this.settings[category] =
+              (this.settings[category] ?? []).map(record =>
+                record.id === id ? updatedRecord : record
+              );
+
+            this.successMessage =
+              category === 'reorderLevel'
+                ? 'Reorder Level updated successfully.'
+                : 'Record updated successfully.';
+
+            this.closeForm();
+            this.refreshView();
+          },
+
+          error: error => {
+
+            console.error(
+              'Unable to update setting:',
+              error
+            );
+
+            this.formError = this.getApiErrorMessage(
+              error,
+              'Unable to update record.'
+            );
+
+            this.refreshView();
+          }
+        });
+
+      return;
+    }
+
+    // CREATE NEW RECORD
+    this.apiService.post<ApiSystemSetting>(
+      this.settingsEndpoint,
+      payload
+    )
+      .pipe(
+        finalize(() => {
+          this.savingRecord = false;
+          this.refreshView();
+        })
+      )
+      .subscribe({
 
         next: response => {
 
-          const updatedRecord =
+          const newRecord =
             this.mapSettingRecord(response);
 
-          this.settings[this.selectedCategory] =
-            this.currentRecords.map(record =>
-              record.id === id ? updatedRecord : record
-            );
+          this.settings[category] = [
+            ...(this.settings[category] ?? []),
+            newRecord
+          ];
 
-          this.savingRecord = false;
-          this.successMessage = 'Record updated successfully.';
+          this.loadedCategories.add(category);
+
+          this.successMessage =
+            category === 'reorderLevel'
+              ? 'Reorder Level saved successfully.'
+              : 'Record added successfully.';
 
           this.closeForm();
+          this.refreshView();
         },
 
         error: error => {
 
           console.error(
-            'Unable to update setting:',
+            'Unable to create setting:',
             error
           );
 
-          this.savingRecord = false;
-
           this.formError = this.getApiErrorMessage(
             error,
-            'Unable to update record.'
+            'Unable to add record.'
           );
+
+          this.refreshView();
         }
       });
-
-      return;
-    }
-
-    this.apiService.post<ApiSystemSetting>(
-      this.settingsEndpoint,
-      payload
-    ).subscribe({
-
-      next: response => {
-
-        const newRecord =
-          this.mapSettingRecord(response);
-
-        this.settings[this.selectedCategory] = [
-          ...this.currentRecords,
-          newRecord
-        ];
-
-        this.savingRecord = false;
-        this.successMessage = 'Record added successfully.';
-
-        this.closeForm();
-      },
-
-      error: error => {
-
-        console.error(
-          'Unable to create setting:',
-          error
-        );
-
-        this.savingRecord = false;
-
-        this.formError = this.getApiErrorMessage(
-          error,
-          'Unable to add record.'
-        );
-      }
-    });
   }
 
   // =====================================================
@@ -868,36 +978,44 @@ export class Administration implements OnInit {
     this.apiService.patch<ApiSystemSetting>(
       `${this.settingsEndpoint}${record.id}/`,
       { is_active: newStatus }
-    ).subscribe({
+    )
+      .pipe(
+        finalize(() => this.refreshView())
+      )
+      .subscribe({
 
-      next: response => {
+        next: response => {
 
-        const updatedRecord =
-          this.mapSettingRecord(response);
+          const updatedRecord =
+            this.mapSettingRecord(response);
 
-        this.settings[this.selectedCategory] =
-          this.currentRecords.map(item =>
-            item.id === record.id ? updatedRecord : item
+          this.settings[this.selectedCategory] =
+            this.currentRecords.map(item =>
+              item.id === record.id ? updatedRecord : item
+            );
+
+          this.successMessage = newStatus
+            ? 'Record activated successfully.'
+            : 'Record deactivated successfully.';
+
+          this.refreshView();
+        },
+
+        error: error => {
+
+          console.error(
+            'Unable to change setting status:',
+            error
           );
 
-        this.successMessage = newStatus
-          ? 'Record activated successfully.'
-          : 'Record deactivated successfully.';
-      },
+          this.formError = this.getApiErrorMessage(
+            error,
+            'Unable to change record status.'
+          );
 
-      error: error => {
-
-        console.error(
-          'Unable to change setting status:',
-          error
-        );
-
-        this.formError = this.getApiErrorMessage(
-          error,
-          'Unable to change record status.'
-        );
-      }
-    });
+          this.refreshView();
+        }
+      });
   }
 
   // =====================================================
@@ -916,32 +1034,40 @@ export class Administration implements OnInit {
 
     this.apiService.delete<void>(
       `${this.settingsEndpoint}${record.id}/`
-    ).subscribe({
+    )
+      .pipe(
+        finalize(() => this.refreshView())
+      )
+      .subscribe({
 
-      next: () => {
+        next: () => {
 
-        this.settings[this.selectedCategory] =
-          this.currentRecords.filter(
-            item => item.id !== record.id
+          this.settings[this.selectedCategory] =
+            this.currentRecords.filter(
+              item => item.id !== record.id
+            );
+
+          this.successMessage = 'Record deleted successfully.';
+          this.formError = '';
+
+          this.refreshView();
+        },
+
+        error: error => {
+
+          console.error(
+            'Unable to delete setting:',
+            error
           );
 
-        this.successMessage = 'Record deleted successfully.';
-        this.formError = '';
-      },
+          this.formError = this.getApiErrorMessage(
+            error,
+            'Unable to delete record.'
+          );
 
-      error: error => {
-
-        console.error(
-          'Unable to delete setting:',
-          error
-        );
-
-        this.formError = this.getApiErrorMessage(
-          error,
-          'Unable to delete record.'
-        );
-      }
-    });
+          this.refreshView();
+        }
+      });
   }
 
   trackByRecord(
@@ -1012,34 +1138,44 @@ export class Administration implements OnInit {
     this.pharmacyLoading = true;
     this.formError = '';
 
+    this.refreshView();
+
     this.apiService.get<PharmacySettingsApi>(
       this.pharmacyEndpoint
-    ).subscribe({
+    )
+      .pipe(
+        finalize(() => {
+          this.pharmacyLoading = false;
+          this.refreshView();
+        })
+      )
+      .subscribe({
 
-      next: response => {
+        next: response => {
 
-        this.mapPharmacySettings(response);
+          this.mapPharmacySettings(response);
+          this.pharmacySettingsLoaded = true;
 
-        this.pharmacySettingsLoaded = true;
-        this.pharmacyLoading = false;
-      },
+          this.refreshView();
+        },
 
-      error: error => {
+        error: error => {
 
-        console.error(
-          'Unable to load pharmacy settings:',
-          error
-        );
+          console.error(
+            'Unable to load pharmacy settings:',
+            error
+          );
 
-        this.pharmacyLoading = false;
-        this.pharmacySettingsLoaded = false;
+          this.pharmacySettingsLoaded = false;
 
-        this.formError = this.getApiErrorMessage(
-          error,
-          'Unable to load pharmacy settings.'
-        );
-      }
-    });
+          this.formError = this.getApiErrorMessage(
+            error,
+            'Unable to load pharmacy settings.'
+          );
+
+          this.refreshView();
+        }
+      });
   }
 
   // =====================================================
@@ -1057,6 +1193,7 @@ export class Administration implements OnInit {
 
     if (!pharmacyName) {
       this.formError = 'Pharmacy name is required.';
+      this.refreshView();
       return;
     }
 
@@ -1072,6 +1209,8 @@ export class Administration implements OnInit {
     ) {
       this.formError =
         'Tax rate must be between 0 and 100.';
+
+      this.refreshView();
       return;
     }
 
@@ -1081,6 +1220,8 @@ export class Administration implements OnInit {
     ) {
       this.formError =
         'Low stock threshold cannot be negative.';
+
+      this.refreshView();
       return;
     }
 
@@ -1124,56 +1265,64 @@ export class Administration implements OnInit {
     this.apiService.put<PharmacySettingsApi>(
       this.pharmacyEndpoint,
       payload
-    ).subscribe({
+    )
+      .pipe(
+        finalize(() => {
+          this.pharmacySaving = false;
+          this.refreshView();
+        })
+      )
+      .subscribe({
 
-      next: response => {
+        next: response => {
 
-        if (
-          response &&
-          response.pharmacy_name !== undefined
-        ) {
+          if (
+            response &&
+            response.pharmacy_name !== undefined
+          ) {
 
-          this.mapPharmacySettings(response);
+            this.mapPharmacySettings(response);
 
-        } else {
+          } else {
 
-          this.pharmacySettings = {
-            pharmacyName: payload.pharmacy_name,
-            facilityName: payload.facility_name,
-            registrationNumber: payload.registration_number,
-            address: payload.address,
-            phone: payload.phone,
-            email: payload.email,
-            currency: payload.currency,
-            taxRate: payload.tax_rate,
-            lowStockThreshold: payload.low_stock_threshold,
-            allowNegativeStock: payload.allow_negative_stock,
-            requirePrescription: payload.require_prescription
-          };
+            this.pharmacySettings = {
+              pharmacyName: payload.pharmacy_name,
+              facilityName: payload.facility_name,
+              registrationNumber: payload.registration_number,
+              address: payload.address,
+              phone: payload.phone,
+              email: payload.email,
+              currency: payload.currency,
+              taxRate: payload.tax_rate,
+              lowStockThreshold: payload.low_stock_threshold,
+              allowNegativeStock: payload.allow_negative_stock,
+              requirePrescription: payload.require_prescription
+            };
+          }
+
+          this.pharmacySettingsLoaded = true;
+
+          this.successMessage =
+            'Pharmacy settings saved successfully.';
+
+          this.refreshView();
+        },
+
+        error: error => {
+
+          console.error(
+            'Unable to save pharmacy settings:',
+            error
+          );
+
+          this.formError = this.getApiErrorMessage(
+            error,
+            'Unable to save pharmacy settings.'
+          );
+
+          this.refreshView();
         }
-
-        this.pharmacySettingsLoaded = true;
-        this.pharmacySaving = false;
-
-        this.successMessage =
-          'Pharmacy settings saved successfully.';
-      },
-
-      error: error => {
-
-        console.error(
-          'Unable to save pharmacy settings:',
-          error
-        );
-
-        this.pharmacySaving = false;
-
-        this.formError = this.getApiErrorMessage(
-          error,
-          'Unable to save pharmacy settings.'
-        );
-      }
-    });
+      });
   }
 
   // =====================================================
@@ -1195,86 +1344,98 @@ export class Administration implements OnInit {
     this.auditLoading = true;
     this.auditError = '';
 
+    this.refreshView();
+
     this.apiService.get<AuditApiResponse | any[]>(
       this.auditEndpoint
-    ).subscribe({
+    )
+      .pipe(
+        finalize(() => {
+          if (requestId === this.auditRequestId) {
+            this.auditLoading = false;
+            this.refreshView();
+          }
+        })
+      )
+      .subscribe({
 
-      next: response => {
+        next: response => {
 
-        if (requestId !== this.auditRequestId) {
-          return;
-        }
-
-        const records = Array.isArray(response)
-          ? response
-          : response?.results ?? [];
-
-        this.auditTotalCount = Array.isArray(response)
-          ? records.length
-          : response?.count ?? records.length;
-
-        this.auditLogs = records.map(
-          (item: any): AuditLog =>
-            this.mapAuditLog(item)
-        );
-
-        const today = new Date().toDateString();
-
-        this.todayAuditCount = 0;
-        this.createAuditCount = 0;
-        this.updateAuditCount = 0;
-
-        for (const log of this.auditLogs) {
-
-          if (
-            this.isValidDate(log.date) &&
-            new Date(log.date).toDateString() === today
-          ) {
-            this.todayAuditCount++;
+          if (requestId !== this.auditRequestId) {
+            return;
           }
 
-          if (log.type === 'create') {
-            this.createAuditCount++;
+          const records = Array.isArray(response)
+            ? response
+            : response?.results ?? [];
+
+          this.auditTotalCount = Array.isArray(response)
+            ? records.length
+            : response?.count ?? records.length;
+
+          this.auditLogs = records.map(
+            (item: any): AuditLog =>
+              this.mapAuditLog(item)
+          );
+
+          const today = new Date().toDateString();
+
+          this.todayAuditCount = 0;
+          this.createAuditCount = 0;
+          this.updateAuditCount = 0;
+
+          for (const log of this.auditLogs) {
+
+            if (
+              this.isValidDate(log.date) &&
+              new Date(log.date).toDateString() === today
+            ) {
+              this.todayAuditCount++;
+            }
+
+            if (log.type === 'create') {
+              this.createAuditCount++;
+            }
+
+            if (log.type === 'update') {
+              this.updateAuditCount++;
+            }
           }
 
-          if (log.type === 'update') {
-            this.updateAuditCount++;
+          this.auditLoaded = true;
+          this.refreshView();
+        },
+
+        error: error => {
+
+          if (requestId !== this.auditRequestId) {
+            return;
           }
+
+          console.error(
+            'Unable to load audit logs:',
+            error
+          );
+
+          this.auditLoaded = false;
+
+          if (error.status === 401) {
+            this.auditError =
+              'Authentication failed. Please login again.';
+          } else if (error.status === 403) {
+            this.auditError =
+              'You do not have permission to view audit logs.';
+          } else if (error.status === 404) {
+            this.auditError =
+              'Audit logs API endpoint was not found.';
+          } else {
+            this.auditError =
+              'Unable to load audit logs from the server.';
+          }
+
+          this.refreshView();
         }
-
-        this.auditLoaded = true;
-        this.auditLoading = false;
-      },
-
-      error: error => {
-
-        if (requestId !== this.auditRequestId) {
-          return;
-        }
-
-        console.error(
-          'Unable to load audit logs:',
-          error
-        );
-
-        this.auditLoading = false;
-        this.auditLoaded = false;
-
-        if (error.status === 401) {
-          this.auditError =
-            'Authentication failed. Please login again.';
-        } else if (error.status === 403) {
-          this.auditError =
-            'You do not have permission to view audit logs.';
-        } else if (error.status === 404) {
-          this.auditError =
-            'Audit logs API endpoint was not found.';
-        } else {
-          this.auditError =
-            'Unable to load audit logs from the server.';
-        }
-      }
-    });
+      });
   }
 
   // =====================================================
@@ -1377,6 +1538,7 @@ export class Administration implements OnInit {
     this.auditError = '';
 
     this.loadAuditLogs(true);
+    this.refreshView();
   }
 
   // =====================================================

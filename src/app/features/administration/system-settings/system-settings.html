@@ -97,9 +97,10 @@
 
       <nav class="settings-category-list">
 
+        <!-- FIRST 10 CATEGORIES -->
         <button
           type="button"
-          *ngFor="let category of categories"
+          *ngFor="let category of categories | slice:0:10"
           class="category-navigation-item"
           [class.active]="selectedCategory === category.key"
           (click)="selectCategory(category.key)">
@@ -111,6 +112,26 @@
           <span class="category-navigation-text">
             <strong>{{ category.label }}</strong>
             <small>{{ settings[category.key]?.length || 0 }} records</small>
+          </span>
+
+          <i class="bi bi-chevron-right category-arrow"></i>
+
+        </button>
+
+        <!-- REORDER LEVEL -->
+        <button
+          type="button"
+          class="category-navigation-item"
+          [class.active]="selectedCategory === 'reorderLevel'"
+          (click)="selectCategory('reorderLevel')">
+
+          <span class="category-navigation-icon">
+            <i class="bi bi-box-seam"></i>
+          </span>
+
+          <span class="category-navigation-text">
+            <strong>Reorder Level</strong>
+            <small>{{ settings['reorderLevel']?.length || 0 }} records</small>
           </span>
 
           <i class="bi bi-chevron-right category-arrow"></i>
@@ -195,7 +216,12 @@
               <td class="record-number">{{ i + 1 }}</td>
 
               <td>
-                <strong class="record-name">{{ record.name }}</strong>
+                <strong class="record-name">
+                  {{ record.name }}
+                  <span *ngIf="selectedCategory === 'reorderLevel'">
+                    (Units)
+                  </span>
+                </strong>
               </td>
 
               <td class="record-description">
@@ -207,8 +233,10 @@
                   class="record-status"
                   [class.active-status]="record.active"
                   [class.inactive-status]="!record.active">
+
                   <span class="status-dot"></span>
                   {{ record.active ? 'Active' : 'Inactive' }}
+
                 </span>
               </td>
 
@@ -232,10 +260,12 @@
                     class="record-action status-action"
                     [title]="record.active ? 'Deactivate' : 'Activate'"
                     (click)="toggleStatus(record)">
+
                     <i
                       class="bi"
                       [ngClass]="record.active ? 'bi-toggle-on' : 'bi-toggle-off'">
                     </i>
+
                   </button>
 
                   <button
@@ -253,7 +283,9 @@
 
             <tr *ngIf="filteredRecords.length === 0">
               <td colspan="6">
+
                 <div class="settings-empty-state">
+
                   <div class="empty-state-icon">
                     <i class="bi bi-inbox"></i>
                   </div>
@@ -272,7 +304,9 @@
                     <i class="bi bi-plus-lg"></i>
                     Add {{ currentCategory.singular }}
                   </button>
+
                 </div>
+
               </td>
             </tr>
 
@@ -311,6 +345,7 @@
       aria-modal="true"
       (click)="$event.stopPropagation()">
 
+      <!-- MODAL HEADER -->
       <div class="settings-modal-header">
 
         <div class="modal-heading-icon">
@@ -342,27 +377,55 @@
 
       </div>
 
+      <!-- MODAL FORM -->
       <form (ngSubmit)="saveRecord()">
 
         <div class="settings-modal-body">
 
+          <!-- NAME / REORDER LEVEL -->
           <div class="modal-field">
+
             <label>
-              {{ currentCategory.singular }} Name
+              {{ currentCategory.key === 'reorderLevel'
+                ? 'Reorder Level (Minimum Stock Quantity)'
+                : currentCategory.singular + ' Name' }}
               <span>*</span>
             </label>
 
+            <!-- REORDER LEVEL INPUT -->
             <input
-              type="text"
+              *ngIf="currentCategory.key === 'reorderLevel'; else normalNameInput"
+              type="number"
               name="formName"
               [(ngModel)]="formName"
-              placeholder="Enter name"
-              maxlength="100"
+              placeholder="Enter minimum stock quantity"
+              min="0"
+              step="1"
               required
               autofocus>
+
+            <!-- NORMAL TEXT INPUT -->
+            <ng-template #normalNameInput>
+              <input
+                type="text"
+                name="formName"
+                [(ngModel)]="formName"
+                placeholder="Enter name"
+                maxlength="100"
+                required
+                autofocus>
+            </ng-template>
+
+            <small *ngIf="currentCategory.key === 'reorderLevel'">
+              Set the minimum stock quantity. MEDICS will use this
+              value to identify medicines that need replenishment.
+            </small>
+
           </div>
 
+          <!-- DESCRIPTION -->
           <div class="modal-field">
+
             <label>Description</label>
 
             <textarea
@@ -372,8 +435,10 @@
               maxlength="250"
               placeholder="Enter description (optional)">
             </textarea>
+
           </div>
 
+          <!-- FORM ERROR -->
           <div class="settings-form-error" *ngIf="formError">
             <i class="bi bi-exclamation-circle"></i>
             {{ formError }}
@@ -381,6 +446,7 @@
 
         </div>
 
+        <!-- MODAL FOOTER -->
         <div class="settings-modal-footer">
 
           <button
@@ -392,13 +458,18 @@
 
           <button
             type="submit"
-            class="settings-primary-btn">
+            class="settings-primary-btn"
+            [disabled]="saving">
+
             <i
               class="bi"
               [ngClass]="isEditing ? 'bi-check-lg' : 'bi-plus-lg'">
             </i>
 
-            {{ isEditing ? 'Update Record' : 'Save Record' }}
+            {{ saving
+              ? 'Saving...'
+              : (isEditing ? 'Update Record' : 'Save Record') }}
+
           </button>
 
         </div>

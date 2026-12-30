@@ -1,4 +1,3 @@
-
 import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
@@ -23,20 +22,62 @@ export class TopbarComponent {
   }
 
   get displayName(): string {
-    const user = this.currentUser;
+    const user: any = this.currentUser;
 
     if (!user) {
       return 'System User';
     }
 
-    const fullName =
-      `${user.firstName ?? ''} ${user.lastName ?? ''}`.trim();
+    const fullName = [
+      user.firstName,
+      user.lastName
+    ]
+      .filter(Boolean)
+      .join(' ')
+      .trim();
 
-    return fullName || user.username || 'System User';
+    return (
+      fullName ||
+      user.full_name ||
+      user.name ||
+      user.username ||
+      'System User'
+    );
   }
 
   get displayRole(): string {
-    return this.currentUser?.role?.name ?? 'User';
+    const user: any = this.currentUser;
+
+    if (!user) {
+      return 'User';
+    }
+
+    const role = user.role;
+
+    // Role ikirudishwa kama string
+    if (typeof role === 'string' && role.trim()) {
+      return role;
+    }
+
+    // Role ikirudishwa kama object
+    if (role && typeof role === 'object') {
+      return (
+        role.name ||
+        role.role_name ||
+        role.title ||
+        role.label ||
+        'User'
+      );
+    }
+
+    // Alternative fields kutoka API
+    return (
+      user.role_name ||
+      user.roleName ||
+      user.group_name ||
+      user.group ||
+      'User'
+    );
   }
 
   get userInitial(): string {
@@ -60,19 +101,14 @@ export class TopbarComponent {
   }
 
   logout(): void {
-
     this.closeUserMenu();
 
     this.authService.logout().subscribe({
-
       next: () => {
         this.router.navigate(['/login']);
       },
-
       error: error => {
-
         console.error('MEDICS Logout Error:', error);
-
         this.router.navigate(['/login']);
       }
     });

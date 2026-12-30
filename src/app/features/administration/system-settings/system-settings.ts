@@ -1,8 +1,22 @@
 
 import { CommonModule } from '@angular/common';
-import { Component, OnInit } from '@angular/core';
+import {
+  Component,
+  OnInit,
+  inject
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink, RouterLinkActive } from '@angular/router';
+import {
+  RouterLink,
+  RouterLinkActive
+} from '@angular/router';
+import {
+  EMPTY,
+  expand,
+  reduce
+} from 'rxjs';
+
+import { ApiService } from '../../../core/services/api.service';
 
 interface SettingCategory {
   key: string;
@@ -20,6 +34,17 @@ interface SettingRecord {
   createdAt: string;
 }
 
+interface SettingApiRecord {
+  id: number;
+  category: string;
+  name: string;
+  description: string;
+  active?: boolean;
+  is_active?: boolean;
+  createdAt?: string;
+  created_at?: string;
+}
+
 @Component({
   selector: 'app-system-settings',
   standalone: true,
@@ -34,7 +59,8 @@ interface SettingRecord {
 })
 export class SystemSettings implements OnInit {
 
-  private readonly storageKey = 'medics_system_settings_v1';
+  private readonly api = inject(ApiService);
+  private readonly endpoint = 'administration/settings/';
 
   categories: SettingCategory[] = [
     {
@@ -57,6 +83,13 @@ export class SystemSettings implements OnInit {
       singular: 'Medicine Category',
       icon: 'bi-capsule',
       description: 'Classify medicines and pharmacy products.'
+    },
+    {
+      key: 'units',
+      label: 'Medicine Units',
+      singular: 'Medicine Unit',
+      icon: 'bi-rulers',
+      description: 'Manage medicine measurement and packaging units.'
     },
     {
       key: 'dispensingLocations',
@@ -99,6 +132,13 @@ export class SystemSettings implements OnInit {
       singular: 'Clinic',
       icon: 'bi-hospital',
       description: 'Manage clinics and service points.'
+    },
+    {
+      key: 'reorderLevel',
+      label: 'Reorder Level',
+      singular: 'Reorder Level',
+      icon: 'bi-box-seam',
+      description: 'Set the minimum stock quantity used to identify low-stock medicines.'
     }
   ];
 
@@ -116,15 +156,12 @@ export class SystemSettings implements OnInit {
   formError = '';
   successMessage = '';
 
-  constructor() {}
+  loading = false;
+  saving = false;
 
   ngOnInit(): void {
     this.loadSettings();
   }
-
-  // ==========================================
-  // CATEGORY GETTERS
-  // ==========================================
 
   get currentCategory(): SettingCategory {
     return (
@@ -178,10 +215,6 @@ export class SystemSettings implements OnInit {
     return this.editingId !== null;
   }
 
-  // ==========================================
-  // CATEGORY SELECTION
-  // ==========================================
-
   selectCategory(key: string): void {
     const categoryExists = this.categories.some(
       category => category.key === key
@@ -197,13 +230,17 @@ export class SystemSettings implements OnInit {
     this.clearMessages();
   }
 
-  // ==========================================
-  // FORM MANAGEMENT
-  // ==========================================
-
   openAddForm(): void {
-    this.editingId = null;
+    if (this.selectedCategory === 'reorderLevel') {
+      const existing = this.currentRecords[0];
 
+      if (existing) {
+        this.openEditForm(existing);
+        return;
+      }
+    }
+
+    this.editingId = null;
     this.formName = '';
     this.formDescription = '';
     this.formError = '';
@@ -214,7 +251,6 @@ export class SystemSettings implements OnInit {
 
   openEditForm(record: SettingRecord): void {
     this.editingId = record.id;
-
     this.formName = record.name;
     this.formDescription = record.description;
 
@@ -226,17 +262,11 @@ export class SystemSettings implements OnInit {
 
   closeForm(): void {
     this.showForm = false;
-
     this.editingId = null;
-
     this.formName = '';
     this.formDescription = '';
     this.formError = '';
   }
-
-  // ==========================================
-  // SAVE RECORD
-  // ==========================================
 
   saveRecord(): void {
     const name = this.formName.trim();
@@ -246,6 +276,30 @@ export class SystemSettings implements OnInit {
       this.formError =
         `Please enter a ${this.currentCategory.singular.toLowerCase()} name.`;
       return;
+    }
+
+    if (this.selectedCategory === 'reorderLevel') {
+      const value = Number(name);
+
+      if (
+        !Number.isFinite(value) ||
+        value < 0 ||
+        !Number.isInteger(value)
+      ) {
+        this.formError =
+          'Reorder Level must be a whole number equal to or greater than zero.';
+        return;
+      }
+
+      if (
+        this.currentRecords.some(
+          record => record.id !== this.editingId
+        )
+      ) {
+        this.formError =
+          'Only one Reorder Level configuration is allowed. Edit the existing record.';
+        return;
+      }
     }
 
     const duplicate = this.currentRecords.some(record =>
@@ -258,87 +312,75 @@ export class SystemSettings implements OnInit {
       return;
     }
 
-    const previousSettings = this.cloneSettings();
+    const payload = {
+      category: this.selectedCategory,
+      name,
+      description,
+      is_active: this.isEditing
+        ? this.currentRecords.find(
+            record => record.id === this.editingId
+          )?.active ?? true
+        : true
+    };
 
-    if (this.isEditing) {
-
-      this.settings[this.selectedCategory] =
-        this.currentRecords.map(record =>
-          record.id === this.editingId
-            ? {
-                ...record,
-                name,
-                description
-              }
-            : record
-        );
-
-      this.successMessage =
-        `${this.currentCategory.singular} updated successfully.`;
-
-    } else {
-
-      const newRecord: SettingRecord = {
-        id: this.generateId(),
-        name,
-        description,
-        active: true,
-        createdAt: new Date().toISOString()
-      };
-
-      this.settings[this.selectedCategory] = [
-        newRecord,
-        ...this.currentRecords
-      ];
-
-      this.successMessage =
-        `${this.currentCategory.singular} added successfully.`;
-    }
-
-    if (!this.persistSettings()) {
-      this.settings = previousSettings;
-      this.successMessage = '';
-      this.formError = 'Unable to save settings in this browser.';
-      return;
-    }
-
-    this.closeForm();
-  }
-
-  // ==========================================
-  // ACTIVATE / DEACTIVATE RECORD
-  // ==========================================
-
-  toggleStatus(record: SettingRecord): void {
-    const previousSettings = this.cloneSettings();
-
-    this.settings[this.selectedCategory] =
-      this.currentRecords.map(item =>
-        item.id === record.id
-          ? {
-              ...item,
-              active: !item.active
-            }
-          : item
-      );
-
-    if (!this.persistSettings()) {
-      this.settings = previousSettings;
-      this.successMessage = '';
-      this.formError = 'Unable to update record status.';
-      return;
-    }
-
+    this.saving = true;
     this.formError = '';
 
-    this.successMessage = record.active
-      ? `${record.name} deactivated successfully.`
-      : `${record.name} activated successfully.`;
+    const request = this.isEditing
+      ? this.api.put<SettingApiRecord>(
+          `${this.endpoint}${this.editingId}/`,
+          payload
+        )
+      : this.api.post<SettingApiRecord>(
+          this.endpoint,
+          payload
+        );
+
+    request.subscribe({
+      next: () => {
+        this.saving = false;
+
+        this.successMessage = this.isEditing
+          ? `${this.currentCategory.singular} updated successfully.`
+          : `${this.currentCategory.singular} added successfully.`;
+
+        this.closeForm();
+        this.loadSettings();
+      },
+      error: error => {
+        this.saving = false;
+        this.formError = this.getErrorMessage(
+          error,
+          'Unable to save system setting.'
+        );
+      }
+    });
   }
 
-  // ==========================================
-  // DELETE RECORD
-  // ==========================================
+  toggleStatus(record: SettingRecord): void {
+    const newStatus = !record.active;
+
+    this.api.patch<SettingApiRecord>(
+      `${this.endpoint}${record.id}/`,
+      {
+        is_active: newStatus
+      }
+    ).subscribe({
+      next: () => {
+        this.successMessage = newStatus
+          ? `${record.name} activated successfully.`
+          : `${record.name} deactivated successfully.`;
+
+        this.loadSettings();
+      },
+      error: error => {
+        this.formError = this.getErrorMessage(
+          error,
+          'Unable to update record status.'
+        );
+      }
+    });
+  }
 
   deleteRecord(record: SettingRecord): void {
     const confirmed = window.confirm(
@@ -349,28 +391,24 @@ export class SystemSettings implements OnInit {
       return;
     }
 
-    const previousSettings = this.cloneSettings();
+    this.api.delete<void>(
+      `${this.endpoint}${record.id}/`
+    ).subscribe({
+      next: () => {
+        this.formError = '';
+        this.successMessage =
+          `${record.name} deleted successfully.`;
 
-    this.settings[this.selectedCategory] =
-      this.currentRecords.filter(
-        item => item.id !== record.id
-      );
-
-    if (!this.persistSettings()) {
-      this.settings = previousSettings;
-      this.successMessage = '';
-      this.formError = 'Unable to delete this record.';
-      return;
-    }
-
-    this.formError = '';
-    this.successMessage =
-      `${record.name} deleted successfully.`;
+        this.loadSettings();
+      },
+      error: error => {
+        this.formError = this.getErrorMessage(
+          error,
+          'Unable to delete this record.'
+        );
+      }
+    });
   }
-
-  // ==========================================
-  // TRACK BY
-  // ==========================================
 
   trackByRecord(
     _index: number,
@@ -386,191 +424,112 @@ export class SystemSettings implements OnInit {
     return category.key;
   }
 
-  // ==========================================
-  // LOCAL STORAGE
-  // ==========================================
-
   private loadSettings(): void {
-    const savedData = this.readStoredSettings();
+    this.loading = true;
 
-    if (savedData) {
-      this.settings = savedData;
-    } else {
-      this.settings = this.getDefaultSettings();
-      this.persistSettings();
-    }
-
-    // Ensure newly added categories are initialized.
     for (const category of this.categories) {
       if (!Array.isArray(this.settings[category.key])) {
         this.settings[category.key] = [];
       }
     }
-  }
 
-  private readStoredSettings():
-    Record<string, SettingRecord[]> | null {
-
-    try {
-      const saved = localStorage.getItem(this.storageKey);
-
-      if (!saved) {
-        return null;
-      }
-
-      const parsed: unknown = JSON.parse(saved);
-
-      if (
-        !parsed ||
-        typeof parsed !== 'object' ||
-        Array.isArray(parsed)
-      ) {
-        return null;
-      }
-
-      const result: Record<string, SettingRecord[]> = {};
-
-      for (const category of this.categories) {
-        const records = (
-          parsed as Record<string, unknown>
-        )[category.key];
-
-        if (!Array.isArray(records)) {
-          result[category.key] = [];
-          continue;
+    this.api.get<any>(this.endpoint).pipe(
+      expand((page: any) => {
+        if (page?.next) {
+          return this.api.get<any>(page.next);
         }
 
-        result[category.key] = records
-          .filter((record: any) =>
-            record &&
-            typeof record.id === 'number' &&
-            typeof record.name === 'string'
-          )
-          .map((record: any) => ({
+        return EMPTY;
+      }),
+      reduce(
+        (all: SettingApiRecord[], page: any) =>
+          all.concat(this.extractRecords(page)),
+        [] as SettingApiRecord[]
+      )
+    ).subscribe({
+      next: records => {
+        const grouped: Record<string, SettingRecord[]> = {};
+
+        for (const category of this.categories) {
+          grouped[category.key] = [];
+        }
+
+        for (const record of records) {
+          if (!grouped[record.category]) {
+            continue;
+          }
+
+          grouped[record.category].push({
             id: record.id,
             name: record.name,
-            description:
-              typeof record.description === 'string'
-                ? record.description
-                : '',
-            active: record.active !== false,
+            description: record.description ?? '',
+            active: record.is_active ?? record.active ?? false,
             createdAt:
-              typeof record.createdAt === 'string'
-                ? record.createdAt
-                : new Date().toISOString()
-          }));
+              record.createdAt ??
+              record.created_at ??
+              ''
+          });
+        }
+
+        this.settings = grouped;
+        this.loading = false;
+      },
+      error: error => {
+        this.loading = false;
+
+        this.formError = this.getErrorMessage(
+          error,
+          'Unable to load system settings from database.'
+        );
+
+        console.error('System settings loading error:', error);
       }
+    });
+  }
 
-      return result;
-
-    } catch (error) {
-      console.error('Error loading system settings:', error);
-      return null;
+  private extractRecords(page: any): SettingApiRecord[] {
+    if (Array.isArray(page)) {
+      return page;
     }
-  }
 
-  private persistSettings(): boolean {
-    try {
-      localStorage.setItem(
-        this.storageKey,
-        JSON.stringify(this.settings)
-      );
-
-      return true;
-
-    } catch (error) {
-      console.error('Error saving system settings:', error);
-      return false;
+    if (Array.isArray(page?.results)) {
+      return page.results;
     }
+
+    return [];
   }
 
-  // ==========================================
-  // DEFAULT SETTINGS
-  // ==========================================
+  private getErrorMessage(
+    error: any,
+    fallback: string
+  ): string {
+    const data = error?.error;
 
-  private getDefaultSettings():
-    Record<string, SettingRecord[]> {
+    if (typeof data === 'string') {
+      return data;
+    }
 
-    const makeRecords = (
-      names: string[]
-    ): SettingRecord[] => {
+    if (data?.detail) {
+      return data.detail;
+    }
 
-      return names.map((name, index) => ({
-        id: this.generateId() + index,
-        name,
-        description: '',
-        active: true,
-        createdAt: new Date().toISOString()
-      }));
-    };
+    if (data && typeof data === 'object') {
+      const firstKey = Object.keys(data)[0];
 
-    return {
-      transactionTypes: makeRecords([
-        'Cash',
-        'Credit'
-      ]),
+      if (firstKey) {
+        const value = data[firstKey];
 
-      sponsors: makeRecords([
-        'CASH',
-        'NHIF',
-        'PRIVATE',
-        'OTHER'
-      ]),
+        if (Array.isArray(value)) {
+          return String(value[0]);
+        }
 
-      medicineCategories: makeRecords([
-        'Tablet',
-        'Capsule',
-        'Sachet',
-        'Eye Drops'
-      ]),
+        if (typeof value === 'string') {
+          return value;
+        }
+      }
+    }
 
-      dispensingLocations: makeRecords([
-        'GENERAL DISPENSING',
-        'EYE PHARMACY'
-      ]),
-
-      subDepartments: makeRecords([
-        'GENERAL DISPENSING',
-        'OUTPATIENT'
-      ]),
-
-      billingTypes: makeRecords([
-        'Outpatient Cash',
-        'Outpatient Credit',
-        'Insurance'
-      ]),
-
-      checkInTypes: makeRecords([
-        'Pharmacy',
-        'Outpatient',
-        'Emergency'
-      ]),
-
-      consultants: makeRecords([
-        'Dr. John',
-        'Dr. Mary'
-      ]),
-
-      clinics: makeRecords([
-        'General Clinic',
-        'Eye Clinic'
-      ])
-    };
-  }
-
-  // ==========================================
-  // HELPER METHODS
-  // ==========================================
-
-  private generateId(): number {
-    return Date.now() * 1000 +
-      Math.floor(Math.random() * 1000);
-  }
-
-  private cloneSettings(): Record<string, SettingRecord[]> {
-    return JSON.parse(
-      JSON.stringify(this.settings)
-    ) as Record<string, SettingRecord[]>;
+    return fallback;
   }
 
   private clearMessages(): void {

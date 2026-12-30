@@ -1,6 +1,8 @@
 
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import {
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
   Component,
   OnInit,
   PLATFORM_ID,
@@ -10,6 +12,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
+import { finalize } from 'rxjs/operators';
 
 import { environment } from '../../../environments/environment';
 import { TopbarComponent } from '../../shared/components/topbar/topbar';
@@ -173,17 +176,22 @@ interface ReportSummary {
     TopbarComponent
   ],
   templateUrl: './reports.html',
-  styleUrl: './reports.css'
+  styleUrl: './reports.css',
+  changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class Reports implements OnInit {
 
   private readonly http = inject(HttpClient);
   private readonly platformId = inject(PLATFORM_ID);
+  private readonly cdr = inject(ChangeDetectorRef);
 
   private readonly apiUrl =
     environment.apiUrl.replace(/\/+$/, '');
 
   readonly Math = Math;
+
+  private reportsLoaded = false;
+  private reportsLoading = false;
 
   // =====================================================
   // REPORT MENU
@@ -329,14 +337,21 @@ export class Reports implements OnInit {
   // LOAD DATABASE DATA
   // =====================================================
 
-  async loadAllReports(): Promise<void> {
+  async loadAllReports(force = false): Promise<void> {
 
-    if (this.loading) {
+    if (this.reportsLoading) {
       return;
     }
 
+    if (this.reportsLoaded && !force) {
+      return;
+    }
+
+    this.reportsLoading = true;
     this.loading = true;
     this.errorMessage = '';
+
+    this.cdr.markForCheck();
 
     try {
 
@@ -373,16 +388,27 @@ export class Reports implements OnInit {
 
       this.lastUpdated = new Date().toLocaleString();
 
-    } catch (error: any) {
+      this.reportsLoaded = true;
+
+    } catch (error: unknown) {
 
       console.error('Reports loading error:', error);
 
-      if (error?.status === 401) {
+      const err = error as {
+        status?: number;
+        error?: {
+          detail?: string;
+          message?: string;
+        };
+        message?: string;
+      };
+
+      if (err?.status === 401) {
 
         this.errorMessage =
           'Session expired. Please login again.';
 
-      } else if (error?.status === 403) {
+      } else if (err?.status === 403) {
 
         this.errorMessage =
           'You do not have permission to view these reports.';
@@ -390,14 +416,18 @@ export class Reports implements OnInit {
       } else {
 
         this.errorMessage =
-          error?.error?.detail ||
-          error?.message ||
+          err?.error?.detail ||
+          err?.error?.message ||
+          err?.message ||
           'Unable to load reports from the database.';
       }
 
     } finally {
 
       this.loading = false;
+      this.reportsLoading = false;
+
+      this.cdr.markForCheck();
     }
   }
 
@@ -607,6 +637,8 @@ export class Reports implements OnInit {
     this.errorMessage = '';
 
     this.updateSummaryCards();
+
+    this.cdr.markForCheck();
   }
 
   get activeReportDescription(): string {
@@ -693,12 +725,16 @@ export class Reports implements OnInit {
       this.errorMessage =
         'Start Date cannot be after End Date.';
 
+      this.cdr.markForCheck();
+
       return;
     }
 
     this.errorMessage = '';
 
     this.updateSummaryCards();
+
+    this.cdr.markForCheck();
   }
 
   // =====================================================
@@ -965,7 +1001,6 @@ export class Reports implements OnInit {
 
   // =====================================================
   // UPDATE SUMMARY CARDS
-  // Public: can also be called from reports.html.
   // =====================================================
 
   updateSummaryCards(): void {
@@ -1219,6 +1254,8 @@ export class Reports implements OnInit {
 
       ];
     }
+
+    this.cdr.markForCheck();
   }
 
   // =====================================================
@@ -1417,6 +1454,8 @@ export class Reports implements OnInit {
       this.errorMessage =
         'Start Date cannot be after End Date.';
 
+      this.cdr.markForCheck();
+
       return;
     }
 
@@ -1541,6 +1580,8 @@ export class Reports implements OnInit {
       this.errorMessage =
         'There are no records to export.';
 
+      this.cdr.markForCheck();
+
       return;
     }
 
@@ -1582,6 +1623,8 @@ export class Reports implements OnInit {
 
       this.errorMessage =
         'There are no records to export.';
+
+      this.cdr.markForCheck();
 
       return;
     }
