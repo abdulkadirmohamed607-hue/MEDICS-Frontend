@@ -1,4 +1,4 @@
 export const environment = {
   production: true,
-  apiUrl: 'https://YOUR-MEDICS-BACKEND-URL/api'
+  apiUrl: 'https://medics-backend.onrender.com/api'
 };
