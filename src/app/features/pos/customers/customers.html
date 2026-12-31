@@ -5,8 +5,8 @@
   <section *ngIf="activeSubModule === 'customers'">
     <div class="page-breadcrumb">
       <!-- <span routerLink="/">Home Dashboard</span> -->
-      <span class="arrow">›</span>
-      <span routerLink="/pos/dashboard">Pharmacy Works</span>
+      <!-- <span class="arrow">›</span> -->
+      <!-- <span routerLink="/pos/dashboard">Pharmacy Works</span> -->
       <span class="arrow">›</span>
       <strong>Customers</strong>
     </div>
@@ -134,9 +134,9 @@
   <!-- ADD CUSTOMER -->
   <section *ngIf="activeSubModule === 'add-customer'">
     <div class="page-breadcrumb">
-      <span routerLink="/">Home Dashboard</span>
-      <span class="arrow">›</span>
-      <span routerLink="/pos/dashboard">Pharmacy Works</span>
+      <!-- <span routerLink="/">Home Dashboard</span> -->
+      <!-- <span class="arrow">›</span>
+      <span routerLink="/pos/dashboard">Pharmacy Works</span> -->
       <span class="arrow">›</span>
       <span (click)="cancelAddCustomer()">Customers</span>
       <span class="arrow">›</span>
@@ -232,9 +232,9 @@
   <section *ngIf="activeSubModule === 'billing' && selectedCustomer as customer">
 
     <div class="page-breadcrumb">
-      <span routerLink="/">Home Dashboard</span>
+      <!-- <span routerLink="/">Home Dashboard</span>
       <span class="arrow">›</span>
-      <span routerLink="/pos/dashboard">Pharmacy Works</span>
+      <span routerLink="/pos/dashboard">Pharmacy Works</span> -->
       <span class="arrow">›</span>
       <span (click)="backToCustomers()">Customers</span>
       <span class="arrow">›</span>
